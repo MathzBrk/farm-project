@@ -90,8 +90,10 @@ async function step(name: string, run: () => Promise<void>): Promise<void> {
 }
 
 const testEnv = parseEnv(readFileSync(join(API_DIR, '.env.test'), 'utf8'));
+// Same override as apps/api/test/setup/test-env.ts
+if (process.env.TEST_DATABASE_URL) testEnv.DATABASE_URL = process.env.TEST_DATABASE_URL;
 if (!testEnv.DATABASE_URL?.includes('/app_test')) {
-  throw new Error('apps/api/.env.test must point at the app_test database');
+  throw new Error('DATABASE_URL (apps/api/.env.test or TEST_DATABASE_URL) must target app_test');
 }
 
 const processes: Managed[] = [];

@@ -1,6 +1,6 @@
 import { loadEnv } from './env';
 
-const DATABASE_URL = 'postgresql://user:pass@localhost:5433/app';
+const DATABASE_URL = 'postgresql://user:pass@localhost:5442/app';
 
 describe('loadEnv', () => {
   it('applies defaults when only DATABASE_URL is provided', () => {

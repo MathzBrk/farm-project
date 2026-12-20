@@ -7,9 +7,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
-    # Host port 5433 avoids clashing with a locally installed Postgres (override with POSTGRES_PORT)
+    # Host port 5442 avoids clashing with other local Postgres instances (override with POSTGRES_PORT)
     ports:
-      - '${POSTGRES_PORT:-5433}:5432'
+      - '${POSTGRES_PORT:-5442}:5432'
     volumes:
       # Postgres 18 images declare the volume at /var/lib/postgresql (not .../data)
       - postgres-data:/var/lib/postgresql
