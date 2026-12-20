@@ -1,4 +1,7 @@
 {
   "extends": "@family-herd/tsconfig/node.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
   "include": ["*.ts"]
 }
