@@ -1,11 +1,19 @@
-import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+
+import { runner } from 'node-pg-migrate';
 
 import { loadTestEnv } from './test-env';
 
-export function setup(): void {
+export async function setup(): Promise<void> {
   loadTestEnv();
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    env: process.env,
-    stdio: 'pipe',
+  await runner({
+    databaseUrl: process.env.DATABASE_URL ?? '',
+    dir: join(import.meta.dirname, '..', '..', 'migrations'),
+    migrationsTable: 'pgmigrations',
+    direction: 'up',
+    checkOrder: true,
+    // The CLI defaults to one transaction for the whole run; the programmatic API does not.
+    singleTransaction: true,
+    log: () => undefined,
   });
 }

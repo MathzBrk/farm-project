@@ -12,12 +12,12 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "codegen": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up -m migrations -t pgmigrations",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "db:migrate:create": "node-pg-migrate create -m migrations -j sql --migration-filename-format utc --template-file-name db/migration-template.sql"
   },
   "dependencies": {
     "@family-herd/contracts": "workspace:*",
@@ -26,6 +26,7 @@
     "cors": "catalog:",
     "express": "catalog:",
     "helmet": "catalog:",
+    "node-pg-migrate": "catalog:",
     "pg": "catalog:",
     "pino": "catalog:",
     "pino-http": "catalog:",
