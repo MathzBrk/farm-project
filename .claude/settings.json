@@ -7,7 +7,22 @@
   },
   "permissions": {
     "allow": [
-      "Bash(pnpm *)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm lint:root *)",
+      "Bash(pnpm typecheck *)",
+      "Bash(pnpm typecheck:root *)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm test:unit *)",
+      "Bash(pnpm test:root *)",
+      "Bash(pnpm test:coverage *)",
+      "Bash(pnpm arch *)",
+      "Bash(pnpm knip *)",
+      "Bash(pnpm dup *)",
+      "Bash(pnpm format *)",
+      "Bash(pnpm format:check *)",
+      "Bash(pnpm check *)",
+      "Bash(pnpm check:migrations *)",
+      "Bash(pnpm exec turbo run *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -20,7 +35,11 @@
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git commit --no-verify *)",
-      "Bash(git commit -n *)"
+      "Bash(git commit -n *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push * -f)",
+      "Bash(git commit * --no-verify*)"
     ]
   },
   "hooks": {
@@ -30,7 +49,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-edit-guard.ts\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-edit-guard.ts\"",
+            "onFailure": "block"
           }
         ]
       }
@@ -53,6 +73,16 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-gate.ts\"",
             "timeout": 300
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/turn-start.ts\""
           }
         ]
       }

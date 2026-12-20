@@ -8,9 +8,10 @@ Attribution is turned off in `.claude/settings.json`; do not add it back in comm
 
 ### Hooks
 
-- **PreToolUse** blocks edits to `pnpm-lock.yaml` and to any migration in `apps/api/migrations/` that already exists on `origin/main`. Write a new migration instead; change dependencies with `pnpm add` / `pnpm remove`.
-- **PostToolUse** formats every file you edit with Prettier and, for TypeScript and JavaScript, runs `eslint --fix` on it. Errors that remain come back to you: fix them before moving on.
-- **Stop** runs `turbo run lint lint:root typecheck typecheck:root` when the working tree has changes and blocks the end of your turn while it fails. Fix the reported errors; do not silence a rule to get past it. After eight blocks in a row Claude Code lets the turn end, but CI still fails the pull request.
+- **PreToolUse** blocks edits to `pnpm-lock.yaml` and to any migration in `apps/api/migrations/` that already exists on `origin/main`. Write a new migration instead; change dependencies with `pnpm add` / `pnpm remove`. If this hook cannot run, every edit is blocked: run `nvm use` (Node must strip TypeScript types) and `pnpm install`.
+- **PostToolUse** formats every file in the repository you edit with Prettier and, for TypeScript and JavaScript, runs `eslint --fix` on it. Errors that remain come back to you: fix them before moving on.
+- **UserPromptSubmit** records a fingerprint of the working tree, so the Stop hook knows what this turn changed.
+- **Stop** runs `turbo run lint lint:root typecheck typecheck:root` when this turn changed the working tree (by any tool) and blocks the end of your turn while it fails. Fix the reported errors; do not silence a rule to get past it. After eight blocks in a row Claude Code lets the turn end, but CI still fails the pull request.
 - If a hook says dependencies are missing or Node is too old, run `pnpm install` / `nvm use` and continue.
 
 ### Skills

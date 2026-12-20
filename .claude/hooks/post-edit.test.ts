@@ -46,6 +46,18 @@ describe('post-edit hook', () => {
     expect(calls).toEqual([]);
   });
 
+  it('leaves files outside the project alone', () => {
+    const { calls, run } = fakeRunner();
+
+    expect(
+      decide(
+        { tool_input: { file_path: '/home/me/.claude/plans/plan.md' } },
+        { projectDir: PROJECT, hasTools: true, run },
+      ),
+    ).toEqual({ exitCode: 0 });
+    expect(calls).toEqual([]);
+  });
+
   it('reports remaining lint errors to Claude with exit code 2', () => {
     const { run } = fakeRunner({ [ESLINT]: { status: 1, output: '3:1 error no-console' } });
 

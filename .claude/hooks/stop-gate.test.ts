@@ -17,6 +17,8 @@ const base = {
   nodeVersion: 'v26.10.0',
   requiredVersion: '26.10.0',
   hasTools: true,
+  turnStart: undefined,
+  fingerprint: () => 'now',
 };
 
 describe('stop gate', () => {
@@ -47,6 +49,23 @@ describe('stop gate', () => {
       exitCode: 2,
       stderr: expect.stringContaining('TS2322') as unknown,
     });
+  });
+
+  it('does nothing when this turn left the tree as it found it (developer work in progress)', () => {
+    const { calls, run } = fakeRunner({ git: { status: 0, output: ' M apps/api/src/app.ts' } });
+
+    expect(decide({ ...base, run, turnStart: 'same', fingerprint: () => 'same' })).toEqual({
+      exitCode: 0,
+    });
+    expect(calls).toEqual(['git']);
+  });
+
+  it('runs the checks when this turn changed the tree', () => {
+    const { calls, run } = fakeRunner({ git: { status: 0, output: ' M apps/api/src/app.ts' } });
+
+    decide({ ...base, run, turnStart: 'before', fingerprint: () => 'after' });
+
+    expect(calls).toEqual(['git', TURBO]);
   });
 
   it('skips with a message when Node is older than .nvmrc', () => {

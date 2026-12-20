@@ -1,11 +1,12 @@
 // Stop: before the agent ends its turn, runs lint and typecheck for every workspace and
-// the root (scripts, eslint-config, hooks) when the working tree has changes. Exit code 2
+// the root (scripts, eslint-config, hooks) when this turn changed the working tree (compared
+// with the fingerprint turn-start.ts recorded; without one, any change counts). Exit code 2
 // sends the errors back to the agent and keeps it working; Claude Code caps consecutive
 // blocks, so a tree that keeps failing cannot loop forever.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { projectDir, type Runner, runner } from './lib.ts';
+import { projectDir, type Runner, runner, TURN_START_FILE, worktreeFingerprint } from './lib.ts';
 
 export interface Deps {
   projectDir: string;
@@ -13,6 +14,9 @@ export interface Deps {
   requiredVersion: string;
   hasTools: boolean;
   run: Runner;
+  /** Fingerprint recorded by turn-start.ts when the prompt arrived, if any. */
+  turnStart: string | undefined;
+  fingerprint: () => string;
 }
 
 export interface Outcome {
@@ -49,6 +53,10 @@ export function decide(deps: Deps): Outcome {
     return { exitCode: 0, stderr: 'stop-gate skipped: node_modules is missing; run pnpm install.' };
   }
   if (deps.run('git', ['status', '--porcelain']).output === '') return { exitCode: 0 };
+  // Nothing changed this turn: the dirty tree is the developer's own work in progress.
+  if (deps.turnStart !== undefined && deps.fingerprint() === deps.turnStart) {
+    return { exitCode: 0 };
+  }
 
   const turbo = join(deps.projectDir, 'node_modules', '.bin', 'turbo');
   const checks = deps.run(turbo, [
@@ -70,12 +78,16 @@ export function decide(deps: Deps): Outcome {
 function main(): void {
   const dir = projectDir();
   const nvmrc = join(dir, '.nvmrc');
+  const turnStartFile = join(dir, TURN_START_FILE);
+  const run = runner(dir);
   const outcome = decide({
     projectDir: dir,
     nodeVersion: process.version,
     requiredVersion: existsSync(nvmrc) ? readFileSync(nvmrc, 'utf8') : '0',
     hasTools: existsSync(join(dir, 'node_modules', '.bin', 'turbo')),
-    run: runner(dir),
+    run,
+    turnStart: existsSync(turnStartFile) ? readFileSync(turnStartFile, 'utf8') : undefined,
+    fingerprint: () => worktreeFingerprint(run),
   });
   if (outcome.stderr) process.stderr.write(`${outcome.stderr}\n`);
   process.exit(outcome.exitCode);

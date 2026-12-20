@@ -56,6 +56,9 @@ A migration on `main` is immutable: `scripts/check-migrations.ts` compares the b
 
 ## Hooks and scripts
 
-- Hook scripts in `.claude/hooks/` and root scripts are TypeScript run by Node type stripping. Each hook is a pure `decide(input, deps)` function with unit tests plus a thin stdin/stdout shell; root scripts keep their logic in exported pure functions with tests.
-- A hook must never block on its own failure: missing `node_modules` or an old Node prints a clear message and exits 0.
+- Hook scripts in `.claude/hooks/` and root scripts are TypeScript run by Node type stripping. Each hook keeps its decision in a pure `decide(input, deps)` function with unit tests plus a thin stdin/stdout shell (`turn-start.ts` only records a fingerprint, tested in `lib.test.ts`); root scripts keep their logic in exported pure functions with tests.
+- The edit guard (`pre-edit-guard.ts`) fails closed: it has `onFailure: "block"`, so if it cannot run (a Node without type stripping, a broken script) edits are blocked instead of slipping past the lockfile and migration checks.
+- The other hooks never block on their own failure: a missing `node_modules`, or (for the stop gate) a Node older than `.nvmrc`, prints a clear message and exits 0. A Node too old to strip types cannot start them at all, which Claude Code reports as a non-blocking hook error.
+- Hooks act only on files inside the repository; edits to memory, plan or scratch files elsewhere are ignored.
+- The hook scripts are knip entry points (`knip.json`), since only Claude Code runs them.
 - `scripts/` and `.claude/hooks/` are covered by `pnpm lint:root` and `pnpm typecheck:root`.

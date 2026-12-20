@@ -1,8 +1,6 @@
 // PreToolUse (Edit|Write|NotebookEdit): blocks edits to pnpm-lock.yaml and to migrations
 // that already reached main (ADR 0001). Everything else is allowed.
-import { isAbsolute, relative } from 'node:path';
-
-import { type HookInput, projectDir, readInput, runner } from './lib.ts';
+import { type HookInput, projectDir, projectRelative, readInput, runner } from './lib.ts';
 
 export type Decision = { kind: 'allow'; message?: string } | { kind: 'deny'; reason: string };
 
@@ -15,9 +13,8 @@ export interface Deps {
 export function decide(input: HookInput, deps: Deps): Decision {
   const filePath = input.tool_input?.file_path;
   if (!filePath) return { kind: 'allow' };
-  const path = (isAbsolute(filePath) ? relative(deps.projectDir, filePath) : filePath)
-    .split('\\')
-    .join('/');
+  const path = projectRelative(deps.projectDir, filePath);
+  if (path === undefined) return { kind: 'allow' };
 
   if (path === 'pnpm-lock.yaml') {
     return {

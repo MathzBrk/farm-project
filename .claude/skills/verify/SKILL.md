@@ -1,7 +1,7 @@
 ---
 name: verify
 description: Run the repository gates (quick gate, then pnpm check) and explain each failure, mapping [ARCH-xx] errors to the rule file that explains them. Use before reporting any code change as done, or when a gate or CI fails.
-allowed-tools: Read Grep Glob Bash(pnpm *)
+allowed-tools: Read Grep Glob Bash(pnpm lint *) Bash(pnpm typecheck *) Bash(pnpm test *) Bash(pnpm test:root *) Bash(pnpm test:coverage *) Bash(pnpm check *) Bash(pnpm check:migrations *) Bash(pnpm format *) Bash(pnpm smoke *) Bash(pnpm db:up *) Bash(pnpm exec turbo run *)
 ---
 
 Run the gates in order and stop at the first failing step. Do not change code inside this skill unless the user asked you to fix failures; report first.

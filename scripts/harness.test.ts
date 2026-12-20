@@ -12,8 +12,18 @@ const agentsTooLong = (lines: number) =>
   `AGENTS.md has ${String(lines)} lines (max ${String(MAX_AGENTS_LINES)})`;
 const REPO = join(import.meta.dirname, '..');
 
+// pnpm runs unknown subcommands as shell commands, so these approve anything (and npx/node too).
+const RUNNER_WILDCARDS = new Set([
+  'Bash(pnpm *)',
+  'Bash(pnpm exec *)',
+  'Bash(pnpm dlx *)',
+  'Bash(npx *)',
+  'Bash(node *)',
+]);
+
 interface Settings {
   attribution?: { commit?: string; pr?: string };
+  permissions?: { allow?: string[] };
   hooks?: Record<string, { hooks: { command: string }[] }[]>;
 }
 
@@ -59,6 +69,9 @@ function settingsViolations(root: string): string[] {
     ...(attributionOff
       ? []
       : ['.claude/settings.json must set attribution.commit and attribution.pr to ""']),
+    ...(settings.permissions?.allow ?? [])
+      .filter((rule) => RUNNER_WILDCARDS.has(rule))
+      .map((rule) => `.claude/settings.json allows ${rule}, which approves any command`),
     ...commands
       .map((command) => /"\$\{CLAUDE_PROJECT_DIR\}\/([^"]+)"/.exec(command)?.[1])
       .filter((path) => path === undefined || !existsSync(join(root, path)))
@@ -150,6 +163,18 @@ describe('agent harness', () => {
 
     expect(result).toEqual([
       '.claude/settings.json must set attribution.commit and attribution.pr to ""',
+    ]);
+  });
+
+  it('flags an allow rule that approves any command through a runner', () => {
+    const result = violationsAfter((root) => {
+      editJson(root, '.claude/settings.json', (settings) => {
+        settings.permissions = { allow: ['Bash(pnpm *)'] };
+      });
+    });
+
+    expect(result).toEqual([
+      '.claude/settings.json allows Bash(pnpm *), which approves any command',
     ]);
   });
 

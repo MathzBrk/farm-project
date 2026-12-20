@@ -4,7 +4,14 @@
 import { existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
-import { type HookInput, projectDir, readInput, type Runner, runner } from './lib.ts';
+import {
+  type HookInput,
+  projectDir,
+  projectRelative,
+  readInput,
+  type Runner,
+  runner,
+} from './lib.ts';
 
 const LINTED = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs']);
 const FORMATTED = new Set([...LINTED, '.json', '.md', '.yaml', '.yml', '.css', '.html']);
@@ -20,10 +27,17 @@ export interface Outcome {
   stderr?: string;
 }
 
+/**
+ * A file this hook formats: a known extension, inside the project. Memory, plan and scratch
+ * files outside the repo have no Prettier or ESLint config here.
+ */
+const isHandled = (file: string | undefined, dir: string): file is string =>
+  file !== undefined && FORMATTED.has(extname(file)) && projectRelative(dir, file) !== undefined;
+
 export function decide(input: HookInput, deps: Deps): Outcome {
   const file = input.tool_input?.file_path;
-  const extension = file ? extname(file) : '';
-  if (!file || !FORMATTED.has(extension)) return { exitCode: 0 };
+  if (!isHandled(file, deps.projectDir)) return { exitCode: 0 };
+  const extension = extname(file);
   if (!deps.hasTools) {
     return { exitCode: 0, stderr: 'post-edit: node_modules is missing; run pnpm install.' };
   }

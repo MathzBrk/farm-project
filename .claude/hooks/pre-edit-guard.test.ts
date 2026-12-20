@@ -55,6 +55,10 @@ describe('pre-edit guard', () => {
     });
   });
 
+  it('allows files outside the project, even one named pnpm-lock.yaml', () => {
+    expect(decide(edit('/elsewhere/pnpm-lock.yaml'), deps)).toEqual({ kind: 'allow' });
+  });
+
   it('allows when the tool input has no file path', () => {
     expect(decide({}, deps)).toEqual({ kind: 'allow' });
   });
