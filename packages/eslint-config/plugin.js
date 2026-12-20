@@ -25,27 +25,35 @@ function sizeRule(rule) {
   return { ...branded, meta: { ...branded.meta, messages } };
 }
 
-// import-x prints its zone message after a fixed sentence; put the zone's own
-// message (which carries the ARCH id and doc) first.
-const restrictedPaths = importX.rules['no-restricted-paths'];
-const noRestrictedPaths = {
-  ...restrictedPaths,
-  meta: {
-    ...restrictedPaths.meta,
-    messages: { ...restrictedPaths.meta.messages, zone: '{{extra}} (import "{{importPath}}")' },
-  },
-  create(context) {
-    const report = (descriptor) => {
-      const extra = descriptor.data?.extra;
-      context.report(
-        typeof extra === 'string'
-          ? { ...descriptor, data: { ...descriptor.data, extra: extra.trimStart() } }
-          : descriptor,
-      );
-    };
-    return restrictedPaths.create(Object.create(context, { report: { value: report } }));
-  },
-};
+/**
+ * Rules that append the configured message after a fixed sentence: move the configured
+ * message (which carries the ARCH id and doc) to the front.
+ */
+function customFirst(rule, placeholder) {
+  const tail = new RegExp(`\\s*{{${placeholder}}}$`);
+  const messages = Object.fromEntries(
+    Object.entries(rule.meta.messages).map(([id, text]) => [
+      id,
+      tail.test(text) ? `{{${placeholder}}} (${text.replace(tail, '')})` : text,
+    ]),
+  );
+  return {
+    ...rule,
+    meta: { ...rule.meta, messages },
+    create(context) {
+      // import-x passes its message with a leading space.
+      const report = (descriptor) => {
+        const value = descriptor.data?.[placeholder];
+        context.report(
+          typeof value === 'string'
+            ? { ...descriptor, data: { ...descriptor.data, [placeholder]: value.trim() } }
+            : descriptor,
+        );
+      };
+      return rule.create(Object.create(context, { report: { value: report } }));
+    },
+  };
+}
 
 export const familyHerd = {
   meta: { name: 'family-herd' },
@@ -55,6 +63,14 @@ export const familyHerd = {
     complexity: sizeRule(builtinRules.get('complexity')),
     'max-depth': sizeRule(builtinRules.get('max-depth')),
     'max-params': sizeRule(tsPlugin.rules['max-params']),
-    'no-restricted-paths': noRestrictedPaths,
+    'no-restricted-paths': customFirst(importX.rules['no-restricted-paths'], 'extra'),
+    'no-restricted-imports': customFirst(
+      builtinRules.get('no-restricted-imports'),
+      'customMessage',
+    ),
+    'no-restricted-globals': customFirst(
+      builtinRules.get('no-restricted-globals'),
+      'customMessage',
+    ),
   },
 };

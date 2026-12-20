@@ -24,6 +24,23 @@ export async function lintAt(
   return lintWith(eslint, code, join(cwd, filePath));
 }
 
+/**
+ * Lints an inline snippet through a real eslint.config file, to catch a later object
+ * that silently overrides an architecture rule. Typed rules stay off for virtual files.
+ */
+export async function lintWithConfigFile(
+  code: string,
+  filePath: string,
+  configFile: string,
+): Promise<Linter.LintMessage[]> {
+  const eslint = new ESLint({
+    cwd: REPO_ROOT,
+    overrideConfigFile: join(REPO_ROOT, configFile),
+    overrideConfig: tsConfigs.disableTypeChecked,
+  });
+  return lintWith(eslint, code, join(REPO_ROOT, filePath));
+}
+
 async function lintWith(eslint: ESLint, code: string, filePath: string) {
   const [result] = await eslint.lintText(code, { filePath });
   if (!result) throw new Error('ESLint returned no result');

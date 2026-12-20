@@ -1,0 +1,86 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { domainConfig } from '../architecture.js';
+import base from '../base.js';
+import { archMessages, lintAt, lintWithConfigFile } from './helpers.ts';
+
+const FILE = 'packages/domain/src/herd/fixture.ts';
+
+async function lintDomain(code: string, root = '/virtual') {
+  return lintAt(
+    code,
+    FILE,
+    [...base, ...domainConfig({ root })],
+    root === '/virtual' ? undefined : root,
+  );
+}
+
+describe('ARCH-01 domain imports', () => {
+  it.each([
+    ["import { z } from 'zod';", 'an npm package'],
+    ["import { readFileSync } from 'node:fs';", 'a node: module'],
+    ["import { ErrorCode } from '@family-herd/contracts/errors';", 'a workspace package'],
+  ])('rejects %s (%s)', async (statement) => {
+    const messages = await lintDomain(`${statement}\nexport const x = 1;\n`);
+
+    expect(archMessages(messages, 'family-herd/no-restricted-imports', 'ARCH-01')).toHaveLength(1);
+  });
+
+  describe('relative imports (real files, because zones only see resolved imports)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'family-herd-domain-'));
+    const write = (path: string, code: string) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), code);
+    };
+    write('packages/domain/src/herd/calving.ts', 'export const days = 283;\n');
+    write('packages/contracts/src/x.ts', 'export const x = 1;\n');
+
+    afterAll(() => {
+      rmSync(root, { recursive: true, force: true });
+    });
+
+    it('allows a relative import inside the package', async () => {
+      const messages = await lintDomain("export { days } from './calving.ts';\n", root);
+
+      expect(messages.filter((m) => m.ruleId === 'family-herd/no-restricted-paths')).toEqual([]);
+      expect(messages.filter((m) => m.ruleId === 'family-herd/no-restricted-imports')).toEqual([]);
+    });
+
+    it('rejects a relative import that escapes the package', async () => {
+      const messages = await lintDomain("export { x } from '../../../contracts/src/x.ts';\n", root);
+
+      expect(archMessages(messages, 'family-herd/no-restricted-paths', 'ARCH-01')).toHaveLength(1);
+    });
+  });
+});
+
+describe('ARCH-02 domain purity', () => {
+  it.each([
+    ['export class Cow {}', 'no-restricted-syntax'],
+    ['export const f = function () { return this; };', 'no-restricted-syntax'],
+    ["export const f = () => { throw new Error('x'); };", 'no-restricted-syntax'],
+    ['export const now = new Date();', 'no-restricted-syntax'],
+    ['export const now = Date.now();', 'no-restricted-syntax'],
+    ['export const r = Math.random();', 'no-restricted-syntax'],
+    ['export const env = process.env;', 'family-herd/no-restricted-globals'],
+    ['export const w = globalThis.window;', 'family-herd/no-restricted-globals'],
+  ])('rejects %s', async (code, rule) => {
+    expect(archMessages(await lintDomain(`${code}\n`), rule, 'ARCH-02').length).toBeGreaterThan(0);
+  });
+
+  it('allows a date built from an input', async () => {
+    const messages = await lintDomain('export const at = (ms: number) => new Date(ms);\n');
+
+    expect(messages.filter((m) => m.message.startsWith('[ARCH-0'))).toEqual([]);
+  });
+
+  it('still fires through the real root eslint.config.js', async () => {
+    const messages = await lintWithConfigFile('export class Cow {}\n', FILE, 'eslint.config.js');
+
+    expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-02')).toHaveLength(1);
+  });
+});
