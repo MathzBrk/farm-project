@@ -2,6 +2,8 @@ import { builtinRules } from 'eslint/use-at-your-own-risk';
 import { importX } from 'eslint-plugin-import-x';
 import { plugin as tsPlugin } from 'typescript-eslint';
 
+import { useCaseShape } from './rules/use-case-shape.js';
+
 /**
  * Local plugin `family-herd`. Third-party rules are re-exported with every message
  * prefixed by the architecture rule id and the doc to read (ARCH-14), because their
@@ -72,5 +74,6 @@ export const familyHerd = {
       builtinRules.get('no-restricted-globals'),
       'customMessage',
     ),
+    'use-case-shape': useCaseShape,
   },
 };

@@ -118,6 +118,7 @@ const API = {
   http: 'src/modules/*/http/**',
   infrastructure: 'src/modules/*/infrastructure/**',
   ports: 'src/modules/*/application/ports/**',
+  useCases: 'src/modules/*/application/use-cases/*.ts',
   database: 'src/platform/database.ts',
 };
 
@@ -219,7 +220,7 @@ function apiSyntax({ ports }) {
 }
 
 /**
- * ARCH-03, ARCH-04, ARCH-05 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
+ * ARCH-03 to ARCH-07 for apps/api; the single owner there of no-restricted-paths,
  * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
  */
 export function apiConfig({ root }) {
@@ -240,6 +241,12 @@ export function apiConfig({ root }) {
       ...glob,
       rules: { 'family-herd/no-restricted-imports': ['error', { patterns }] },
     })),
+    {
+      // Tests sit next to the use case they cover.
+      files: [API.useCases],
+      ignores: ['**/*.test.ts'],
+      rules: { 'family-herd/use-case-shape': 'error' },
+    },
     {
       files: [API.ports],
       rules: { 'no-restricted-syntax': ['error', ...apiSyntax({ ports: true })] },
