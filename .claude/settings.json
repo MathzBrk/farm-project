@@ -22,5 +22,18 @@
       "Bash(git commit --no-verify *)",
       "Bash(git commit -n *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-edit-guard.ts\""
+          }
+        ]
+      }
+    ]
   }
 }
