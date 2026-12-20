@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { createPrisma } from '../src/db';
 import type { PrismaClient } from '../src/generated/prisma/client';

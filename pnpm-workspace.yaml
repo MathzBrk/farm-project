@@ -49,6 +49,7 @@ catalog:
   tsdown: 0.23.0
   # Exact pin: @vitest/coverage-v8 must match this version
   vitest: 5.1.2
+  '@vitest/coverage-v8': 5.1.2
   tsx: ^4.23.15
   '@commitlint/cli': ^21.2.3
   '@commitlint/config-conventional': ^21.2.3

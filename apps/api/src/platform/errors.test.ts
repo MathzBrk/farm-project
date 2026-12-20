@@ -1,6 +1,7 @@
 import { ErrorCode } from '@family-herd/contracts/errors';
 import express, { json } from 'express';
 import request from 'supertest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import {
@@ -15,7 +16,7 @@ import type { Logger } from './logger';
 
 /** A tiny app whose single route throws `error`, with a fake request logger. */
 function appThrowing(error: unknown, nodeEnv: 'development' | 'production') {
-  const logError = jest.fn();
+  const logError = vi.fn();
   const app = express();
   app.use((req, _res, next) => {
     req.log = { error: logError } as unknown as Logger;

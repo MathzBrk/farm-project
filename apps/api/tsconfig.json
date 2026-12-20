@@ -1,7 +1,7 @@
 {
   "extends": "@family-herd/tsconfig/node.json",
   "compilerOptions": {
-    "types": ["node", "jest"]
+    "types": ["node"]
   },
   "include": ["src", "test", "prisma", "*.ts"]
 }

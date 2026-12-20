@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import { resolveTestEnv } from './test-env';
 
 const FILE = 'NODE_ENV=test\nDATABASE_URL=postgresql://u:p@localhost:5442/app_test\n';
