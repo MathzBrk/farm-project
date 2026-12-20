@@ -55,6 +55,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # High and critical advisories in production dependencies fail the build
+      - run: pnpm audit --audit-level high --prod
+
       - name: Create env files and the test database
         run: |
           pnpm env:init
