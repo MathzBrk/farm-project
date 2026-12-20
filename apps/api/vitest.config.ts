@@ -2,10 +2,12 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Mock implementations and queued *Once values never leak between tests
+    mockReset: true,
     coverage: {
       provider: 'v8',
-      // Files no test imports still count, because `include` lists every source file.
       thresholds: { lines: 80 },
+      // Files no test imports still count, because `include` lists every source file.
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',
@@ -18,7 +20,8 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['src/**/*.test.ts'],
+          // test/setup holds pure helpers whose tests need no database.
+          include: ['src/**/*.test.ts', 'test/setup/*.test.ts'],
         },
       },
       {
