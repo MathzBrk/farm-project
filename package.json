@@ -26,8 +26,7 @@
     "db:reset": "pnpm --filter @family-herd/api db:reset",
     "smoke": "turbo run build && node scripts/smoke.ts",
     "knip": "knip",
-    "test:root": "node --test 'scripts/**/*.test.ts' 'packages/*/src/**/*.test.ts'",
-    "template:init": "node scripts/template-init.ts"
+    "test:root": "node --test 'scripts/**/*.test.ts' 'packages/*/src/**/*.test.ts'"
   },
   "engines": {
     "node": ">=26.10 <27"
