@@ -30,6 +30,14 @@ describe('ARCH-11 farm-scoped SQL', () => {
     ["const sql = 'SELECT * FROM animals WHERE id = $1';", 'a SELECT without farm_id'],
     ['const sql = `UPDATE animals SET name = $1 WHERE id = $2`;', 'an UPDATE without farm_id'],
     ["const sql = 'INSERT INTO animals (id) VALUES ($1)';", 'an INSERT without farm_id'],
+    [
+      'const sql = `-- remove every animal\nDELETE FROM animals`;',
+      'a statement behind a leading comment',
+    ],
+    [
+      "const sql = 'SELECT * FROM animals /* farm_id */ WHERE id = $1';",
+      'farm_id only inside a comment',
+    ],
   ])('rejects %s (%s)', async (statement) => {
     const messages = await lint(`${statement}\nexport { sql };\n`);
 
@@ -40,6 +48,12 @@ describe('ARCH-11 farm-scoped SQL', () => {
     const messages = await lint(
       "export const sql = 'SELECT * FROM animals WHERE farm_id = $1 AND id = $2';\n",
     );
+
+    expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
+  });
+
+  it('does not read prose as SQL', async () => {
+    const messages = await lint("export const note = 'Update the photo later';\n");
 
     expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
   });
@@ -72,8 +86,11 @@ describe('ARCH-11 farm-scoped SQL', () => {
 });
 
 describe('ARCH-11 repository methods', () => {
-  it('rejects a public repository method without farmId first', async () => {
-    const messages = await lint(repository('findById(id: string) { return this.#byId(id); }'));
+  it.each([
+    ['findById(id: string) { return this.#byId(id); }'],
+    ['findById = (id: string) => this.#byId(id);'],
+  ])('rejects a public repository method without farmId first: %s', async (method) => {
+    const messages = await lint(repository(method));
 
     expect(archMessages(messages, RULE, 'ARCH-11')).toHaveLength(1);
   });

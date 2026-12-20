@@ -3,28 +3,32 @@
  * In infrastructure adapters, SQL that touches a table must mention farm_id, and every
  * public method of a *Repository class takes farmId in its first parameter.
  */
+import { memberName, publicMethods } from './class-members.js';
+
 const DOC = '.claude/rules/database.md';
 const text = (what) => `[ARCH-11] ${what}. See ${DOC}`;
 
-const SQL = /^\s*(?:WITH\b[\s\S]*?\b)?(?:SELECT|INSERT|UPDATE|DELETE)\b/i;
+// Statement shapes, not bare keywords, so prose such as 'Update the photo later' is not SQL.
+const SQL =
+  /^\s*(?:WITH\b[\s\S]*?\b)?(?:SELECT\s+\S[\s\S]*?\bFROM\b|INSERT\s+INTO\b|UPDATE\s+\S+\s+SET\b|DELETE\s+FROM\b)/i;
+const COMMENTS = /--[^\n]*|\/\*[\s\S]*?\*\//g;
 const TABLE = /\b(?:FROM|JOIN|INTO|UPDATE)\s+"?([A-Za-z_][\w.]*)"?/gi;
 const FARM_ID = /\bfarm_id\b/i;
 
+/** The string's text without SQL comments, which can neither hide a statement nor supply farm_id. */
 function sqlText(node) {
-  if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : undefined;
-  return node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join(' ');
+  const text =
+    node.type === 'Literal'
+      ? typeof node.value === 'string'
+        ? node.value
+        : undefined
+      : node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join(' ');
+  return text?.replace(COMMENTS, ' ');
 }
 
 function tablesIn(sql) {
   return [...sql.matchAll(TABLE)].map((match) => match[1].replace(/^public\./, '').toLowerCase());
 }
-
-const isPublicMethod = (member) =>
-  member.type === 'MethodDefinition' &&
-  member.kind === 'method' &&
-  member.key.type !== 'PrivateIdentifier' &&
-  member.accessibility !== 'private' &&
-  member.accessibility !== 'protected';
 
 function takesFarmId(method) {
   const [first] = method.value.params;
@@ -75,10 +79,14 @@ export const sqlFarmScope = {
     return {
       Literal: checkSql,
       TemplateLiteral: checkSql,
-      'ClassDeclaration[id.name=/Repository$/] > ClassBody > MethodDefinition'(member) {
-        if (!isPublicMethod(member) || takesFarmId(member)) return;
-        const name = member.key.type === 'Identifier' ? member.key.name : '<computed>';
-        context.report({ node: member.key, messageId: 'repository', data: { name } });
+      'ClassDeclaration[id.name=/Repository$/] > ClassBody'(body) {
+        for (const member of publicMethods(body).filter((m) => !takesFarmId(m))) {
+          context.report({
+            node: member.key,
+            messageId: 'repository',
+            data: { name: memberName(member) },
+          });
+        }
       },
     };
   },

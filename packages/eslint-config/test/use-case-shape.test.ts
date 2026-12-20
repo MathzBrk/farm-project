@@ -45,8 +45,22 @@ describe('ARCH-06 use case shape', () => {
     ['a public method other than execute', USE_CASE.replace('private label', 'label')],
     ['no execute method', USE_CASE.replace('execute(input', 'run(input')],
     ['no class at all', 'export type X = { a: string };\n'],
+    [
+      'a public arrow-function field',
+      USE_CASE.replace(
+        "private label(): string {\n    return 'calving';\n  }",
+        "label = (): string => 'calving';",
+      ),
+    ],
   ])('rejects %s', async (_case, code) => {
     expect(archMessages(await lint(code), RULE, 'ARCH-06').length).toBeGreaterThan(0);
+  });
+
+  it('accepts the class exported through a specifier', async () => {
+    const code = USE_CASE.replace('export class RegisterCalving', 'class RegisterCalving');
+    const messages = await lint(`${code}\nexport { RegisterCalving };\n`);
+
+    expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
   });
 
   it('ignores tests next to the use case', async () => {
