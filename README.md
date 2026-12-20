@@ -1,175 +1,81 @@
-# Project template
+# Projeto Roça
 
-A monorepo starting point for a TypeScript REST API on Express and a React web app, with the tooling decisions already made and wired together: pnpm + Turborepo, Express 5 with Zod-validated routes and RFC 9457 error responses, Prisma on Postgres, structured logging, strict linting, git hooks and tests from day one.
+A simple, offline-first mobile app for managing a small family cattle herd.
 
-The API layer is deliberately plain Express. GraphQL, tRPC or an OpenAPI generator are per-project choices: add one when a project needs it.
+Projeto Roça ("roça" is Brazilian Portuguese for a small countryside farm) replaces the paper notebook my family uses to keep track of our cows. It is built for the people who actually work on the farm every day, including people who are not comfortable with technology. That shapes every decision: large buttons, one question per screen, plain language, real photos of the animals, and no technical jargon anywhere.
 
-It ships with a tiny vertical example (`Note`: list, create and delete) that shows every layer. Remove it with [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) when you start a real project.
+> **Status:** early development. The visual design and main flows have been prototyped and approved; the app itself is now being built.
 
-## Stack
+---
 
-| Area            | Choice                                                                     |
-| --------------- | -------------------------------------------------------------------------- |
-| Runtime         | Node.js 26 (`.nvmrc`)                                                      |
-| Package manager | pnpm 11 (workspaces + `catalog:` for shared versions)                      |
-| Monorepo tasks  | Turborepo 2                                                                |
-| Language        | TypeScript 6.0 (strict, `erasableSyntaxOnly`, `verbatimModuleSyntax`)      |
-| API             | Express 5 (REST), Helmet, CORS                                             |
-| Database        | PostgreSQL 18 (Docker) + Prisma 7 (`@prisma/adapter-pg`)                   |
-| Codegen         | Prisma Client (`prisma generate`)                                          |
-| Validation      | Zod 4 (environment, request body, params and query)                        |
-| Logging         | Pino 10 + pino-http (API), small leveled logger with pluggable sink (web)  |
-| Web             | Vite 8 + React 19, `fetch` through a small typed HTTP client               |
-| Tests           | Jest 30 + SWC, Testing Library, supertest, plus an end-to-end smoke script |
-| Quality         | ESLint 10 (type-aware), Prettier 3, Husky + lint-staged + commitlint       |
+## Why this exists
 
-Versions are pinned in `pnpm-workspace.yaml` (`catalog:`). Some pins are deliberate and should not follow `latest` yet; see [Version pins](#version-pins).
+On a small farm, the herd's history lives in a notebook: when each cow was inseminated, which semen was used, whether she got pregnant, when she calved, and who the calf is. Notebooks get lost, get wet, and are hard to search when you need to know, standing in the pasture, which cows are due to calve soon.
 
-## Prerequisites
+The goal is an app that:
 
-- **Node.js 26.** The repo has a `.nvmrc`, so `nvm use` (or `fnm use`, or `mise use`) picks the right version. Installing with any other major fails on purpose.
-- **pnpm 11.** Install it with `npm install -g pnpm@11`. Running `npm install` or `yarn` is blocked.
-- **Docker** with Compose, for Postgres.
+- Anyone in the family can use with no training.
+- Works in the pasture, where the internet connection is weak or missing.
+- Keeps the full life story of every animal, from birth to sale.
+- Answers the everyday questions quickly ("who is about to calve?", "who still needs to be inseminated?").
 
-## Quickstart
+## Features
 
-```bash
-pnpm install        # dependencies + git hooks
-pnpm env:init       # copies apps/*/.env.example to apps/*/.env (never overwrites)
-pnpm db:up          # Postgres 18 on localhost:5433 (databases: app, app_test)
-pnpm db:migrate     # applies Prisma migrations to the dev database
-pnpm db:seed        # sample notes
-pnpm dev            # API on :4000, web on :5173
-```
+### Herd and animal records
 
-Open http://localhost:5173. The API answers directly at http://localhost:4000/api/notes.
+- **Animal list with photos.** Every animal is shown with a real photo, so the herd can be browsed visually instead of by ear tag number.
+- **Animal profile.** Each animal has its own page with a large photo and tabs for its **breeding cycle**, **offspring**, **family** (mother, father, calves) and **history**.
+- **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and how it arrived (born on the farm, with the mother chosen by photo, or bought).
 
-Before opening a pull request, run:
+### Breeding cycle
 
-```bash
-pnpm check          # format check, lint, typecheck, tests, build (needs `pnpm db:up`)
-pnpm smoke          # builds and runs API + web against app_test, end to end
-```
+- **Full life cycle of a heifer:** birth, weaning, insemination, pregnancy, calving, and back again. A cow can go through many inseminations, pregnancies and calves over her life.
+- **Artificial insemination with semen tracking.** Each insemination records the semen used, so every calf's father is known.
+- **Actions that follow the cow's current state.** The profile only shows what makes sense right now: an open cow shows "Inseminated" and "Already pregnant"; an inseminated cow shows "Got pregnant" or "Inseminated again"; a pregnant cow shows "Register calving"; a cow with a nursing calf shows "Weaned". The state is worked out from the recorded events, never set by hand.
+- **Expected calving dates, always shown as an estimate.** Dates are shown as "around Dec 15" and grouped into "in the next few days", "in the next few weeks" and "later on", never as an exact day.
+- **Bringing in the old notebook.** Past inseminations and calves can be recorded with their original dates, so the history doesn't start from zero.
 
-## Scripts
+### Home screen and events
 
-Run these from the repository root.
+- **Home screen** with a photo of the farm, a search bar, and a single line telling who is expected to calve soon.
+- **Events as photo tiles.** Common questions (who is pregnant, who is due soon, who was inseminated recently, and so on) appear as tiles with the animals' photos, each opening the matching list.
 
-| Script                                | What it does                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                            | API (`tsx watch`) + web (Vite)                                                                               |
-| `pnpm build`                          | Builds the API (tsdown → `apps/api/dist`) and the web app (Vite → `apps/web/dist`)                           |
-| `pnpm check`                          | `format:check`, then lint, typecheck, test and build for every workspace                                     |
-| `pnpm lint` / `pnpm typecheck`        | ESLint / `tsc` for apps, packages and root scripts                                                           |
-| `pnpm test`                           | Jest in every workspace (API integration tests need `pnpm db:up`)                                            |
-| `pnpm test:coverage`                  | Tests with coverage; fails below 80% of lines                                                                |
-| `pnpm codegen`                        | `prisma generate` (Prisma Client into `apps/api/src/generated`)                                              |
-| `pnpm smoke`                          | End-to-end check: built API + `vite preview` proxy + Postgres (`app_test`)                                   |
-| `pnpm knip`                           | Reports unused files, exports and dependencies (config: `knip.json`)                                         |
-| `pnpm format` / `pnpm format:check`   | Prettier write / check                                                                                       |
-| `pnpm env:init`                       | Creates missing `apps/*/.env` files from the examples                                                        |
-| `pnpm template:init <name> [--clean]` | Renames the `@template` scope and Compose project; `--clean` also removes the `Note` example (see BOOTSTRAP) |
-| `pnpm db:up` / `pnpm db:down`         | Starts / stops the Postgres container (data is kept in a named volume)                                       |
-| `pnpm db:migrate`                     | `prisma migrate dev` (creates and applies migrations)                                                        |
-| `pnpm db:seed`                        | Idempotent sample data                                                                                       |
-| `pnpm db:studio`                      | Prisma Studio                                                                                                |
-| `pnpm db:reset`                       | Drops the dev database and re-applies migrations (does not seed)                                             |
+### Leaving the herd
 
-Codegen runs automatically before `dev`, `lint`, `typecheck`, `test` and `build` (Turborepo dependency), so a fresh clone never needs a manual `pnpm codegen`.
+- **"Sold or died"** on the animal's profile records the date and, for a sale, the price and buyer, or, for a death, the cause. The animal stays in the records (marked as gone) and can be found under the "Left the farm" filter. Mistakes can be undone.
 
-## Structure
+### Shared family use
 
-```
-apps/
-  api/                       @template/api — Express + Prisma
-    prisma/                  schema.prisma, migrations, seed.ts
-    src/
-      main.ts                bootstrap: env → logger → prisma → app → listen → graceful shutdown
-      app.ts                 createApp(): middleware, routers, 404 and error handler (no listen; used by tests)
-      routes.ts              mounts every module router under /api
-      env.ts  logger.ts  db.ts  errors.ts
-      http/health.ts         GET /healthz (liveness), GET /readyz (database check)
-      modules/<module>/      <module>.routes.ts, .service.ts, tests
-    test/                    integration tests (Postgres app_test) and helpers
-  web/                       @template/web — Vite + React
-    src/
-      lib/                   env (the only reader of import.meta.env), logger, http (fetch client)
-      components/            ErrorBoundary
-      features/<feature>/    api.ts (typed calls), hooks, components, tests
-packages/
-  contracts/                 @template/contracts — API contract shared by api and web (TypeScript source)
-    src/errors.ts            ErrorCode, Problem (RFC 9457), FieldErrors
-    src/<module>.ts          request Zod schemas + response types for one module
-  tsconfig/                  base.json, node.json, react.json
-  eslint-config/             flat configs: base, node, react
-scripts/                     env-init.ts, smoke.ts (run directly by Node 26)
-docker-compose.yml           Postgres 18 (+ app_test created on first start)
-```
+- **Every record shows who registered it**, so the family always knows who did what.
+- **Works offline.** Everything is saved on the phone first and sent to the server when a connection is available. The app stays quiet about it: it only shows a small warning when something could not be sent.
+- **No passwords.** Family members get a one-time access link, install the app on their phone, and stay signed in.
+- **Ready for more farms.** The data is organized per farm from day one, so other farms could use the app in the future.
 
-Generated files (`**/generated/**`, `*.generated.*`) are git-ignored, excluded from lint and formatting, and read-only in VS Code.
+## Tech stack
 
-## Conventions
+| Layer    | Technology                                                                                |
+| -------- | ----------------------------------------------------------------------------------------- |
+| App      | Progressive Web App (PWA), installable on Android and iPhone, offline-first               |
+| Backend  | Node.js with TypeScript                                                                   |
+| Database | PostgreSQL, accessed directly with the [`pg`](https://node-postgres.com/) driver (no ORM) |
 
-### API: one module per resource
+## Hosting
 
-1. Define the contract in `packages/contracts/src/<module>.ts` and add it to `exports` in its `package.json` (`"./<module>": "./src/<module>.ts"`):
-   - Zod schemas for the body, params and query (`z.coerce` for query strings). Export the client input type with `z.input<...>`.
-   - The response type in its wire format (dates as ISO strings).
-2. Create `apps/api/src/modules/<module>/` with:
-   - `<module>.service.ts`: business rules over Prisma. Throws `HttpError`s (`notFound(...)`) for domain failures.
-   - `<module>.routes.ts`: an Express `Router` that parses input with `parse(schema, req.body)` and calls the service. A `to<Thing>()` mapper turns each Prisma row into the contract's response type, so the compiler holds the API to the contract. Handlers can be `async` without `try/catch`: Express 5 forwards rejected promises to the error handler.
-3. Mount it in `apps/api/src/routes.ts` (`router.use('/things', createThingRouter({ prisma }))`).
-4. Use REST status codes: `201` + `Location` on create, `204` on delete, `404` for unknown ids.
-5. In the web app, add calls in `features/<feature>/api.ts` on top of `http()` from `src/lib/http.ts`, typed with `import type` from the contract. Renaming a field in the contract breaks both typechecks until API and web are updated.
+| Piece         | Where                                                                        |
+| ------------- | ---------------------------------------------------------------------------- |
+| Web app (PWA) | Cloudflare Pages                                                             |
+| API           | Node.js on a VPS, running with Docker Compose behind Caddy (automatic HTTPS) |
+| Database      | Neon (managed serverless PostgreSQL)                                         |
+| Animal photos | Cloudflare R2 object storage, served through signed URLs                     |
+| DNS           | Cloudflare                                                                   |
+| CI/CD         | GitHub Actions                                                               |
 
-`@template/contracts` ships TypeScript source with no build step. Vite and Jest compile it in place, and tsdown bundles it into `apps/api/dist` (`deps.alwaysBundle`), because Node does not strip types inside `node_modules`. Its tests use `node:test` and run with `pnpm test:root`.
+## Roadmap
 
-### Errors
-
-- Every error response is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem document (`application/problem+json`): `{ type, title, status, detail, code, fields? }`.
-- Codes come from `ErrorCode` in `@template/contracts/errors`; in the web app, ESLint rejects hand-typed code strings. Domain errors are `HttpError`s from `apps/api/src/errors.ts`: `VALIDATION_FAILED` (400, with `fields` holding per-field messages from Zod), `NOT_FOUND` (404), `CONFLICT` (409). Body-parser errors keep their status (`PAYLOAD_TOO_LARGE`, `BAD_REQUEST`). Unknown routes answer `404 NOT_FOUND`.
-- Anything else is logged with the request id and, in production, returned as `500 Internal server error`.
-- In the web app, the HTTP client logs every failed request and throws `ApiError` (with `code` and `fields`). Components render the error state. Render errors are caught by `ErrorBoundary`.
-
-### Logging (no `console.*`)
-
-- `no-console` is an ESLint error everywhere. The single exception is the default sink of `apps/web/src/lib/logger.ts`.
-- API: JSON logs (pretty-printed in development) with a `requestId` on every line of a request. The id comes from the `x-request-id` header when present and is echoed back in the response. Credentials (`authorization`, `cookie`, `password`, `token`, `secret`) are redacted, and request bodies are never logged. `LOG_LEVEL=debug` adds Prisma queries.
-- Web: `logger.debug/info/warn/error(message, context)`. Plug Sentry or a remote endpoint once with `logger.setSink(...)`.
-
-### Environment
-
-- Each app has its own `.env` (the working directory of scripts, Vite and Prisma is the app folder). The `.env.example` files document every variable.
-- The API validates its environment at boot (`src/env.ts`) and exits listing every invalid variable. Node loads `.env` natively (`--env-file-if-exists`); there is no `dotenv`.
-- Web code reads configuration only through `src/lib/env.ts` (ESLint enforces it).
-- Integration tests use `apps/api/.env.test` (committed; local database only). It overrides the shell environment, so tests can never hit the dev database.
-
-### Commits
-
-[Conventional Commits](https://www.conventionalcommits.org/), checked by commitlint. Allowed scopes: `api`, `web`, `db`, `config`, `deps`, `repo`. Example: `feat(api): add note archiving`. The pre-commit hook runs ESLint (with `--fix`) and Prettier on staged files.
-
-### Tests
-
-| Kind            | Where                                    | Notes                                                    |
-| --------------- | ---------------------------------------- | -------------------------------------------------------- |
-| API unit        | `apps/api/src/**/*.test.ts`              | Pure modules, services (mocked Prisma), error handler    |
-| API integration | `apps/api/test/**/*.integration.test.ts` | supertest + real Postgres (`app_test`), tables truncated |
-| Web             | `apps/web/src/**/*.test.{ts,tsx}`        | jsdom + Testing Library, `jest.mock` of feature `api.ts` |
-| End to end      | `pnpm smoke`                             | Built API + `vite preview` proxy + Postgres              |
-
-## Version pins
-
-| Package                                          | Pinned to | Why                                                                         |
-| ------------------------------------------------ | --------- | --------------------------------------------------------------------------- |
-| `typescript`                                     | `~6.0`    | typescript-eslint supports `<6.1`; TypeScript 7 has no programmatic API yet |
-| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | `7.10.0`  | The `prisma` CLI `latest` tag is an 8.x release candidate                   |
-| `tsdown`                                         | exact     | Still 0.x                                                                   |
-| pnpm                                             | `^11.27`  | pnpm 12 is out; upgrade deliberately                                        |
-
-## Troubleshooting
-
-- **`nvm` refuses to switch versions** (`has a globalconfig and/or a prefix setting`): remove `prefix=` from `~/.npmrc`, or run `nvm use --delete-prefix 26`.
-- **Port 5433 already in use**: set `POSTGRES_PORT` before `pnpm db:up` and update `DATABASE_URL` in `apps/api/.env` and `apps/api/.env.test`.
-- **API tests run with `--experimental-vm-modules`**: this is intentional. Prisma 7's runtime loads an ES module dynamically, which Jest only supports with that flag. Tests themselves still run as CommonJS through SWC.
-- **`pnpm install` fails with `ERR_PNPM_IGNORED_BUILDS`**: a new dependency has an install script. Decide whether it needs to run and add it to `allowBuilds` in `pnpm-workspace.yaml` (`true` or `false`).
-- **Integration tests fail with a connection error**: start Postgres with `pnpm db:up`. The test database `app_test` is created the first time the container starts with an empty volume. If you reuse an old volume, create it with `docker compose exec postgres createdb -U postgres app_test`.
+- [x] Visual direction and main flows prototyped and approved
+- [ ] Data model in PostgreSQL
+- [ ] API and offline sync
+- [ ] PWA with the approved screens
+- [ ] First version in use on the farm
+- [ ] Demo farm for visitors to try the app
+- [ ] Sign-up for other farms
