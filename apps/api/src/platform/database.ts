@@ -14,8 +14,6 @@ export class Database {
       connectionString: env.DATABASE_URL,
       // pg waits forever by default; a short timeout lets /readyz fail fast when Postgres is down.
       connectionTimeoutMillis: 2_000,
-      idleTimeoutMillis: 10_000,
-      max: 10,
     });
     // An idle client losing its connection emits here; without a listener the process would crash.
     this.#pool.on('error', (error) => {

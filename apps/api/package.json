@@ -13,7 +13,7 @@
     "test:unit": "vitest run --project unit",
     "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up -m migrations -t pgmigrations",
     "test:coverage": "vitest run --coverage",
-    "db:migrate:create": "node-pg-migrate create -m migrations -j sql --migration-filename-format utc --template-file-name db/migration-template.sql"
+    "db:migrate:create": "node-pg-migrate create -m migrations --migration-filename-format utc --template-file-name db/migration-template.sql"
   },
   "dependencies": {
     "@family-herd/contracts": "workspace:*",
