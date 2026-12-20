@@ -1,0 +1,62 @@
+{
+  "name": "@template/root",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preinstall": "node -e \"if(!process.env.npm_config_user_agent?.startsWith('pnpm/')){process.stderr.write('Use pnpm (see README).\\n');process.exit(1)}\"",
+    "prepare": "husky",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint lint:root",
+    "typecheck": "turbo run typecheck typecheck:root",
+    "test": "turbo run test test:root",
+    "test:coverage": "turbo run test:coverage",
+    "codegen": "turbo run codegen",
+    "check": "pnpm format:check && turbo run lint lint:root typecheck typecheck:root test test:root build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "env:init": "node scripts/env-init.ts",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "lint:root": "eslint . --ignore-pattern 'apps/**'",
+    "typecheck:root": "tsc -p tsconfig.json",
+    "db:migrate": "pnpm --filter @template/api db:migrate",
+    "db:seed": "pnpm --filter @template/api db:seed",
+    "db:studio": "pnpm --filter @template/api db:studio",
+    "db:reset": "pnpm --filter @template/api db:reset",
+    "smoke": "turbo run build && node scripts/smoke.ts",
+    "knip": "knip",
+    "test:root": "node --test 'scripts/**/*.test.ts' 'packages/*/src/**/*.test.ts'",
+    "template:init": "node scripts/template-init.ts"
+  },
+  "engines": {
+    "node": ">=26.10 <27"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.10 <27",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.27.1",
+      "onFail": "error"
+    }
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@commitlint/types": "catalog:",
+    "@template/eslint-config": "workspace:*",
+    "@template/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "husky": "catalog:",
+    "knip": "catalog:",
+    "lint-staged": "catalog:",
+    "prettier": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

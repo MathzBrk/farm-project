@@ -1,0 +1,7 @@
+{
+  "extends": "@template/tsconfig/node.json",
+  "compilerOptions": {
+    "types": ["node", "jest"]
+  },
+  "include": ["src", "test", "prisma", "*.ts"]
+}

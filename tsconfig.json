@@ -1,0 +1,7 @@
+{
+  "extends": "@template/tsconfig/node.json",
+  "include": ["scripts/**/*.ts", "packages/**/*.ts", "*.ts"],
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  }
+}

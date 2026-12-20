@@ -1,0 +1,62 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalEnv": ["NODE_ENV"],
+  "tasks": {
+    "codegen": {
+      "dependsOn": ["^codegen"],
+      "outputs": ["src/generated/**"]
+    },
+    "dev": {
+      "dependsOn": ["codegen", "^codegen"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "PORT",
+        "HOST",
+        "DATABASE_URL",
+        "LOG_LEVEL",
+        "CORS_ORIGINS",
+        "BODY_LIMIT",
+        "API_PROXY_TARGET",
+        "WEB_PORT",
+        "VITE_*"
+      ]
+    },
+    "build": {
+      "dependsOn": ["codegen", "^codegen"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
+    },
+    "lint": {
+      "dependsOn": ["codegen", "^codegen"]
+    },
+    "typecheck": {
+      "dependsOn": ["codegen", "^codegen"]
+    },
+    "test": {
+      "dependsOn": ["codegen", "^codegen"],
+      "inputs": ["$TURBO_DEFAULT$", ".env.test"]
+    },
+    "test:unit": {
+      "dependsOn": ["codegen", "^codegen"]
+    },
+    "test:coverage": {
+      "dependsOn": ["codegen", "^codegen"],
+      "inputs": ["$TURBO_DEFAULT$", ".env.test"],
+      "outputs": ["coverage/**"]
+    },
+    "//#lint:root": {},
+    "//#typecheck:root": {},
+    "@template/api#test": {
+      "dependsOn": ["codegen", "^codegen", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env.test"]
+    },
+    "@template/api#test:coverage": {
+      "dependsOn": ["codegen", "^codegen", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env.test"],
+      "outputs": ["coverage/**"]
+    },
+    "//#test:root": {}
+  }
+}

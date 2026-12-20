@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["prisma"],
+  "workspaces": {
+    "apps/api": {
+      "ignoreDependencies": ["@prisma/client", "pino-pretty"]
+    }
+  }
+}

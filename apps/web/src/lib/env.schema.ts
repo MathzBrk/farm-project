@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+const LogLevel = z.enum(['debug', 'info', 'warn', 'error']);
+
+const WebEnvSchema = z
+  .object({
+    MODE: z.string(),
+    VITE_API_URL: z.string().min(1).default('/api'),
+    VITE_LOG_LEVEL: LogLevel.optional(),
+  })
+  .transform(({ MODE, VITE_API_URL, VITE_LOG_LEVEL }) => ({
+    VITE_API_URL,
+    VITE_LOG_LEVEL: VITE_LOG_LEVEL ?? (MODE === 'production' ? 'warn' : 'info'),
+  }));
+
+export type LogLevel = z.infer<typeof LogLevel>;
+export type WebEnv = z.output<typeof WebEnvSchema>;
+
+export function parseWebEnv(source: Record<string, unknown>): WebEnv {
+  const result = WebEnvSchema.safeParse(source);
+  if (!result.success) {
+    throw new Error(`Invalid web environment:\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}

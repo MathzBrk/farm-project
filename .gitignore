@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+
+# build / tooling output
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# environment (keep examples and the local-only test env)
+.env*
+!**/.env.example
+!apps/api/.env.test
+
+# generated code (prisma)
+**/generated/
+*.generated.*
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+
+# local planning docs (spec-driven workflow)
+.specs/
+
+# local agent state
+.claude/*.lock
