@@ -16,6 +16,7 @@ allowBuilds:
 # Shared versions. Pins are deliberate — see design.md § Root toolchain.
 catalog:
   knip: ^6.38.0
+  jscpd: ^5.4.4
   '@types/cors': ^2.8.19
   '@types/express': ^5.0.6
   '@types/supertest': ^7.2.1
