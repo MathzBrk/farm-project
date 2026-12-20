@@ -46,7 +46,7 @@ catalog:
   jsdom: ^31.3.0
   react: ^19.3.0
   react-dom: ^19.3.0
-  vite: ^8.3.1
+  vite: ^8.3.7
   tsdown: 0.23.0
   # Exact pin: @vitest/coverage-v8 must match this version
   vitest: 5.1.2
