@@ -1,4 +1,4 @@
-import { ErrorCode, type FieldErrors } from '@template/contracts/errors';
+import { ErrorCode, type FieldErrors } from '@family-herd/contracts/errors';
 import { type SubmitEvent, useState } from 'react';
 
 import { ApiError } from '../../lib/http';

@@ -1,4 +1,4 @@
-import { ErrorCode } from '@template/contracts/errors';
+import { ErrorCode } from '@family-herd/contracts/errors';
 
 import { HttpError } from '../../errors';
 import { Prisma, type PrismaClient } from '../../generated/prisma/client';

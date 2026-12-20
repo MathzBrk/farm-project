@@ -3,7 +3,7 @@ import {
   ListNotesQuerySchema,
   type Note,
   NoteParamsSchema,
-} from '@template/contracts/notes';
+} from '@family-herd/contracts/notes';
 import { Router } from 'express';
 
 import { parse } from '../../errors';

@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldErrors, Problem } from '@template/contracts/errors';
+import type { ErrorCode, FieldErrors, Problem } from '@family-herd/contracts/errors';
 
 import { env } from './env';
 import { type Logger, logger } from './logger';

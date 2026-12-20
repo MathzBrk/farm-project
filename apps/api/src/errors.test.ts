@@ -1,4 +1,4 @@
-import { ErrorCode } from '@template/contracts/errors';
+import { ErrorCode } from '@family-herd/contracts/errors';
 import express, { json } from 'express';
 import request from 'supertest';
 import { z } from 'zod';

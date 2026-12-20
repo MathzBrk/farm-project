@@ -1,4 +1,4 @@
-import type { CreateNoteInputSchema } from '@template/contracts/notes';
+import type { CreateNoteInputSchema } from '@family-herd/contracts/notes';
 import type { z } from 'zod';
 
 import { notFound } from '../../errors';

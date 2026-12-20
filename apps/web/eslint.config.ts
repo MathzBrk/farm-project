@@ -1,5 +1,5 @@
-import { ErrorCode } from '@template/contracts/errors';
-import react from '@template/eslint-config/react';
+import { ErrorCode } from '@family-herd/contracts/errors';
+import react from '@family-herd/eslint-config/react';
 import { defineConfig } from 'eslint/config';
 
 const errorCodes = Object.values(ErrorCode).join('|');
@@ -21,7 +21,8 @@ export default defineConfig(
         'error',
         {
           selector: `Literal[value=/^(${errorCodes})$/]`,
-          message: 'Use ErrorCode from @template/contracts/errors instead of the string literal.',
+          message:
+            'Use ErrorCode from @family-herd/contracts/errors instead of the string literal.',
         },
       ],
     },

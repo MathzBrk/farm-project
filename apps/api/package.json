@@ -1,5 +1,5 @@
 {
-  "name": "@template/api",
+  "name": "@family-herd/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "catalog:",
     "@prisma/client": "catalog:",
-    "@template/contracts": "workspace:*",
+    "@family-herd/contracts": "workspace:*",
     "cors": "catalog:",
     "express": "catalog:",
     "helmet": "catalog:",
@@ -34,8 +34,8 @@
   "devDependencies": {
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
-    "@template/eslint-config": "workspace:*",
-    "@template/tsconfig": "workspace:*",
+    "@family-herd/eslint-config": "workspace:*",
+    "@family-herd/tsconfig": "workspace:*",
     "@types/cors": "catalog:",
     "@types/express": "catalog:",
     "@types/jest": "catalog:",

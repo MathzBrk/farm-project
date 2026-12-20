@@ -1,5 +1,5 @@
 {
-  "extends": "@template/tsconfig/react.json",
+  "extends": "@family-herd/tsconfig/react.json",
   "compilerOptions": {
     "types": ["vite/client", "jest", "@testing-library/jest-dom"]
   },

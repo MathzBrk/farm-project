@@ -1,4 +1,4 @@
-import type { Note } from '@template/contracts/notes';
+import type { Note } from '@family-herd/contracts/notes';
 import { useCallback, useEffect, useState } from 'react';
 
 import { listNotes } from './api';

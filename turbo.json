@@ -48,11 +48,11 @@
     },
     "//#lint:root": {},
     "//#typecheck:root": {},
-    "@template/api#test": {
+    "@family-herd/api#test": {
       "dependsOn": ["codegen", "^codegen", "build"],
       "inputs": ["$TURBO_DEFAULT$", ".env.test"]
     },
-    "@template/api#test:coverage": {
+    "@family-herd/api#test:coverage": {
       "dependsOn": ["codegen", "^codegen", "build"],
       "inputs": ["$TURBO_DEFAULT$", ".env.test"],
       "outputs": ["coverage/**"]

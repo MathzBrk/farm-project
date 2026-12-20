@@ -375,10 +375,10 @@ importers:
       '@commitlint/types':
         specifier: 'catalog:'
         version: 21.2.3
-      '@template/eslint-config':
+      '@family-herd/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config
-      '@template/tsconfig':
+      '@family-herd/tsconfig':
         specifier: workspace:*
         version: link:packages/tsconfig
       '@types/node':
@@ -414,7 +414,7 @@ importers:
       '@prisma/client':
         specifier: 'catalog:'
         version: 7.10.0(prisma@7.10.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3)
-      '@template/contracts':
+      '@family-herd/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       cors:
@@ -445,10 +445,10 @@ importers:
       '@swc/jest':
         specifier: 'catalog:'
         version: 0.2.39(@swc/core@1.16.2)
-      '@template/eslint-config':
+      '@family-herd/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@template/tsconfig':
+      '@family-herd/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/cors':
@@ -493,7 +493,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@template/contracts':
+      '@family-herd/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       react:
@@ -512,10 +512,10 @@ importers:
       '@swc/jest':
         specifier: 'catalog:'
         version: 0.2.39(@swc/core@1.16.2)
-      '@template/eslint-config':
+      '@family-herd/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@template/tsconfig':
+      '@family-herd/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@testing-library/dom':

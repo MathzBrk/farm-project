@@ -1,6 +1,6 @@
 import { STATUS_CODES } from 'node:http';
 
-import { ErrorCode, type FieldErrors, type Problem } from '@template/contracts/errors';
+import { ErrorCode, type FieldErrors, type Problem } from '@family-herd/contracts/errors';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 // req.log is added by pino-http (type augmentation of IncomingMessage)
 import type {} from 'pino-http';

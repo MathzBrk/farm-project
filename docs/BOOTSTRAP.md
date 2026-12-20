@@ -22,16 +22,16 @@ The template uses the placeholder scope `@template` and the Docker Compose proje
 1. Replace the package scope everywhere. List the files first:
 
    ```bash
-   git grep -l "@template/" -- ':!scripts/template-init*'
+   git grep -l "@family-herd/" -- ':!scripts/template-init*'
    ```
 
    It appears in every `package.json` (names and `workspace:*` dependencies), in `apps/*/eslint.config.ts`, in `apps/*/tsconfig*.json`, in `eslint.config.js`, in `tsconfig.json` and in the README. With GNU sed:
 
    ```bash
-   git grep -l "@template/" -- ':!scripts/template-init*' | xargs sed -i 's#@template/#@acme/#g'
+   git grep -l "@family-herd/" -- ':!scripts/template-init*' | xargs sed -i 's#@family-herd/#@acme/#g'
    ```
 
-   On macOS use `sed -i ''`. `scripts/template-init*` is excluded because it refers to `@template/` on purpose.
+   On macOS use `sed -i ''`. `scripts/template-init*` is excluded because it refers to `@family-herd/` on purpose.
 
 2. Rename the Compose project in `docker-compose.yml` (`name: template` → `name: acme`) so its container and volume do not clash with other projects created from the template.
 

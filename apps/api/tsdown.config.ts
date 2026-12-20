@@ -9,5 +9,5 @@ export default defineConfig({
   clean: true,
   fixedExtension: false,
   // Workspace packages ship TypeScript source, which Node will not strip inside node_modules.
-  deps: { alwaysBundle: (id) => id.startsWith('@template/') },
+  deps: { alwaysBundle: (id) => id.startsWith('@family-herd/') },
 });

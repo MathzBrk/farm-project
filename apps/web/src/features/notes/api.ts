@@ -1,4 +1,4 @@
-import type { CreateNoteInput, Note } from '@template/contracts/notes';
+import type { CreateNoteInput, Note } from '@family-herd/contracts/notes';
 
 import { http } from '../../lib/http';
 

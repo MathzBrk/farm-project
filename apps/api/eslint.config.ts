@@ -1,4 +1,4 @@
-import node from '@template/eslint-config/node';
+import node from '@family-herd/eslint-config/node';
 import { defineConfig } from 'eslint/config';
 
 export default defineConfig(node, {

@@ -1,4 +1,4 @@
-import type { Note } from '@template/contracts/notes';
+import type { Note } from '@family-herd/contracts/notes';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
