@@ -8,12 +8,5 @@
   ],
   "lockFileMaintenance": {
     "enabled": true
-  },
-  "packageRules": [
-    {
-      "description": "Vitest and its coverage provider must stay on the same exact version",
-      "matchPackageNames": ["vitest", "@vitest/coverage-v8"],
-      "groupName": "vitest"
-    }
-  ]
+  }
 }
