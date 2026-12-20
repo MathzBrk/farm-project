@@ -4,10 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./errors": "./src/errors.ts",
-    "./notes": "./src/notes.ts"
-  },
-  "dependencies": {
-    "zod": "catalog:"
+    "./errors": "./src/errors.ts"
   }
 }
