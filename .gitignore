@@ -12,10 +12,6 @@ coverage/
 !**/.env.example
 !apps/api/.env.test
 
-# generated code (prisma)
-**/generated/
-*.generated.*
-
 # logs
 *.log
 npm-debug.log*

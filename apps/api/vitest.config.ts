@@ -11,7 +11,6 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',
-        'src/generated/**',
         // Exercised by test/main.integration.test.ts in a child process, which coverage cannot instrument
         'src/main.ts',
       ],

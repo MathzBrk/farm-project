@@ -11,7 +11,7 @@ import { configs as tsConfigs } from 'typescript-eslint';
  * `languageOptions.parserOptions.tsconfigRootDir` to their own directory.
  */
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '**/.turbo/', '**/generated/', '**/*.generated.*']),
+  globalIgnores(['**/dist/', '**/coverage/', '**/.turbo/']),
   js.configs.recommended,
   tsConfigs.strictTypeChecked,
   tsConfigs.stylisticTypeChecked,
