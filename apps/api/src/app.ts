@@ -5,8 +5,8 @@ import express, { json } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
-import type { PrismaClient } from './generated/prisma/client';
 import { createHealthRouter } from './http/health';
+import type { Database } from './platform/database';
 import type { Env } from './platform/env';
 import { createErrorHandler, notFoundHandler } from './platform/errors';
 import type { Logger } from './platform/logger';
@@ -15,11 +15,11 @@ import { createApiRouter } from './routes';
 export interface AppDeps {
   env: Env;
   logger: Logger;
-  prisma: PrismaClient;
+  database: Database;
 }
 
 /** Builds the Express app without listening, so tests can drive it directly. */
-export function createApp({ env, logger, prisma }: AppDeps) {
+export function createApp({ env, logger, database }: AppDeps) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -41,7 +41,7 @@ export function createApp({ env, logger, prisma }: AppDeps) {
       autoLogging: { ignore: (req) => req.url === '/healthz' },
     }),
   );
-  app.use(createHealthRouter({ prisma, logger }));
+  app.use(createHealthRouter({ database, logger }));
   app.use(
     '/api',
     cors({ origin: env.CORS_ORIGINS }),

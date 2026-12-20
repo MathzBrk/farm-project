@@ -2,31 +2,30 @@ import express from 'express';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { createPrisma } from '../src/db';
-import type { PrismaClient } from '../src/generated/prisma/client';
 import { createHealthRouter } from '../src/http/health';
+import { Database } from '../src/platform/database';
 import { createMemoryLogger } from './helpers/memory-logger';
 
 function appWith(databaseUrl: string) {
   const { logger, lines } = createMemoryLogger('warn');
-  const prisma = createPrisma({ DATABASE_URL: databaseUrl }, logger);
-  const app = express().use(createHealthRouter({ prisma, logger }));
-  return { app, prisma, lines };
+  const database = new Database({ DATABASE_URL: databaseUrl }, logger);
+  const app = express().use(createHealthRouter({ database, logger }));
+  return { app, database, lines };
 }
 
 describe('health routes (integration)', () => {
-  const clients: PrismaClient[] = [];
+  const databases: Database[] = [];
   const liveUrl = process.env.DATABASE_URL ?? '';
   // Nothing listens on port 1, so connections are refused immediately
   const deadUrl = 'postgresql://postgres:postgres@127.0.0.1:1/app_test';
 
   afterAll(async () => {
-    await Promise.all(clients.map((client) => client.$disconnect()));
+    await Promise.all(databases.map((database) => database.close()));
   });
 
   it('GET /healthz answers 200 whenever the process is up', async () => {
-    const { app, prisma } = appWith(deadUrl);
-    clients.push(prisma);
+    const { app, database } = appWith(deadUrl);
+    databases.push(database);
 
     const response = await request(app).get('/healthz');
 
@@ -35,8 +34,8 @@ describe('health routes (integration)', () => {
   });
 
   it('GET /readyz answers 200 when the database responds', async () => {
-    const { app, prisma } = appWith(liveUrl);
-    clients.push(prisma);
+    const { app, database } = appWith(liveUrl);
+    databases.push(database);
 
     const response = await request(app).get('/readyz');
 
@@ -45,8 +44,8 @@ describe('health routes (integration)', () => {
   });
 
   it('GET /readyz answers 503 quickly and logs a warning when the database is down', async () => {
-    const { app, prisma, lines } = appWith(deadUrl);
-    clients.push(prisma);
+    const { app, database, lines } = appWith(deadUrl);
+    databases.push(database);
 
     const started = Date.now();
     const response = await request(app).get('/readyz');

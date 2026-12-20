@@ -1,5 +1,7 @@
 // Idempotent sample data: fixed ids + upsert, so re-running never duplicates notes.
-import { createPrisma } from '../src/db';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+import { PrismaClient } from '../src/generated/prisma/client';
 import { loadEnv } from '../src/platform/env';
 import { createLogger } from '../src/platform/logger';
 
@@ -18,7 +20,7 @@ const NOTES = [
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
-const prisma = createPrisma(env, logger);
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
 
 try {
   for (const { id, ...data } of NOTES) {

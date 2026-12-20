@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 
 import { createApp } from './app';
-import { createPrisma } from './db';
+import { Database } from './platform/database';
 import { loadEnv } from './platform/env';
 import { createLogger } from './platform/logger';
 
@@ -21,8 +21,8 @@ function closeServer(server: Server): Promise<void> {
 function main(): void {
   const env = loadEnv();
   const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
-  const prisma = createPrisma(env, logger);
-  const httpServer = createServer(createApp({ env, logger, prisma }));
+  const database = new Database(env, logger);
+  const httpServer = createServer(createApp({ env, logger, database }));
 
   let shuttingDown = false;
   const shutdown = async (reason: string, exitCode: number): Promise<void> => {
@@ -40,7 +40,7 @@ function main(): void {
     let code = exitCode;
     try {
       await closeServer(httpServer);
-      await prisma.$disconnect();
+      await database.close();
     } catch (error) {
       logger.error({ err: error }, 'error during shutdown');
       code = 1;
