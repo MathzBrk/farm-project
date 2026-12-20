@@ -4,13 +4,13 @@ import type { Env } from './env';
 
 export type { Logger };
 
-export interface LoggerOptions {
+export type LoggerOptions = {
   level: Env['LOG_LEVEL'];
   /** Human-readable output via pino-pretty (development only). */
   pretty: boolean;
   /** Custom sink, used by tests. Ignored when `pretty` is true. */
   destination?: DestinationStream;
-}
+};
 
 const REDACTED_PATHS = [
   'req.headers.authorization',

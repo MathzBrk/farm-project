@@ -1,12 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { domainConfig } from '../architecture.js';
 import base from '../base.js';
-import { archMessages, lintAt, lintWithConfigFile } from './helpers.ts';
+import { archMessages, lintAt, lintWithConfigFile, makeTree } from './helpers.ts';
 
 const FILE = 'packages/domain/src/herd/fixture.ts';
 
@@ -31,17 +27,12 @@ describe('ARCH-01 domain imports', () => {
   });
 
   describe('relative imports (real files, because zones only see resolved imports)', () => {
-    const root = mkdtempSync(join(tmpdir(), 'family-herd-domain-'));
-    const write = (path: string, code: string) => {
-      mkdirSync(dirname(join(root, path)), { recursive: true });
-      writeFileSync(join(root, path), code);
-    };
-    write('packages/domain/src/herd/calving.ts', 'export const days = 283;\n');
-    write('packages/contracts/src/x.ts', 'export const x = 1;\n');
-
-    afterAll(() => {
-      rmSync(root, { recursive: true, force: true });
+    const { root, remove } = makeTree({
+      'packages/domain/src/herd/calving.ts': 'export const days = 283;\n',
+      'packages/contracts/src/x.ts': 'export const x = 1;\n',
     });
+
+    afterAll(remove);
 
     it('allows a relative import inside the package', async () => {
       const messages = await lintDomain("export { days } from './calving.ts';\n", root);

@@ -1,4 +1,6 @@
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { ESLint, type Linter } from 'eslint';
 import { configs as tsConfigs } from 'typescript-eslint';
@@ -56,4 +58,19 @@ export function archMessages(
 ): Linter.LintMessage[] {
   const format = new RegExp(`^\\[${archId}\\] .+ See \\S+`);
   return messages.filter((m) => m.ruleId === ruleId && format.test(m.message));
+}
+
+/** Writes a file tree to a temporary directory; zone rules only see imports that resolve. */
+export function makeTree(files: Record<string, string>): { root: string; remove: () => void } {
+  const root = mkdtempSync(join(tmpdir(), 'family-herd-arch-'));
+  for (const [path, code] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), code);
+  }
+  return {
+    root,
+    remove: () => {
+      rmSync(root, { recursive: true, force: true });
+    },
+  };
 }

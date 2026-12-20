@@ -6,6 +6,7 @@
 
 const DOCS = {
   domain: '.claude/rules/domain.md',
+  backend: '.claude/rules/backend-architecture.md',
 };
 
 const msg = (id, text, doc) => `[${id}] ${text}. See ${doc}`;
@@ -100,6 +101,119 @@ export function domainConfig({ root }) {
             })),
           },
         ],
+      },
+    },
+  ];
+}
+
+// --- API (apps/api) -------------------------------------------------------------------
+
+const API = {
+  src: 'src/**/*.{ts,tsx}',
+  application: 'src/modules/*/application/**',
+  http: 'src/modules/*/http/**',
+  infrastructure: 'src/modules/*/infrastructure/**',
+  ports: 'src/modules/*/application/ports/**',
+  database: 'src/platform/database.ts',
+};
+
+const importBan = (names, id, text, doc) => ({
+  group: names,
+  message: msg(id, text, doc),
+});
+
+const DRIVERS = ['pg', 'pg/*', '@aws-sdk/*'];
+
+function apiImportGroups() {
+  const drivers = importBan(
+    DRIVERS,
+    'ARCH-03',
+    'Only infrastructure adapters and platform/database.ts talk to drivers',
+    DOCS.backend,
+  );
+  const http = importBan(
+    ['express'],
+    'ARCH-03',
+    'A use case does not know about HTTP; routers in http/ do',
+    DOCS.backend,
+  );
+  return [
+    { files: [API.application], patterns: [drivers, http] },
+    { files: [API.http], patterns: [drivers] },
+    { files: [API.infrastructure, API.database], patterns: [] },
+    {
+      files: [API.src],
+      ignores: [API.application, API.http, API.infrastructure, API.database],
+      patterns: [drivers],
+    },
+  ];
+}
+
+function apiZones() {
+  const layer = (target, from, text) => ({
+    target: `./src/modules/*/${target}/**/*`,
+    from: `./src/modules/*/${from}/**/*`,
+    message: msg('ARCH-03', text, DOCS.backend),
+  });
+  return [
+    layer(
+      'application',
+      'infrastructure',
+      'application must not import infrastructure; depend on a port',
+    ),
+    layer('application', 'http', 'application must not import http'),
+    layer('http', 'infrastructure', 'http must not import infrastructure; call a use case'),
+  ];
+}
+
+function apiSyntax({ ports }) {
+  const abstractClass = {
+    selector: 'ClassDeclaration[abstract=true]',
+    message: msg(
+      'ARCH-07',
+      'No abstract or base classes; compose plain functions instead',
+      DOCS.backend,
+    ),
+  };
+  const iface = {
+    selector: 'TSInterfaceDeclaration',
+    message: msg(
+      'ARCH-07',
+      'Interfaces are only ports in application/ports; use a type alias for data',
+      DOCS.backend,
+    ),
+  };
+  return ports ? [abstractClass] : [abstractClass, iface];
+}
+
+/**
+ * ARCH-03 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
+ * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
+ */
+export function apiConfig({ root }) {
+  return [
+    {
+      files: [API.src],
+      rules: {
+        'family-herd/no-restricted-paths': ['error', { basePath: root, zones: apiZones() }],
+      },
+    },
+    ...apiImportGroups().map(({ patterns, ...glob }) => ({
+      ...glob,
+      rules: {
+        'family-herd/no-restricted-imports': patterns.length > 0 ? ['error', { patterns }] : 'off',
+      },
+    })),
+    {
+      files: [API.ports],
+      rules: { 'no-restricted-syntax': ['error', ...apiSyntax({ ports: true })] },
+    },
+    {
+      files: [API.src],
+      ignores: [API.ports],
+      rules: {
+        'no-restricted-syntax': ['error', ...apiSyntax({ ports: false })],
+        '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       },
     },
   ];
