@@ -26,19 +26,25 @@ describe('test database setup (integration)', () => {
   it('truncateAll empties application tables and keeps the migration history', async () => {
     await database.query('CREATE TABLE IF NOT EXISTS truncate_probe (id int)');
     await database.query('INSERT INTO truncate_probe VALUES (1)');
-    const { rows: before } = await database.query<{ count: string }>(
-      'SELECT count(*) FROM pgmigrations',
+    // A history row of its own, so the test fails if truncateAll ever empties pgmigrations.
+    await database.query(
+      "INSERT INTO pgmigrations (name, run_on) VALUES ('truncate-probe', now())",
     );
 
-    await truncateAll(database);
+    try {
+      await truncateAll(database);
 
-    const { rows: probe } = await database.query<{ count: string }>(
-      'SELECT count(*) FROM truncate_probe',
-    );
-    const { rows: after } = await database.query<{ count: string }>(
-      'SELECT count(*) FROM pgmigrations',
-    );
-    expect(probe[0]?.count).toBe('0');
-    expect(after).toEqual(before);
+      const { rows: probe } = await database.query<{ count: string }>(
+        'SELECT count(*) FROM truncate_probe',
+      );
+      const { rows: history } = await database.query<{ count: string }>(
+        "SELECT count(*) FROM pgmigrations WHERE name = 'truncate-probe'",
+      );
+      expect(probe[0]?.count).toBe('0');
+      expect(history[0]?.count).toBe('1');
+    } finally {
+      // A leftover row would trip node-pg-migrate's order check once real migrations exist.
+      await database.query("DELETE FROM pgmigrations WHERE name = 'truncate-probe'");
+    }
   });
 });
