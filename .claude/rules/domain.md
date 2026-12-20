@@ -21,7 +21,7 @@ Why: anything imported here ships to the phone and runs in both apps. Keeping th
 
 ## Purity
 
-Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date.now()`, `Math.random()`, and the globals `process`, `fetch`, `console`, `window`, `setTimeout`. **[ARCH-02]**
+Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date()`, `Date.now()`, `Math.random()`, dynamic `import()`, and the globals `process`, `fetch`, `console`, `window`, `document`, `localStorage`, `setTimeout`, `setInterval`, `crypto`, `performance`. **[ARCH-02]**
 
 - **Ids and dates are inputs.** The caller passes `now`, ids and anything random. The same input always gives the same output, so offline and server results match and tests need no fake timers.
 - **No exceptions.** Expected failures return the package's small in-house `Result` type; errors are typed values the UI can explain in plain pt-BR.
