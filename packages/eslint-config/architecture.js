@@ -26,6 +26,8 @@ const DOMAIN_GLOBALS = [
   'localStorage',
   'setTimeout',
   'setInterval',
+  'crypto',
+  'performance',
 ];
 
 function domainSyntax() {
@@ -45,10 +47,19 @@ function domainSyntax() {
       "CallExpression[callee.object.name='Date'][callee.property.name='now']",
       'the current time is an input, not `Date.now()`',
     ),
+    pure("CallExpression[callee.name='Date']", 'the current date is an input, not `Date()`'),
     pure(
       "CallExpression[callee.object.name='Math'][callee.property.name='random']",
       'randomness and ids are inputs, not `Math.random()`',
     ),
+    {
+      selector: 'ImportExpression',
+      message: msg(
+        'ARCH-01',
+        'The domain imports only its own files, statically: no dynamic import()',
+        DOCS.domain,
+      ),
+    },
   ];
 }
 
@@ -216,7 +227,24 @@ function apiSyntax({ ports }) {
       DOCS.backend,
     ),
   };
-  return ports ? [abstractClass] : [abstractClass, iface];
+  // Error subclasses (HttpError) are how platform/errors.ts maps failures to HTTP.
+  const baseClass = {
+    selector: 'ClassDeclaration[superClass]:not([superClass.name=/Error$/])',
+    message: msg(
+      'ARCH-07',
+      'No base classes: extend only Error; compose plain functions instead',
+      DOCS.backend,
+    ),
+  };
+  const genericRepository = {
+    selector: 'TSInterfaceDeclaration[id.name=/Repository$/][typeParameters]',
+    message: msg(
+      'ARCH-07',
+      'No generic repositories: a port names its own type and only the methods its use cases need',
+      DOCS.backend,
+    ),
+  };
+  return ports ? [abstractClass, baseClass, genericRepository] : [abstractClass, baseClass, iface];
 }
 
 /**

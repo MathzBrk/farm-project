@@ -59,8 +59,17 @@ describe('ARCH-02 domain purity', () => {
     ['export const r = Math.random();', 'no-restricted-syntax'],
     ['export const env = process.env;', 'family-herd/no-restricted-globals'],
     ['export const w = globalThis.window;', 'family-herd/no-restricted-globals'],
+    ['export const id = crypto.randomUUID();', 'family-herd/no-restricted-globals'],
+    ['export const t = performance.now();', 'family-herd/no-restricted-globals'],
+    ['export const today = Date();', 'no-restricted-syntax'],
   ])('rejects %s', async (code, rule) => {
     expect(archMessages(await lintDomain(`${code}\n`), rule, 'ARCH-02').length).toBeGreaterThan(0);
+  });
+
+  it('rejects a dynamic import (ARCH-01)', async () => {
+    const messages = await lintDomain("export const load = () => import('zod');\n");
+
+    expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-01')).toHaveLength(1);
   });
 
   it('allows a date built from an input', async () => {

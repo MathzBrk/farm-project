@@ -74,6 +74,29 @@ describe('ARCH-07 abstractions', () => {
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-07')).toHaveLength(1);
   });
 
+  it('rejects a base class and allows an Error subclass', async () => {
+    const base = await lintApi(
+      'class BaseRepository {}\nexport class PgAnimalRepository extends BaseRepository {}\n',
+      ADAPTER,
+    );
+    const error = await lintApi(
+      'export class HttpError extends Error {}\n',
+      'src/platform/errors.ts',
+    );
+
+    expect(archMessages(base, 'no-restricted-syntax', 'ARCH-07')).toHaveLength(1);
+    expect(error.filter((m) => m.ruleId === 'no-restricted-syntax')).toEqual([]);
+  });
+
+  it('rejects a generic repository port', async () => {
+    const messages = await lintApi(
+      'export interface Repository<T> { find(id: string): Promise<T> }\n',
+      'src/modules/a/application/ports/repository.ts',
+    );
+
+    expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-07')).toHaveLength(1);
+  });
+
   it('allows an interface in application/ports', async () => {
     const messages = await lintApi(
       'export interface Repo { find(id: string): Promise<string> }\n',
