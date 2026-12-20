@@ -21,12 +21,13 @@ describe('ARCH-08 size limits', () => {
     expect(await arch08(lines(501), 'max-lines')).toHaveLength(1);
   });
 
-  it('rejects a function longer than 80 lines', async () => {
+  it('allows a function of 80 lines and rejects 81', async () => {
+    // n body lines plus 4 (signature, let, return, closing brace)
     const body = (n: number) =>
       `export function f(): number {\n  let x = 0;\n${repeat(n, () => '  x += 1;')}\n  return x;\n}\n`;
 
-    expect(await arch08(body(70), 'max-lines-per-function')).toHaveLength(0);
-    expect(await arch08(body(80), 'max-lines-per-function')).toHaveLength(1);
+    expect(await arch08(body(76), 'max-lines-per-function')).toHaveLength(0);
+    expect(await arch08(body(77), 'max-lines-per-function')).toHaveLength(1);
   });
 
   it('rejects a cyclomatic complexity above 10', async () => {

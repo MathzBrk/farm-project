@@ -13,19 +13,14 @@ import { useCaseShape } from './rules/use-case-shape.js';
 
 const SIZE_DOC = '.claude/rules/backend-architecture.md';
 
-function withPrefix(rule, prefix) {
+function sizeRule(rule) {
   const messages = Object.fromEntries(
-    Object.entries(rule.meta.messages).map(([id, text]) => [id, `${prefix} ${text}`]),
+    Object.entries(rule.meta.messages).map(([id, text]) => [
+      id,
+      `[ARCH-08] ${text} See ${SIZE_DOC}`,
+    ]),
   );
   return { ...rule, meta: { ...rule.meta, messages } };
-}
-
-function sizeRule(rule) {
-  const branded = withPrefix(rule, '[ARCH-08]');
-  const messages = Object.fromEntries(
-    Object.entries(branded.meta.messages).map(([id, text]) => [id, `${text} See ${SIZE_DOC}`]),
-  );
-  return { ...branded, meta: { ...branded.meta, messages } };
 }
 
 /**
