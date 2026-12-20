@@ -13,6 +13,12 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
 
+# eslint-plugin-jsx-a11y 6.10.2 declares peers up to ESLint 9 but runs on ESLint 10.
+# Fallback if it breaks: eslint-plugin-jsx-a11y-x.
+peerDependencyRules:
+  allowedVersions:
+    'eslint-plugin-jsx-a11y>eslint': '10'
+
 # Shared versions. Pins are deliberate — see design.md § Root toolchain.
 catalog:
   knip: ^6.38.0
@@ -57,6 +63,7 @@ catalog:
   eslint-config-prettier: ^10.1.8
   eslint-import-resolver-typescript: ^4.4.5
   eslint-plugin-import-x: ^4.17.1
+  eslint-plugin-jsx-a11y: ^6.10.2
   eslint-plugin-react-hooks: ^7.1.1
   eslint-plugin-react-refresh: ^0.5.7
   eslint-plugin-simple-import-sort: ^14.0.0
