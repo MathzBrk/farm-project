@@ -24,8 +24,9 @@ Rules for agents are guidance; gates are enforcement. Every architecture rule is
 | ARCH-12 migration immutability                            | script                                                          | `scripts/check-migrations.ts`, `pnpm check:migrations` (CI)       |
 | ARCH-13 fixtures                                          | Vitest                                                          | `packages/eslint-config/test/*.test.ts`                           |
 | Layout, package dependencies                              | Vitest                                                          | `scripts/architecture.test.ts`                                    |
+| Agent harness (instructions, settings, hooks, skills)     | Vitest                                                          | `scripts/harness.test.ts`                                         |
 
-`pnpm arch` runs the last two; both are also part of `pnpm test:root` and so of `pnpm check`.
+`pnpm arch` runs the fixtures and the layout checks; they and the harness test are also part of `pnpm test:root` and so of `pnpm check`.
 
 ## Changing a fitness function
 
