@@ -2,8 +2,8 @@ import { createServer, type Server } from 'node:http';
 
 import { createApp } from './app';
 import { createPrisma } from './db';
-import { loadEnv } from './env';
-import { createLogger } from './logger';
+import { loadEnv } from './platform/env';
+import { createLogger } from './platform/logger';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 

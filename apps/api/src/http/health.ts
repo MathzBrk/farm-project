@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import type { PrismaClient } from '../generated/prisma/client';
-import type { Logger } from '../logger';
+import type { Logger } from '../platform/logger';
 
 const READINESS_TIMEOUT_MS = 2_000;
 

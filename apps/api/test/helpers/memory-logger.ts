@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 
-import type { Env } from '../../src/env';
-import { createLogger, type Logger } from '../../src/logger';
+import type { Env } from '../../src/platform/env';
+import { createLogger, type Logger } from '../../src/platform/logger';
 
 /** A real pino logger that collects parsed JSON lines in memory. */
 export function createMemoryLogger(level: Env['LOG_LEVEL'] = 'debug'): {

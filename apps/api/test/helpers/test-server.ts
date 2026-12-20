@@ -1,6 +1,6 @@
 import { createApp } from '../../src/app';
 import { createPrisma } from '../../src/db';
-import { type Env, loadEnv } from '../../src/env';
+import { type Env, loadEnv } from '../../src/platform/env';
 import { createMemoryLogger } from './memory-logger';
 
 /**
