@@ -126,7 +126,15 @@ try {
   });
   const web = start(
     'web',
-    ['node_modules/vite/bin/vite.js', 'preview', '--port', WEB_PORT, '--strictPort'],
+    [
+      'node_modules/vite/bin/vite.js',
+      'preview',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      WEB_PORT,
+      '--strictPort',
+    ],
     WEB_DIR,
     { ...process.env, API_PROXY_TARGET: API_URL },
   );
