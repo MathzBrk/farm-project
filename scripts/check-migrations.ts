@@ -17,8 +17,10 @@ export interface Violation {
   reason: string;
 }
 
-const isMigration = (path: string) => path.endsWith('.sql');
-const DOWN_MARKER = /^--\s*Down Migration/im;
+// node-pg-migrate runs every file in the folder that does not start with a dot, and finds
+// the Down section with this same pattern (src/sqlMigration.ts).
+const isMigration = (path: string) => !basename(path).startsWith('.');
+const DOWN_MARKER = /^\s*--[\s-]*down\s+migration/im;
 
 /** Parses `git diff --name-status -M` output. Copies (C) and type changes (T) count as modifications. */
 export function parseNameStatus(output: string): Change[] {
@@ -58,6 +60,10 @@ export function findViolations({
     if (!isMigration(change.path)) continue;
     if (change.status === 'M' && merged.has(change.path)) {
       violations.push({ file: change.path, reason: 'modified after reaching main' });
+      continue;
+    }
+    if (change.status !== 'D' && !change.path.endsWith('.sql')) {
+      violations.push({ file: change.path, reason: 'is not a .sql file; migrations are SQL only' });
       continue;
     }
     if (change.status === 'D') {

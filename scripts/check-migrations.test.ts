@@ -74,7 +74,41 @@ describe('findViolations', () => {
     ).toEqual([{ file: added, reason: 'has a Down section; migrations are forward-only' }]);
   });
 
-  it('ignores files other than SQL migrations', () => {
+  it.each(['--- Down Migration', '  -- Down Migration', '-- down   migration'])(
+    'rejects the Down marker spelled as %j, like node-pg-migrate reads it',
+    (marker) => {
+      const added = `${DIR}/20260301000000000_add-breed.sql`;
+
+      expect(
+        findViolations({
+          mainFiles,
+          changes: [{ status: 'A', path: added }],
+          contents: { [added]: `${UP}\n${marker}\nDROP TABLE x;\n` },
+        }),
+      ).toEqual([{ file: added, reason: 'has a Down section; migrations are forward-only' }]);
+    },
+  );
+
+  it('rejects a migration that is not SQL, and an edit to a merged one', () => {
+    const merged = `${DIR}/20260101000000000_seed.js`;
+    const added = `${DIR}/20260301000000000_add-breed.ts`;
+
+    expect(
+      findViolations({
+        mainFiles: [...mainFiles, merged],
+        changes: [
+          { status: 'M', path: merged },
+          { status: 'A', path: added },
+        ],
+        contents: { [added]: 'export const up = () => {};\n' },
+      }),
+    ).toEqual([
+      { file: merged, reason: 'modified after reaching main' },
+      { file: added, reason: 'is not a .sql file; migrations are SQL only' },
+    ]);
+  });
+
+  it('ignores dotfiles such as .gitkeep', () => {
     expect(
       findViolations({
         mainFiles,
