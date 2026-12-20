@@ -42,7 +42,7 @@ Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date.now()
 
 ## Tests
 
-100% lines and branches (`vitest.config.ts` of the package). Pure functions need no mocks: build input values, assert output values. See `testing.md`.
+100% lines and branches, set in the package's `vitest.config.ts` when M1 creates it. Pure functions need no mocks: build input values, assert output values. See `testing.md`.
 
 ## Enforced by
 

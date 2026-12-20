@@ -55,6 +55,6 @@ A migration on `main` is immutable: `scripts/check-migrations.ts` compares the b
 
 ## Hooks and scripts
 
-- Hook scripts in `.claude/hooks/` and root scripts are TypeScript run by Node type stripping. Each is a pure `decide(input, deps)` function with unit tests plus a thin stdin/stdout shell.
+- Hook scripts in `.claude/hooks/` and root scripts are TypeScript run by Node type stripping. Each hook is a pure `decide(input, deps)` function with unit tests plus a thin stdin/stdout shell; root scripts keep their logic in exported pure functions with tests.
 - A hook must never block on its own failure: missing `node_modules` or an old Node prints a clear message and exits 0.
 - `scripts/` and `.claude/hooks/` are covered by `pnpm lint:root` and `pnpm typecheck:root`.

@@ -2,7 +2,6 @@
 
 - Status: Proposed (stacking is in use; the rebase merge method awaits the developer's approval)
 - Date: 2026-12-20
-- Decision record: AD-012
 
 ## Context
 

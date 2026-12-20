@@ -2,7 +2,6 @@
 
 - Status: Accepted
 - Date: 2026-12-20
-- Decision record: AD-006
 
 ## Context
 
@@ -12,7 +11,7 @@ The app is offline-first: in the pasture there is often no connection, yet the p
 
 - Pure domain code lives in `packages/domain` (`@family-herd/domain`), imported by both `apps/api` and `apps/web`.
 - The package has no runtime dependencies and imports nothing outside itself (ARCH-01), and stays pure (ARCH-02), so it runs identically in Node and in the browser.
-- The package is created in M1, with the model. The foundation only configures its lint rules, layout checks and the 100% coverage threshold.
+- The package is created in M1, with the model. The foundation only configures its lint rules and layout checks; M1 adds `packages/domain/vitest.config.ts` with `thresholds: { lines: 100, branches: 100 }` and a `test:coverage` script.
 
 ## Consequences
 

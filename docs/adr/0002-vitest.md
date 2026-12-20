@@ -2,7 +2,6 @@
 
 - Status: Accepted
 - Date: 2026-12-20
-- Decision record: AD-002
 
 ## Context
 
@@ -11,7 +10,7 @@ The template ran two test runners: Jest (with `--experimental-vm-modules` and SW
 ## Decision
 
 - Vitest runs every test in every workspace and at the root. Jest, `@swc/jest`, `@swc/core`, the Jest configs and `node --test` scripts are removed.
-- One `vitest.config.ts` per package plus one at the root, so Turborepo caches per package and each package has its own coverage thresholds.
+- One `vitest.config.ts` per app plus a root config for scripts, shared packages and hooks, so Turborepo caches per app and each app has its own coverage thresholds. A package that needs its own thresholds (the domain package in M1) gets its own config.
 - The API splits tests into a `unit` project and an `integration` project; integration tests run serially against the real PostgreSQL `app_test` database.
 - The web app reuses its Vite config (`mergeConfig`) with jsdom and Testing Library.
 - Tests import `describe`, `it`, `expect`, `vi` explicitly; no globals.

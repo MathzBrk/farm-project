@@ -2,7 +2,6 @@
 
 - Status: Accepted
 - Date: 2026-12-20
-- Decision record: AD-003
 
 ## Context
 
