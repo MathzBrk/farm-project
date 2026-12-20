@@ -23,7 +23,8 @@
     "smoke": "turbo run build && node scripts/smoke.ts",
     "knip": "knip",
     "test:root": "vitest run",
-    "dup": "jscpd apps packages scripts --exit-code=1"
+    "dup": "jscpd apps packages scripts --exit-code=1",
+    "check:migrations": "node scripts/check-migrations.ts"
   },
   "engines": {
     "node": ">=26.10 <27"
