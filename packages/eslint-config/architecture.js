@@ -220,7 +220,7 @@ function apiSyntax({ ports }) {
 }
 
 /**
- * ARCH-03 to ARCH-07 for apps/api; the single owner there of no-restricted-paths,
+ * ARCH-03 to ARCH-07 and ARCH-11 for apps/api; the single owner there of no-restricted-paths,
  * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
  */
 export function apiConfig({ root }) {
@@ -241,6 +241,11 @@ export function apiConfig({ root }) {
       ...glob,
       rules: { 'family-herd/no-restricted-imports': ['error', { patterns }] },
     })),
+    {
+      files: [API.infrastructure],
+      // Tables that are legitimately not farm-scoped, each with the reason (farms arrives in M1).
+      rules: { 'family-herd/sql-farm-scope': ['error', { allowTables: [] }] },
+    },
     {
       // Tests sit next to the use case they cover.
       files: [API.useCases],

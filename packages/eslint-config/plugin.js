@@ -2,6 +2,7 @@ import { builtinRules } from 'eslint/use-at-your-own-risk';
 import { importX } from 'eslint-plugin-import-x';
 import { plugin as tsPlugin } from 'typescript-eslint';
 
+import { sqlFarmScope } from './rules/sql-farm-scope.js';
 import { useCaseShape } from './rules/use-case-shape.js';
 
 /**
@@ -75,5 +76,6 @@ export const familyHerd = {
       'customMessage',
     ),
     'use-case-shape': useCaseShape,
+    'sql-farm-scope': sqlFarmScope,
   },
 };
