@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 /**
  * Architecture fitness functions (ARCH-01..07, ARCH-11). Each builder is the single
  * owner, for its files, of the rules it sets: in flat config a later object that sets
@@ -166,6 +169,24 @@ function apiZones() {
   ];
 }
 
+/** ARCH-04: one zone per module found in src/modules; none when there are no modules. */
+function moduleZones(root) {
+  const dir = join(root, 'src', 'modules');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => ({
+      target: [`./src/modules/!(${name})/**/*`, './src/*', './src/!(modules)/**/*'],
+      from: `./src/modules/${name}`,
+      except: [`./${name}.module.ts`],
+      message: msg(
+        'ARCH-04',
+        `Import module ${name} only through modules/${name}/${name}.module.ts`,
+        DOCS.backend,
+      ),
+    }));
+}
+
 function apiSyntax({ ports }) {
   const abstractClass = {
     selector: 'ClassDeclaration[abstract=true]',
@@ -187,7 +208,7 @@ function apiSyntax({ ports }) {
 }
 
 /**
- * ARCH-03 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
+ * ARCH-03, ARCH-04 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
  * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
  */
 export function apiConfig({ root }) {
@@ -195,7 +216,10 @@ export function apiConfig({ root }) {
     {
       files: [API.src],
       rules: {
-        'family-herd/no-restricted-paths': ['error', { basePath: root, zones: apiZones() }],
+        'family-herd/no-restricted-paths': [
+          'error',
+          { basePath: root, zones: [...apiZones(), ...moduleZones(root)] },
+        ],
       },
     },
     ...apiImportGroups().map(({ patterns, ...glob }) => ({
