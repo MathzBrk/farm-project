@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { describe, it } from 'node:test';
+
+import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 const COMMITLINT = join(ROOT, 'node_modules', '.bin', 'commitlint');
@@ -13,13 +13,13 @@ function lint(message: string): { ok: boolean; output: string } {
 
 describe('commit message policy', () => {
   it('accepts a conventional commit with a known scope', () => {
-    assert.equal(lint('feat(api): add health check\n').ok, true);
+    expect(lint('feat(api): add health check\n').ok).toBe(true);
   });
 
   it('rejects an unknown scope', () => {
     const result = lint('feat(config): change something\n');
-    assert.equal(result.ok, false);
-    assert.match(result.output, /scope-enum/);
+    expect(result.ok).toBe(false);
+    expect(result.output).toMatch(/scope-enum/);
   });
 
   for (const name of ['Co-Authored-By', 'Co-authored-by']) {
@@ -27,8 +27,8 @@ describe('commit message policy', () => {
       const result = lint(
         `feat(api): add health check\n\nBody text.\n\n${name}: Bot <bot@example.com>\n`,
       );
-      assert.equal(result.ok, false);
-      assert.match(result.output, /no-co-authored-by/);
+      expect(result.ok).toBe(false);
+      expect(result.output).toMatch(/no-co-authored-by/);
     });
   }
 
@@ -36,7 +36,7 @@ describe('commit message policy', () => {
     const message =
       'fix(web): fix layout\n\nCo-authored-by: Bot <bot@example.com>\n\nMore text after it.\n';
     const result = lint(message);
-    assert.equal(result.ok, false);
-    assert.match(result.output, /no-co-authored-by/);
+    expect(result.ok).toBe(false);
+    expect(result.output).toMatch(/no-co-authored-by/);
   });
 });
