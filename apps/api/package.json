@@ -20,12 +20,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@family-herd/contracts": "workspace:*",
     "@prisma/adapter-pg": "catalog:",
     "@prisma/client": "catalog:",
-    "@family-herd/contracts": "workspace:*",
     "cors": "catalog:",
     "express": "catalog:",
     "helmet": "catalog:",
+    "pg": "catalog:",
     "pino": "catalog:",
     "pino-http": "catalog:",
     "pino-pretty": "catalog:",
@@ -37,6 +38,7 @@
     "@types/cors": "catalog:",
     "@types/express": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "@types/supertest": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
