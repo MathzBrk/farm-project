@@ -35,8 +35,9 @@ export async function lintWithConfigFile(
   filePath: string,
   configFile: string,
 ): Promise<Linter.LintMessage[]> {
+  // Same working directory as the workspace's own lint run, so its globs resolve.
   const eslint = new ESLint({
-    cwd: REPO_ROOT,
+    cwd: join(REPO_ROOT, dirname(configFile)),
     overrideConfigFile: join(REPO_ROOT, configFile),
     overrideConfig: tsConfigs.disableTypeChecked,
   });

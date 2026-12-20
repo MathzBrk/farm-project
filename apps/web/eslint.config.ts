@@ -1,9 +1,10 @@
 import { ErrorCode } from '@family-herd/contracts/errors';
+import { webConfig } from '@family-herd/eslint-config/architecture';
 import react from '@family-herd/eslint-config/react';
 import { defineConfig } from 'eslint/config';
 
-const errorCodes = Object.values(ErrorCode).join('|');
-
+// webConfig owns the architecture rules here: no other object may set
+// no-restricted-imports, no-restricted-paths or no-restricted-syntax.
 export default defineConfig(
   react,
   {
@@ -12,19 +13,5 @@ export default defineConfig(
       parserOptions: { tsconfigRootDir: import.meta.dirname },
     },
   },
-  {
-    // A hand-typed code compiles even after the API renames it; ErrorCode does not.
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/**/*.test.{ts,tsx}'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: `Literal[value=/^(${errorCodes})$/]`,
-          message:
-            'Use ErrorCode from @family-herd/contracts/errors instead of the string literal.',
-        },
-      ],
-    },
-  },
+  webConfig({ root: import.meta.dirname, errorCodes: Object.values(ErrorCode) }),
 );

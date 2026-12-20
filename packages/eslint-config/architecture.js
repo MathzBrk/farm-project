@@ -10,6 +10,7 @@ import { join } from 'node:path';
 const DOCS = {
   domain: '.claude/rules/domain.md',
   backend: '.claude/rules/backend-architecture.md',
+  web: '.claude/rules/web.md',
 };
 
 const msg = (id, text, doc) => `[${id}] ${text}. See ${doc}`;
@@ -127,7 +128,17 @@ const importBan = (names, id, text, doc) => ({
 
 const DRIVERS = ['pg', 'pg/*', '@aws-sdk/*'];
 
+/** ARCH-05 fragments, composed into each app's builder (never a separate config object). */
+function appIsolation(other, doc) {
+  const text = `The ${other === 'api' ? 'web app' : 'API'} must not import apps/${other}; share code through @family-herd/domain or @family-herd/contracts`;
+  return {
+    ban: importBan([`@family-herd/${other}`, `@family-herd/${other}/*`], 'ARCH-05', text, doc),
+    zone: { target: './src/**/*', from: `../${other}`, message: msg('ARCH-05', text, doc) },
+  };
+}
+
 function apiImportGroups() {
+  const web = appIsolation('web', DOCS.backend).ban;
   const drivers = importBan(
     DRIVERS,
     'ARCH-03',
@@ -141,13 +152,13 @@ function apiImportGroups() {
     DOCS.backend,
   );
   return [
-    { files: [API.application], patterns: [drivers, http] },
-    { files: [API.http], patterns: [drivers] },
-    { files: [API.infrastructure, API.database], patterns: [] },
+    { files: [API.application], patterns: [drivers, http, web] },
+    { files: [API.http], patterns: [drivers, web] },
+    { files: [API.infrastructure, API.database], patterns: [web] },
     {
       files: [API.src],
       ignores: [API.application, API.http, API.infrastructure, API.database],
-      patterns: [drivers],
+      patterns: [drivers, web],
     },
   ];
 }
@@ -208,7 +219,7 @@ function apiSyntax({ ports }) {
 }
 
 /**
- * ARCH-03, ARCH-04 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
+ * ARCH-03, ARCH-04, ARCH-05 and ARCH-07 for apps/api; the single owner there of no-restricted-paths,
  * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
  */
 export function apiConfig({ root }) {
@@ -218,15 +229,16 @@ export function apiConfig({ root }) {
       rules: {
         'family-herd/no-restricted-paths': [
           'error',
-          { basePath: root, zones: [...apiZones(), ...moduleZones(root)] },
+          {
+            basePath: root,
+            zones: [...apiZones(), ...moduleZones(root), appIsolation('web', DOCS.backend).zone],
+          },
         ],
       },
     },
     ...apiImportGroups().map(({ patterns, ...glob }) => ({
       ...glob,
-      rules: {
-        'family-herd/no-restricted-imports': patterns.length > 0 ? ['error', { patterns }] : 'off',
-      },
+      rules: { 'family-herd/no-restricted-imports': ['error', { patterns }] },
     })),
     {
       files: [API.ports],
@@ -240,5 +252,51 @@ export function apiConfig({ root }) {
         '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       },
     },
+  ];
+}
+
+// --- Web (apps/web) -------------------------------------------------------------------
+
+const WEB = {
+  src: 'src/**/*.{ts,tsx}',
+  env: 'src/lib/env.ts',
+  tests: 'src/**/*.test.{ts,tsx}',
+};
+
+function webSyntax(errorCodes) {
+  const env = {
+    selector: "MemberExpression[object.type='MetaProperty'][property.name='env']",
+    message: `Read environment variables through src/lib/env.ts. See ${DOCS.web}`,
+  };
+  // A hand-typed code compiles even after the API renames it; ErrorCode does not.
+  const errorCode = {
+    selector: `Literal[value=/^(${errorCodes.join('|')})$/]`,
+    message: `Use ErrorCode from @family-herd/contracts/errors instead of the string literal. See ${DOCS.web}`,
+  };
+  return [
+    { files: [WEB.env], entries: [errorCode] },
+    { files: [WEB.tests], entries: [env] },
+    { files: [WEB.src], ignores: [WEB.env, WEB.tests], entries: [env, errorCode] },
+  ];
+}
+
+/**
+ * ARCH-05 plus the env and error-code restrictions for apps/web; the single owner there
+ * of no-restricted-paths, no-restricted-imports and no-restricted-syntax.
+ */
+export function webConfig({ root, errorCodes }) {
+  const isolation = appIsolation('api', DOCS.web);
+  return [
+    {
+      files: [WEB.src],
+      rules: {
+        'family-herd/no-restricted-paths': ['error', { basePath: root, zones: [isolation.zone] }],
+        'family-herd/no-restricted-imports': ['error', { patterns: [isolation.ban] }],
+      },
+    },
+    ...webSyntax(errorCodes).map(({ entries, ...glob }) => ({
+      ...glob,
+      rules: { 'no-restricted-syntax': ['error', ...entries] },
+    })),
   ];
 }
