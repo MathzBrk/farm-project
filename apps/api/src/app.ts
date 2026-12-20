@@ -46,7 +46,7 @@ export function createApp({ env, logger, prisma }: AppDeps) {
     '/api',
     cors({ origin: env.CORS_ORIGINS }),
     json({ limit: env.BODY_LIMIT }),
-    createApiRouter({ prisma }),
+    createApiRouter(),
   );
 
   app.use(notFoundHandler);
