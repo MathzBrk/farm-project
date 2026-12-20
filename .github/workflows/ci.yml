@@ -72,4 +72,7 @@ jobs:
 
       - run: pnpm check
 
+      # Fails when line coverage drops below the thresholds in apps/*/vitest.config.ts
+      - run: pnpm test:coverage
+
       - run: pnpm smoke

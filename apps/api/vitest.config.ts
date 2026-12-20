@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
+      // Files no test imports still count, because `include` lists every source file.
+      thresholds: { lines: 80 },
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',

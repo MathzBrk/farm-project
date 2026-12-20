@@ -14,6 +14,8 @@ export default defineConfig((configEnv) =>
       mockReset: true,
       coverage: {
         provider: 'v8',
+        // Files no test imports still count, because `include` lists every source file.
+        thresholds: { lines: 80 },
         include: ['src/**/*.{ts,tsx}'],
         exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'],
       },
