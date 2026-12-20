@@ -19,6 +19,7 @@ Run `nvm use` first: the repo needs the Node version in `.nvmrc`. Use pnpm only.
 | `pnpm dev`                                                | Runs the API and the web app in watch mode                           |
 | `pnpm test`                                               | All tests, including API integration tests (needs `pnpm db:up`)      |
 | `pnpm test:coverage`                                      | Tests with coverage thresholds                                       |
+| `pnpm arch`                                               | Architecture fitness function fixtures and layout checks             |
 | `pnpm knip`                                               | Unused files, exports, dependencies and catalog entries              |
 | `pnpm dup`                                                | Duplicated code (10+ lines outside tests)                            |
 | `pnpm check`                                              | Every gate: format, lint, typecheck, tests, build, knip, dup         |
@@ -103,7 +104,7 @@ Style: object-oriented use cases and adapters, functional domain. Abstraction ru
 - Files at most 500 lines (blank lines and comments excluded); functions at most 80 lines, complexity 10, depth 3, 4 parameters.
 - DRY: extract on the second real repetition, not before. YAGNI: build what the current task needs, nothing speculative.
 
-These rules are enforced by ESLint fitness functions that run with `pnpm lint`. A failure prints `[ARCH-xx] … See <doc>`; read that doc. Details and the reasons behind them live in `.claude/rules/` (loaded by path) and `docs/adr/`; do not duplicate them here.
+These rules are enforced by ESLint fitness functions that run with `pnpm lint`, and their fixtures run with `pnpm arch`. A failure prints `[ARCH-xx] … See <doc>`; read that doc. Details and the reasons behind them live in `.claude/rules/` (loaded by path) and `docs/adr/`; do not duplicate them here.
 
 ## Working agreement
 
