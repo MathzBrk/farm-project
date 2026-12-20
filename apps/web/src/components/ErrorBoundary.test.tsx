@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { logger } from '../lib/logger';
 import { ErrorBoundary } from './ErrorBoundary';
 
-jest.mock('../lib/logger', () => ({ logger: { error: jest.fn() } }));
+vi.mock('../lib/logger', () => ({ logger: { error: vi.fn() } }));
 
 function Boom(): never {
   throw new Error('kaboom');
@@ -22,7 +23,7 @@ describe('ErrorBoundary', () => {
 
   it('shows the fallback and logs when a child throws', () => {
     // React reports caught render errors on console.error; keep test output clean
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     render(
       <ErrorBoundary>
@@ -31,7 +32,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(jest.mocked(logger.error)).toHaveBeenCalledWith(
+    expect(vi.mocked(logger.error)).toHaveBeenCalledWith(
       'render error',
       expect.objectContaining({ message: 'kaboom' }),
     );
