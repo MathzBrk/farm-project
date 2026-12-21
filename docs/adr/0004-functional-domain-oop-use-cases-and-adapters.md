@@ -1,6 +1,6 @@
 # 4. Functional domain, object-oriented use cases and adapters
 
-- Status: Accepted
+- Status: Accepted. ADR 0010 replaces the PostgreSQL port and adapter: use cases query `Database` directly.
 - Date: 2026-12-20
 
 ## Context

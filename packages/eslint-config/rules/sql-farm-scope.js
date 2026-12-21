@@ -1,10 +1,7 @@
 /**
  * ARCH-11: until row-level security arrives (M6), farm isolation is checked in code.
- * In infrastructure adapters, SQL that touches a table must mention farm_id, and every
- * public method of a *Repository class takes farmId in its first parameter.
+ * SQL that touches a table must mention farm_id.
  */
-import { memberName, publicMethods } from './class-members.js';
-
 const DOC = '.claude/rules/database.md';
 const text = (what) => `[ARCH-11] ${what}. See ${DOC}`;
 
@@ -30,24 +27,10 @@ function tablesIn(sql) {
   return [...sql.matchAll(TABLE)].map((match) => match[1].replace(/^public\./, '').toLowerCase());
 }
 
-function takesFarmId(method) {
-  const [first] = method.value.params;
-  if (!first) return false;
-  const param = first.type === 'AssignmentPattern' ? first.left : first;
-  if (param.type === 'Identifier') return param.name === 'farmId';
-  if (param.type !== 'ObjectPattern') return false;
-  return param.properties.some(
-    (property) =>
-      property.type === 'Property' &&
-      property.key.type === 'Identifier' &&
-      property.key.name === 'farmId',
-  );
-}
-
 export const sqlFarmScope = {
   meta: {
     type: 'problem',
-    docs: { description: 'Farm-scoped SQL and repository methods' },
+    docs: { description: 'Farm-scoped SQL' },
     schema: [
       {
         type: 'object',
@@ -59,7 +42,6 @@ export const sqlFarmScope = {
       sql: text(
         'SQL on {{tables}} must filter or write farm_id (or the table must be allowlisted)',
       ),
-      repository: text('Repository method {{name}} must take farmId in its first parameter'),
     },
   },
   create(context) {
@@ -79,15 +61,6 @@ export const sqlFarmScope = {
     return {
       Literal: checkSql,
       TemplateLiteral: checkSql,
-      'ClassDeclaration[id.name=/Repository$/] > ClassBody'(body) {
-        for (const member of publicMethods(body).filter((m) => !takesFarmId(m))) {
-          context.report({
-            node: member.key,
-            messageId: 'repository',
-            data: { name: memberName(member) },
-          });
-        }
-      },
     };
   },
 };

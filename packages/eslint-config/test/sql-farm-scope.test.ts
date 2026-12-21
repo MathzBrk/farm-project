@@ -5,25 +5,11 @@ import node from '../node.js';
 import { archMessages, lintAt } from './helpers.ts';
 
 const RULE = 'family-herd/sql-farm-scope';
-const ADAPTER = 'src/modules/herd/infrastructure/pg-animal-repository.ts';
+const USE_CASE = 'src/modules/herd/application/use-cases/register-calving.ts';
 const ROOT = '/virtual/apps/api';
 
-const lint = (code: string, file = ADAPTER) =>
+const lint = (code: string, file = USE_CASE) =>
   lintAt(code, file, [...node, ...apiConfig({ root: ROOT })], ROOT);
-
-const repository = (method: string) => `
-type Db = { query(text: string, params: unknown[]): Promise<unknown> };
-export class PgAnimalRepository {
-  readonly #db: Db;
-  constructor(db: Db) {
-    this.#db = db;
-  }
-  ${method}
-  #byId(id: string) {
-    return id;
-  }
-}
-`;
 
 describe('ARCH-11 farm-scoped SQL', () => {
   it.each([
@@ -61,7 +47,7 @@ describe('ARCH-11 farm-scoped SQL', () => {
   it('allows an allowlisted table', async () => {
     const messages = await lintAt(
       "export const sql = 'SELECT * FROM farms WHERE id = $1';\n",
-      ADAPTER,
+      USE_CASE,
       [
         ...node,
         {
@@ -75,30 +61,13 @@ describe('ARCH-11 farm-scoped SQL', () => {
     expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
   });
 
-  it('ignores SQL outside infrastructure', async () => {
-    const messages = await lint(
-      "export const sql = 'SELECT * FROM animals';\n",
-      'src/modules/herd/application/use-cases/x.ts',
-    );
-
-    expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
-  });
-});
-
-describe('ARCH-11 repository methods', () => {
   it.each([
-    ['findById(id: string) { return this.#byId(id); }'],
-    ['findById = (id: string) => this.#byId(id);'],
-  ])('rejects a public repository method without farmId first: %s', async (method) => {
-    const messages = await lint(repository(method));
+    ['src/modules/herd/application/queries/find-animal.ts'],
+    ['src/modules/herd/infrastructure/photo-storage.ts'],
+    ['src/platform/database.ts'],
+  ])('also checks %s', async (file) => {
+    const messages = await lint("export const sql = 'SELECT * FROM animals';\n", file);
 
     expect(archMessages(messages, RULE, 'ARCH-11')).toHaveLength(1);
-  });
-
-  it.each([
-    ['findById(farmId: string, id: string) { return this.#byId(farmId + id); }'],
-    ['find({ farmId, id }: { farmId: string; id: string }) { return this.#byId(farmId + id); }'],
-  ])('allows %s and private helpers', async (method) => {
-    expect((await lint(repository(method))).filter((m) => m.ruleId === RULE)).toEqual([]);
   });
 });

@@ -76,7 +76,7 @@ These hold everywhere: API, domain package, web app and database.
 
 1. **State is derived from recorded events, never set by hand.** An animal's breeding state (open, inseminated, pregnant, nursing) and the actions offered on its profile are computed from its history. There is no "set status" operation.
 2. **Calving dates are always estimates.** Show them as "around Dec 15" ("por volta de 15 de dez.") and group them as "in the next few days", "in the next few weeks", "later on". Never present an exact day.
-3. **Every record is farm-scoped.** Every table has `farm_id` (except the farms table itself), every repository method takes `farmId`, and every SQL statement filters or writes `farm_id`. See `docs/adr/0008-farm-isolation.md`.
+3. **Every record is farm-scoped.** Every table has `farm_id` (except the farms table itself), every use case takes `farmId`, and every SQL statement filters or writes `farm_id`. See `docs/adr/0008-farm-isolation.md`.
 4. **Every record shows who registered it.**
 5. **Offline-first.** The phone saves first and syncs later; the domain logic must run in the browser without the server. Past events (the old notebook) can be recorded with their original dates.
 
@@ -89,9 +89,9 @@ Where things live:
 - **Domain** — `packages/domain/src/<context>/`: plain types and pure functions, shared by the API and the PWA. Imports nothing outside itself; no classes, `this`, `throw`, IO, clock or randomness (ids and dates are passed in). Created in M1.
 - **Contracts** — `packages/contracts`: Zod schemas and error codes shared by the API and its clients.
 - **API modules** — `apps/api/src/modules/<m>/`:
-  - `application/use-cases/` — one class per file, dependencies through the constructor, one public method `execute`.
-  - `application/ports/` — interfaces, only at a boundary with an external system (database, object storage, e-mail).
-  - `infrastructure/` — adapter classes that implement a port (for example a `pg` repository).
+  - `application/use-cases/` — one class per file, dependencies through the constructor, one public method `execute`. They run their own SQL through `Database`; there are no repositories.
+  - `application/ports/` — interfaces, only at a boundary with an external system other than the database (object storage, e-mail).
+  - `infrastructure/` — adapter classes that implement a port (for example photo storage).
   - `http/` — thin Express routers: parse input with the contracts, call a use case, map the result.
   - `<m>.module.ts` — manual composition; the module's only public entry, mounted in `apps/api/src/routes.ts`.
 - **API shared infrastructure** — `apps/api/src/platform/` (database, logger, errors, env). There is no `utils` folder.
@@ -99,8 +99,8 @@ Where things live:
 
 Style: object-oriented use cases and adapters, functional domain. Abstraction rules:
 
-- Interfaces only as ports to external systems. Never an interface for a use case.
-- No base or abstract classes, no generic repositories, no DI container.
+- Interfaces only as ports to external systems other than the database. Never an interface for a use case.
+- No base or abstract classes, no repositories, no DI container.
 - Files at most 500 lines (blank lines and comments excluded); functions at most 80 lines, complexity 10, depth 3, 4 parameters.
 - DRY: extract on the second real repetition, not before. YAGNI: build what the current task needs, nothing speculative.
 

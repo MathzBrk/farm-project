@@ -2,22 +2,23 @@
 paths:
   - 'apps/api/migrations/**'
   - 'apps/api/db/**'
-  - 'apps/api/src/**/infrastructure/**'
+  - 'apps/api/src/**/application/**'
   - 'apps/api/src/platform/database.ts'
 ---
 
 # Database and migrations
 
-PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations run by node-pg-migrate, forward-only. Why: `docs/adr/0001-pg-node-pg-migrate-forward-only.md`.
+PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations run by node-pg-migrate, forward-only. Why: `docs/adr/0001-pg-node-pg-migrate-forward-only.md` and `docs/adr/0010-sql-in-use-cases-without-repositories.md`.
 
 **Relational modeling is developer-owned during M1** (`docs/adr/0006-developer-led-modeling.md`). Do not create tables, columns or migrations unless the developer asks for that specific change. The developer uses `/new-migration`.
 
 ## Access
 
-- `platform/database.ts` holds the API's single `Database` (one `pg` pool from `DATABASE_URL`, closed on shutdown). Adapters receive it through their constructor; nothing else creates a pool or a client.
-- Only `modules/<m>/infrastructure/` and `platform/database.ts` import `pg`. **[ARCH-03]**
+- `platform/database.ts` holds the API's single `Database` (one `pg` pool from `DATABASE_URL`, closed on shutdown). Use cases receive it through their constructor and run their own SQL with `database.query()`; nothing else creates a pool or a client.
+- Only `platform/database.ts` imports `pg`. **[ARCH-03]**
+- One statement is already atomic and needs no transaction. `Database` has no `transaction()` yet: add it with the first use case that must write two things together, in the shape ADR 0010 describes. Never send `BEGIN` through `database.query()`, because each call may use a different connection.
 - Always parameterized queries (`$1`, `$2`). Never build SQL by concatenating or interpolating values.
-- Map rows to domain or contract types inside the adapter; snake_case columns never leave `infrastructure/`.
+- Map rows to domain or contract types next to the query; snake_case columns never leave the use case or query function.
 - Query logs at `debug` include the SQL and its duration, never the parameters (they may hold personal data).
 
 ## Farm isolation
@@ -25,8 +26,8 @@ PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations
 Every record belongs to one farm, and one family must never see another farm's animals. Until row-level security arrives (M6) isolation depends on code, so it is checked statically. Why: `docs/adr/0008-farm-isolation.md`.
 
 - Every table has a `farm_id uuid NOT NULL` column, except the farms table itself.
-- Every SQL statement in `infrastructure/` that references a table filters by or writes `farm_id`. **[ARCH-11]**
-- Every public method of a `*Repository` class takes `farmId` in its first parameter (a `farmId` argument or a `{ farmId, … }` object). **[ARCH-11]**
+- Every SQL statement in `apps/api/src` that references a table filters by or writes `farm_id`. **[ARCH-11]**
+- Every use case takes `farmId` in its input, from the authenticated request, and passes it to every query. Review checks this; lint only sees the SQL text.
 - A table that is legitimately not farm-scoped goes on the `allowTables` list of `family-herd/sql-farm-scope`, with the reason, after the developer agrees. See `quality-gates.md`.
 
 ## Migrations

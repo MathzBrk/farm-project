@@ -23,21 +23,22 @@ Vitest is the only test runner, in every workspace and for the root scripts. Why
 
 ## What each layer needs
 
-| Code                                                             | Test                                               | Where                                     |
-| ---------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------- |
-| Domain functions                                                 | unit, plain values in and out, no mocks            | next to the code in `packages/domain/src` |
-| Use cases                                                        | unit, with hand-written fakes of their ports       | next to the use case, `<name>.test.ts`    |
-| Adapters (`infrastructure/`), `platform/database.ts`, app wiring | integration against the real PostgreSQL `app_test` | `apps/api/test/*.integration.test.ts`     |
-| Routers                                                          | integration over HTTP with `supertest`             | `apps/api/test/`                          |
-| Platform pure code (env, errors, logger)                         | unit                                               | `apps/api/src/platform/`                  |
-| Web components                                                   | unit with jsdom and Testing Library                | next to the component                     |
-| Root scripts, hooks, ESLint rules                                | unit (rules with inline fixtures)                  | next to the code                          |
+| Code                                                             | Test                                                                           | Where                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Domain functions                                                 | unit, plain values in and out, no mocks                                        | next to the code in `packages/domain/src`          |
+| Use cases that use the database                                  | integration against the real PostgreSQL `app_test`, with fakes for other ports | `apps/api/test/<m>-<use-case>.integration.test.ts` |
+| Use cases that do not                                            | unit, with hand-written fakes of their ports                                   | next to the use case, `<name>.test.ts`             |
+| Adapters (`infrastructure/`), `platform/database.ts`, app wiring | integration                                                                    | `apps/api/test/*.integration.test.ts`              |
+| Routers                                                          | integration over HTTP with `supertest`                                         | `apps/api/test/`                                   |
+| Platform pure code (env, errors, logger)                         | unit                                                                           | `apps/api/src/platform/`                           |
+| Web components                                                   | unit with jsdom and Testing Library                                            | next to the component                              |
+| Root scripts, hooks, ESLint rules                                | unit (rules with inline fixtures)                                              | next to the code                                   |
 
 ## Fakes, not mocks
 
-Use cases are tested with **hand-written fakes** of their ports: a small class in the test file that implements the port interface with an in-memory array or map. Do not use `vi.mock` or `vi.fn()` stand-ins for ports.
+The database is never faked: use cases run against `app_test`, and their tests check that another farm's data is not read or changed. Other external systems (photo storage, e-mail) are replaced by **hand-written fakes** of their ports: a small class in the test file that implements the port interface with an in-memory array or map. Do not use `vi.mock` or `vi.fn()` stand-ins for ports.
 
-Why: a fake is type-checked against the port, so when the port changes the compiler points at every test; a module mock silently keeps the old shape and couples the test to file paths. Fakes also make the farm scoping visible (the fake filters by `farmId` like the real repository).
+Why: a fake is type-checked against the port, so when the port changes the compiler points at every test; a module mock silently keeps the old shape and couples the test to file paths.
 
 If two test files need the same fake, move it to `<port-name>.fake.ts` next to the port. `vi.fn()` is fine for callbacks and loggers; `vi.mock` is reserved for third-party modules with no port in front of them.
 

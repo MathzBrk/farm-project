@@ -5,7 +5,7 @@ paths:
 
 # Backend architecture
 
-The API is a modular monolith. Each module owns one part of the business and hides it behind `<m>.module.ts`. Use cases and adapters are classes; business rules live in the pure domain package. Why: `docs/adr/0004-functional-domain-oop-use-cases-and-adapters.md`.
+The API is a modular monolith. Each module owns one part of the business and hides it behind `<m>.module.ts`. Use cases and adapters are classes; business rules live in the pure domain package. Why: `docs/adr/0004-functional-domain-oop-use-cases-and-adapters.md` and `docs/adr/0010-sql-in-use-cases-without-repositories.md`.
 
 ## Layout
 
@@ -17,8 +17,9 @@ apps/api/src/
     <m>.module.ts      manual composition; the module's only public entry
     application/
       use-cases/       one use case class per file
-      ports/           interfaces to external systems
-    infrastructure/    adapters that implement ports (pg, object storage, e-mail)
+      queries/         SQL functions used by more than one use case
+      ports/           interfaces to external systems other than the database
+    infrastructure/    adapters that implement ports (object storage, e-mail)
     http/              Express routers
 ```
 
@@ -26,9 +27,9 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 
 ## Layers and imports
 
-- `application` must not import `infrastructure`, `http`, `pg`, `express` or `@aws-sdk/*`. Use cases depend on ports, so they can be tested with fakes and the storage can change without touching them. **[ARCH-03]**
-- `http` must not import `infrastructure` or `pg`. Routers only talk to use cases. **[ARCH-03]**
-- `pg` and `@aws-sdk/*` are imported only in `modules/<m>/infrastructure/` and `platform/database.ts`. **[ARCH-03]**
+- `application` must not import `infrastructure`, `http`, `pg`, `express` or `@aws-sdk/*`. Use cases query the database through `Database` and reach other external systems through ports. **[ARCH-03]**
+- `http` must not import `infrastructure`, `platform/database.ts` or `pg`. Routers only talk to use cases. **[ARCH-03]**
+- Only `platform/database.ts` imports `pg`, and only `modules/<m>/infrastructure/` imports `@aws-sdk/*`. **[ARCH-03]**
 - Module A imports module B only through `modules/B/B.module.ts`. Anything else couples A to B's internals. **[ARCH-04]**
 - The API never imports from `apps/web`. Both apps may import `@family-herd/domain` and `@family-herd/contracts`. **[ARCH-05]**
 - Business rules (state derivation, allowed actions, date estimates) belong in `packages/domain`, not in use cases, so the offline PWA runs the same rules.
@@ -37,15 +38,16 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 
 - One exported class per file in `application/use-cases/`, with exactly one public method, `execute`. Type-only exports are allowed. **[ARCH-06]**
 - Dependencies come in through the constructor and are stored in `readonly #private` fields (see `platform/database.ts`). Constructor parameter properties are not allowed (`erasableSyntaxOnly`). No setters, no service locator, no DI container.
-- A use case loads what it needs through ports, calls domain functions, saves through ports and returns a result. Expected business failures come back as values; the router maps them to problem documents.
-- Every use case and every repository call carries the `farmId` of the caller. See `database.md`.
+- A use case loads what it needs, calls domain functions, saves and returns a result. It runs its own SQL with `database.query()`. Expected business failures come back as values; the router maps them to problem documents.
+- No repositories: a class or interface named `*Repository` fails lint. When a second use case needs the same query, extract a plain function to `application/queries/<name>.ts` that takes `database` and `farmId`. **[ARCH-07]**
+- Every use case takes the `farmId` of the caller in its input and uses it in every query. See `database.md`.
 
 ## Ports and adapters
 
-- A port is an `interface` in `application/ports/`, and only where the use case reaches an external system (database, object storage, e-mail, clock if it must be swapped). **[ARCH-07]**
+- A port is an `interface` in `application/ports/`, and only where the use case reaches an external system other than the database (object storage, e-mail, clock if it must be swapped). **[ARCH-07]**
 - Data shapes are `type` aliases, not interfaces. `interface` outside `ports/` fails lint. **[ARCH-07]**
-- An adapter is a class in `infrastructure/` that `implements` one port, for example `PgAnimalRepository implements AnimalRepository`.
-- No `abstract class`, no base classes (a class may extend only `Error`), no generic `Repository<T>`. Duplication between two adapters is solved by a plain function, not inheritance. **[ARCH-07]**
+- An adapter is a class in `infrastructure/` that `implements` one port, for example `R2PhotoStorage implements PhotoStorage`.
+- No `abstract class`, no base classes (a class may extend only `Error`). Duplication between two adapters is solved by a plain function, not inheritance. **[ARCH-07]**
 
 ## HTTP
 
@@ -55,7 +57,7 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 
 ## Composition
 
-`<m>.module.ts` builds the adapters, injects them into the use cases and returns the router (and anything another module may call). `routes.ts` adds one `router.use` line per module. This is the only place `new` is called on adapters and use cases.
+`<m>.module.ts` builds the adapters, passes them and `Database` to the use cases and returns the router (and anything another module may call). `routes.ts` adds one `router.use` line per module. This is the only place `new` is called on adapters and use cases.
 
 ## Size
 
