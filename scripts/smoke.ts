@@ -13,10 +13,6 @@ const API_PORT = process.env.SMOKE_API_PORT ?? '4100';
 const WEB_PORT = process.env.SMOKE_WEB_PORT ?? '4173';
 const API_URL = `http://127.0.0.1:${API_PORT}`;
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
-// example:note:start — remove with the Note example (docs/BOOTSTRAP.md)
-const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-// example:note:end
-
 const out = (line: string) => process.stdout.write(`${line}\n`);
 
 interface Managed {
@@ -58,25 +54,6 @@ async function waitFor(url: string, timeoutMs: number): Promise<void> {
   }
   throw new Error(`${url} did not respond within ${String(timeoutMs)}ms`);
 }
-
-// example:note:start — remove with the Note example (docs/BOOTSTRAP.md)
-async function callApi(method: string, path: string, body?: unknown) {
-  const response = await fetch(`${WEB_URL}/api${path}`, {
-    method,
-    headers: body === undefined ? {} : { 'content-type': 'application/json' },
-    body: body === undefined ? null : JSON.stringify(body),
-    signal: AbortSignal.timeout(5_000),
-  });
-  const text = await response.text();
-  if (!response.ok)
-    throw new Error(`${method} ${path} answered ${String(response.status)}: ${text}`);
-  return {
-    status: response.status,
-    data: text ? (JSON.parse(text) as unknown) : null,
-    requestId: response.headers.get('x-request-id'),
-  };
-}
-// example:note:end
 
 async function step(name: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -156,29 +133,16 @@ try {
     }
   });
 
-  // example:note:start — remove with the Note example (docs/BOOTSTRAP.md)
-  let noteId = '';
-  await step('POST /api/notes through the web proxy', async () => {
-    const { status, data, requestId } = await callApi('POST', '/notes', {
-      title: `smoke ${new Date().toISOString()}`,
-    });
-    noteId = (data as { id: string }).id;
-    if (status !== 201) throw new Error(`expected 201, got ${String(status)}`);
-    if (!UUID_V7.test(noteId)) throw new Error(`id is not a UUID v7: ${noteId}`);
-    if (!requestId) throw new Error('missing x-request-id header');
-  });
-
-  await step('GET /api/notes returns the new note', async () => {
-    const { data } = await callApi('GET', '/notes?limit=100');
-    const ids = (data as { id: string }[]).map((note) => note.id);
-    if (!ids.includes(noteId)) throw new Error('created note not listed');
-  });
-
-  await step('DELETE /api/notes/:id cleans up', async () => {
-    const { status } = await callApi('DELETE', `/notes/${noteId}`);
-    if (status !== 204) throw new Error(`expected 204, got ${String(status)}`);
-  });
-  // example:note:end
+  await step(
+    '/api answers unknown routes with a problem document through the web proxy',
+    async () => {
+      const response = await fetch(`${WEB_URL}/api/nope`, { signal: AbortSignal.timeout(5_000) });
+      const type = response.headers.get('content-type') ?? '';
+      if (response.status !== 404) throw new Error(`expected 404, got ${String(response.status)}`);
+      if (!type.startsWith('application/problem+json')) throw new Error(`content-type ${type}`);
+      if (!response.headers.get('x-request-id')) throw new Error('missing x-request-id header');
+    },
+  );
 
   await step('api shuts down gracefully', async () => {
     const code = await stop(api);

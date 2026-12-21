@@ -1,13 +1,9 @@
 {
-  "name": "@template/contracts",
+  "name": "@family-herd/contracts",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    "./errors": "./src/errors.ts",
-    "./notes": "./src/notes.ts"
-  },
-  "dependencies": {
-    "zod": "catalog:"
+    "./errors": "./src/errors.ts"
   }
 }

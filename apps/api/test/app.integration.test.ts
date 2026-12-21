@@ -15,13 +15,6 @@ describe('createApp (integration)', () => {
     await server.stop();
   });
 
-  it('serves the REST API under /api', async () => {
-    const response = await request(server.app).get('/api/notes');
-
-    expect(response.status).toBe(200);
-    expect(Array.isArray(response.body)).toBe(true);
-  });
-
   it('echoes an incoming x-request-id and generates a UUID when absent', async () => {
     const echoed = await request(server.app).get('/healthz').set('x-request-id', 'abc-123');
     const generated = await request(server.app).get('/healthz');
@@ -39,10 +32,8 @@ describe('createApp (integration)', () => {
   });
 
   it('allows only configured CORS origins', async () => {
-    const allowed = await request(server.app)
-      .get('/api/notes')
-      .set('Origin', 'http://allowed.test');
-    const denied = await request(server.app).get('/api/notes').set('Origin', 'http://evil.test');
+    const allowed = await request(server.app).get('/api/nope').set('Origin', 'http://allowed.test');
+    const denied = await request(server.app).get('/api/nope').set('Origin', 'http://evil.test');
 
     expect(allowed.headers['access-control-allow-origin']).toBe('http://allowed.test');
     expect(denied.headers['access-control-allow-origin']).toBeUndefined();
@@ -50,8 +41,8 @@ describe('createApp (integration)', () => {
 
   it('rejects bodies above BODY_LIMIT with a 413 problem', async () => {
     const response = await request(server.app)
-      .post('/api/notes')
-      .send({ title: 'x', content: 'x'.repeat(2_048) });
+      .post('/api/nope')
+      .send({ content: 'x'.repeat(2_048) });
 
     expect(response.status).toBe(413);
     expect(response.body).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
@@ -59,7 +50,7 @@ describe('createApp (integration)', () => {
 
   it('rejects malformed JSON with a 400 problem', async () => {
     const response = await request(server.app)
-      .post('/api/notes')
+      .post('/api/nope')
       .set('content-type', 'application/json')
       .send('{"title":');
 

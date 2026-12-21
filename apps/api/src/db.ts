@@ -1,8 +1,8 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 
-import type { Env } from './env';
 import { PrismaClient } from './generated/prisma/client';
-import type { Logger } from './logger';
+import type { Env } from './platform/env';
+import type { Logger } from './platform/logger';
 
 export function createPrisma(env: Pick<Env, 'DATABASE_URL'>, logger: Logger): PrismaClient {
   const prisma = new PrismaClient({

@@ -30,6 +30,4 @@ export function createLogger(minLevel: LogLevel) {
   };
 }
 
-export type Logger = ReturnType<typeof createLogger>;
-
 export const logger = createLogger(env.VITE_LOG_LEVEL);

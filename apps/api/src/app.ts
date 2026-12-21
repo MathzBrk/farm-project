@@ -5,11 +5,11 @@ import express, { json } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
-import type { Env } from './env';
-import { createErrorHandler, notFoundHandler } from './errors';
 import type { PrismaClient } from './generated/prisma/client';
 import { createHealthRouter } from './http/health';
-import type { Logger } from './logger';
+import type { Env } from './platform/env';
+import { createErrorHandler, notFoundHandler } from './platform/errors';
+import type { Logger } from './platform/logger';
 import { createApiRouter } from './routes';
 
 export interface AppDeps {
@@ -46,7 +46,7 @@ export function createApp({ env, logger, prisma }: AppDeps) {
     '/api',
     cors({ origin: env.CORS_ORIGINS }),
     json({ limit: env.BODY_LIMIT }),
-    createApiRouter({ prisma }),
+    createApiRouter(),
   );
 
   app.use(notFoundHandler);

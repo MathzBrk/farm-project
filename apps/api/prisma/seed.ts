@@ -1,7 +1,7 @@
 // Idempotent sample data: fixed ids + upsert, so re-running never duplicates notes.
 import { createPrisma } from '../src/db';
-import { loadEnv } from '../src/env';
-import { createLogger } from '../src/logger';
+import { loadEnv } from '../src/platform/env';
+import { createLogger } from '../src/platform/logger';
 
 const NOTES = [
   {

@@ -1,4 +1,4 @@
-import { ErrorCode } from '@template/contracts/errors';
+import { ErrorCode } from '@family-herd/contracts/errors';
 import express, { json } from 'express';
 import request from 'supertest';
 import { z } from 'zod';
@@ -31,7 +31,7 @@ function appThrowing(error: unknown, nodeEnv: 'development' | 'production') {
 
 describe('createErrorHandler', () => {
   it('sends HttpErrors as problem documents without logging them', async () => {
-    const { app, logError } = appThrowing(notFound('Note', 'abc'), 'production');
+    const { app, logError } = appThrowing(notFound('Cow', 'abc'), 'production');
 
     const response = await request(app).post('/boom');
 
@@ -42,7 +42,7 @@ describe('createErrorHandler', () => {
       title: 'Not Found',
       status: 404,
       code: ErrorCode.NOT_FOUND,
-      detail: 'Note abc not found',
+      detail: 'Cow abc not found',
     });
     expect(logError).not.toHaveBeenCalled();
   });
@@ -123,9 +123,9 @@ describe('error helpers', () => {
   });
 
   it('notFound names the entity and id', () => {
-    const error = notFound('Note', 'abc');
+    const error = notFound('Cow', 'abc');
 
-    expect(error.message).toBe('Note abc not found');
+    expect(error.message).toBe('Cow abc not found');
     expect(error.status).toBe(404);
   });
 });

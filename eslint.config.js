@@ -1,4 +1,4 @@
-import node from '@template/eslint-config/node';
+import node from '@family-herd/eslint-config/node';
 import { defineConfig } from 'eslint/config';
 
 // Lints root files and shared packages. Each app has its own eslint.config.ts.

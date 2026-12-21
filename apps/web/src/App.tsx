@@ -1,10 +1,8 @@
-import { NotesPage } from './features/notes/NotesPage';
-
 export function App() {
   return (
     <main>
-      <h1>Notes</h1>
-      <NotesPage />
+      <h1>Family Herd</h1>
+      <p>Controle do rebanho da família.</p>
     </main>
   );
 }

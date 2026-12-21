@@ -1,4 +1,4 @@
 {
-  "extends": "@template/tsconfig/node.json",
+  "extends": "@family-herd/tsconfig/node.json",
   "include": ["*.ts"]
 }

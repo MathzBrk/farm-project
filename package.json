@@ -1,5 +1,5 @@
 {
-  "name": "@template/root",
+  "name": "@family-herd/root",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,14 +20,13 @@
     "db:down": "docker compose down",
     "lint:root": "eslint . --ignore-pattern 'apps/**'",
     "typecheck:root": "tsc -p tsconfig.json",
-    "db:migrate": "pnpm --filter @template/api db:migrate",
-    "db:seed": "pnpm --filter @template/api db:seed",
-    "db:studio": "pnpm --filter @template/api db:studio",
-    "db:reset": "pnpm --filter @template/api db:reset",
+    "db:migrate": "pnpm --filter @family-herd/api db:migrate",
+    "db:seed": "pnpm --filter @family-herd/api db:seed",
+    "db:studio": "pnpm --filter @family-herd/api db:studio",
+    "db:reset": "pnpm --filter @family-herd/api db:reset",
     "smoke": "turbo run build && node scripts/smoke.ts",
     "knip": "knip",
-    "test:root": "node --test 'scripts/**/*.test.ts' 'packages/*/src/**/*.test.ts'",
-    "template:init": "node scripts/template-init.ts"
+    "test:root": "node --test 'scripts/**/*.test.ts' 'packages/*/src/**/*.test.ts'"
   },
   "engines": {
     "node": ">=26.10 <27"
@@ -48,8 +47,8 @@
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@commitlint/types": "catalog:",
-    "@template/eslint-config": "workspace:*",
-    "@template/tsconfig": "workspace:*",
+    "@family-herd/eslint-config": "workspace:*",
+    "@family-herd/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "husky": "catalog:",

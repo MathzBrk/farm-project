@@ -1,8 +1,10 @@
-# Projeto Roça
+# Family Herd
 
 A simple, offline-first mobile app for managing a small family cattle herd.
 
-Projeto Roça ("roça" is Brazilian Portuguese for a small countryside farm) replaces the paper notebook my family uses to keep track of our cows. It is built for the people who actually work on the farm every day, including people who are not comfortable with technology. That shapes every decision: large buttons, one question per screen, plain language, real photos of the animals, and no technical jargon anywhere.
+Family Herd replaces the paper notebook my family uses to keep track of our cows. It is built for the people who actually work on the farm every day, including people who are not comfortable with technology. That shapes every decision: large buttons, one question per screen, plain language, real photos of the animals, and no technical jargon anywhere.
+
+The code, docs and commits are in English; the app's interface is in Brazilian Portuguese.
 
 > **Status:** early development. The visual design and main flows have been prototyped and approved; the app itself is now being built.
 
@@ -53,11 +55,13 @@ The goal is an app that:
 
 ## Tech stack
 
-| Layer    | Technology                                                                                |
-| -------- | ----------------------------------------------------------------------------------------- |
-| App      | Progressive Web App (PWA), installable on Android and iPhone, offline-first               |
-| Backend  | Node.js with TypeScript                                                                   |
-| Database | PostgreSQL, accessed directly with the [`pg`](https://node-postgres.com/) driver (no ORM) |
+| Layer      | Technology                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| App        | Progressive Web App (PWA), installable on Android and iPhone, offline-first                 |
+| Backend    | Node.js with TypeScript                                                                     |
+| Database   | PostgreSQL, accessed directly with the [`pg`](https://node-postgres.com/) driver (no ORM)   |
+| Migrations | Plain SQL, forward-only, with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/) |
+| Tests      | [Vitest](https://vitest.dev/)                                                               |
 
 ## Hosting
 
@@ -71,6 +75,8 @@ The goal is an app that:
 | CI/CD         | GitHub Actions                                                               |
 
 ## Roadmap
+
+Milestones and what each one delivers are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Visual direction and main flows prototyped and approved
 - [ ] Data model in PostgreSQL
