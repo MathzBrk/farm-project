@@ -14,7 +14,7 @@ describe('Database (integration)', () => {
 
   function open(level: 'debug' | 'info', url = databaseUrl()) {
     const { logger, lines } = createMemoryLogger(level);
-    const database = new Database({ DATABASE_URL: url }, logger);
+    const database = new Database(url, logger);
     opened.push(database);
     return { database, lines };
   }

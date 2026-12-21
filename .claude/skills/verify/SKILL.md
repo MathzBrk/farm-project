@@ -38,7 +38,7 @@ Map rule ids to the file that explains them (the message also names it after `Se
 | ARCH-08             | file and function size, complexity                         | `.claude/rules/backend-architecture.md` (split by responsibility) |
 | ARCH-09             | unused file, export, dependency or catalog entry (knip)    | remove it, or wire it where it is meant to be used                |
 | ARCH-10             | duplicated block (jscpd)                                   | extract a plain function in the owning layer; no base classes     |
-| ARCH-11             | SQL or repository without `farm_id` / `farmId`             | `.claude/rules/database.md`                                       |
+| ARCH-11             | SQL without `farm_id`                                      | `.claude/rules/database.md`                                       |
 | ARCH-12             | migration on `main` changed, or out of order               | `.claude/rules/database.md`                                       |
 | ARCH-13, ARCH-14    | fixture tests of the rules                                 | `.claude/rules/quality-gates.md`                                  |
 

@@ -1,6 +1,6 @@
 # 8. Farm isolation
 
-- Status: Accepted
+- Status: Accepted. ADR 0010 removes repositories: ARCH-11 now checks SQL in all of `apps/api/src`, and use cases take `farmId` in their input.
 - Date: 2026-12-20
 
 ## Context

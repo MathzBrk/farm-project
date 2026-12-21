@@ -52,7 +52,7 @@ export function create<M>Module() {
 }
 ```
 
-The module takes no dependencies yet. `/new-use-case` adds them (for example `{ database }: { database: Database }`) when a use case needs an adapter, so lint never sees an unused parameter.
+The module takes no dependencies yet. `/new-use-case` adds them (for example `{ database }: { database: Database }`) when a use case needs them, so lint never sees an unused parameter.
 
 ## 3. Mount it
 

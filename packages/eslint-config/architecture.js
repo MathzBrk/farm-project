@@ -138,7 +138,8 @@ const importBan = (names, id, text, doc) => ({
   message: msg(id, text, doc),
 });
 
-const DRIVERS = ['pg', 'pg/*', '@aws-sdk/*'];
+const PG = ['pg', 'pg/*'];
+const DRIVERS = [...PG, '@aws-sdk/*'];
 
 /** ARCH-05 fragments, composed into each app's builder (never a separate config object). */
 function appIsolation(other, doc) {
@@ -154,7 +155,13 @@ function apiImportGroups() {
   const drivers = importBan(
     DRIVERS,
     'ARCH-03',
-    'Only infrastructure adapters and platform/database.ts talk to drivers',
+    'Only platform/database.ts imports pg, and only infrastructure adapters import @aws-sdk',
+    DOCS.backend,
+  );
+  const pg = importBan(
+    PG,
+    'ARCH-03',
+    'Only platform/database.ts imports pg; use cases query through Database',
     DOCS.backend,
   );
   const http = importBan(
@@ -166,7 +173,8 @@ function apiImportGroups() {
   return [
     { files: [API.application], patterns: [drivers, http, web] },
     { files: [API.http], patterns: [drivers, web] },
-    { files: [API.infrastructure, API.database], patterns: [web] },
+    { files: [API.infrastructure], patterns: [pg, web] },
+    { files: [API.database], patterns: [web] },
     {
       files: [API.src],
       ignores: [API.application, API.http, API.infrastructure, API.database],
@@ -189,6 +197,11 @@ function apiZones() {
     ),
     layer('application', 'http', 'application must not import http'),
     layer('http', 'infrastructure', 'http must not import infrastructure; call a use case'),
+    {
+      target: './src/modules/*/http/**/*',
+      from: './src/platform/database.ts',
+      message: msg('ARCH-03', 'http must not use the database; call a use case', DOCS.backend),
+    },
   ];
 }
 
@@ -236,15 +249,16 @@ function apiSyntax({ ports }) {
       DOCS.backend,
     ),
   };
-  const genericRepository = {
-    selector: 'TSInterfaceDeclaration[id.name=/Repository$/][typeParameters]',
-    message: msg(
-      'ARCH-07',
-      'No generic repositories: a port names its own type and only the methods its use cases need',
-      DOCS.backend,
-    ),
+  const repository = {
+    selector: ':matches(ClassDeclaration, TSInterfaceDeclaration)[id.name=/Repository$/]',
+    message: msg('ARCH-07', 'No repositories: a use case queries the Database', DOCS.backend),
   };
-  return ports ? [abstractClass, baseClass, genericRepository] : [abstractClass, baseClass, iface];
+  const hashName = {
+    selector: ':matches(PropertyDefinition, MethodDefinition) > PrivateIdentifier.key',
+    message: `Use the private keyword instead of a # name. See ${DOCS.backend}`,
+  };
+  const everywhere = [abstractClass, baseClass, repository, hashName];
+  return ports ? everywhere : [...everywhere, iface];
 }
 
 /**
@@ -270,7 +284,7 @@ export function apiConfig({ root }) {
       rules: { 'family-herd/no-restricted-imports': ['error', { patterns }] },
     })),
     {
-      files: [API.infrastructure],
+      files: [API.src],
       // Tables that are legitimately not farm-scoped, each with the reason (farms arrives in M1).
       rules: { 'family-herd/sql-farm-scope': ['error', { allowTables: [] }] },
     },

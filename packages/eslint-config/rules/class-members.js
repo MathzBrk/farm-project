@@ -1,4 +1,4 @@
-/** Class members the local rules treat as a class's public API (ARCH-06, ARCH-11). */
+/** Class members that use-case-shape treats as a class's public API (ARCH-06). */
 
 const isFunction = (node) =>
   node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';

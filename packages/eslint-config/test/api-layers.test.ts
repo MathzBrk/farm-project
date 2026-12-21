@@ -10,8 +10,8 @@ const EXPORT = 'export const x = 1;\n';
 const { root, remove } = makeTree({
   'apps/api/src/modules/a/a.module.ts': EXPORT,
   'apps/api/src/modules/a/application/use-cases/x.ts': EXPORT,
-  'apps/api/src/modules/a/application/ports/repo.ts': EXPORT,
-  'apps/api/src/modules/a/infrastructure/repo.ts': EXPORT,
+  'apps/api/src/modules/a/application/ports/storage.ts': EXPORT,
+  'apps/api/src/modules/a/infrastructure/storage.ts': EXPORT,
   'apps/api/src/modules/a/http/router.ts': EXPORT,
   'apps/api/src/platform/database.ts': EXPORT,
 });
@@ -24,15 +24,20 @@ const lintApi = (code: string, file: string) =>
 
 const USE_CASE = 'src/modules/a/application/use-cases/x.ts';
 const ROUTER = 'src/modules/a/http/router.ts';
-const ADAPTER = 'src/modules/a/infrastructure/repo.ts';
+const ADAPTER = 'src/modules/a/infrastructure/storage.ts';
 const PATHS = 'family-herd/no-restricted-paths';
 const IMPORTS = 'family-herd/no-restricted-imports';
 
 describe('ARCH-03 layering', () => {
   it.each([
-    [USE_CASE, "export { x } from '../../infrastructure/repo.ts';", 'application → infrastructure'],
+    [
+      USE_CASE,
+      "export { x } from '../../infrastructure/storage.ts';",
+      'application → infrastructure',
+    ],
     [USE_CASE, "export { x } from '../../http/router.ts';", 'application → http'],
-    [ROUTER, "export { x } from '../infrastructure/repo.ts';", 'http → infrastructure'],
+    [ROUTER, "export { x } from '../infrastructure/storage.ts';", 'http → infrastructure'],
+    [ROUTER, "export { x } from '../../../platform/database.ts';", 'http → database'],
   ])('rejects %s importing a forbidden layer (%s)', async (file, code) => {
     expect(archMessages(await lintApi(`${code}\n`, file), PATHS, 'ARCH-03')).toHaveLength(1);
   });
@@ -42,6 +47,7 @@ describe('ARCH-03 layering', () => {
     [USE_CASE, "import express from 'express';"],
     [USE_CASE, "import { S3Client } from '@aws-sdk/client-s3';"],
     [ROUTER, "import pg from 'pg';"],
+    [ADAPTER, "import pg from 'pg';"],
     ['src/app.ts', "import pg from 'pg';"],
   ])('rejects %s importing a driver: %s', async (file, statement) => {
     const messages = await lintApi(`${statement}\nexport const y = 1;\n`, file);
@@ -50,9 +56,10 @@ describe('ARCH-03 layering', () => {
   });
 
   it.each([
-    [ADAPTER, "import pg from 'pg';"],
+    [ADAPTER, "import { S3Client } from '@aws-sdk/client-s3';"],
     ['src/platform/database.ts', "import pg from 'pg';"],
-    [USE_CASE, "export { x } from '../ports/repo.ts';"],
+    [USE_CASE, "export { x } from '../ports/storage.ts';"],
+    [USE_CASE, "export { x } from '../../../../platform/database.ts';"],
     [ROUTER, "export { x } from '../application/use-cases/x.ts';"],
   ])('allows %s: %s', async (file, statement) => {
     const messages = await lintApi(`${statement}\nexport const y = 1;\n`, file);
@@ -76,7 +83,7 @@ describe('ARCH-07 abstractions', () => {
 
   it('rejects a base class and allows an Error subclass', async () => {
     const base = await lintApi(
-      'class BaseRepository {}\nexport class PgAnimalRepository extends BaseRepository {}\n',
+      'class BaseStorage {}\nexport class PhotoStorage extends BaseStorage {}\n',
       ADAPTER,
     );
     const error = await lintApi(
@@ -88,22 +95,50 @@ describe('ARCH-07 abstractions', () => {
     expect(error.filter((m) => m.ruleId === 'no-restricted-syntax')).toEqual([]);
   });
 
-  it('rejects a generic repository port', async () => {
-    const messages = await lintApi(
-      'export interface Repository<T> { find(id: string): Promise<T> }\n',
+  it.each([
+    [
       'src/modules/a/application/ports/repository.ts',
-    );
+      'export interface Repository<T> { find(id: string): Promise<T> }',
+    ],
+    [
+      'src/modules/a/application/ports/animal-repository.ts',
+      'export interface AnimalRepository { find(id: string): Promise<string> }',
+    ],
+    [ADAPTER, 'export class PgAnimalRepository {}'],
+  ])('rejects a repository in %s: %s', async (file, code) => {
+    const messages = await lintApi(`${code}\n`, file);
 
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-07')).toHaveLength(1);
   });
 
   it('allows an interface in application/ports', async () => {
     const messages = await lintApi(
-      'export interface Repo { find(id: string): Promise<string> }\n',
-      'src/modules/a/application/ports/repo.ts',
+      'export interface PhotoStorage { find(id: string): Promise<string> }\n',
+      'src/modules/a/application/ports/storage.ts',
     );
 
     expect(messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toEqual([]);
     expect(messages.filter((m) => m.ruleId?.includes('consistent-type-definitions'))).toEqual([]);
+  });
+});
+
+describe('class members', () => {
+  const PRIVATE_NAMES = /^Use the private keyword instead of a # name\. See \S+/;
+  const lintClass = async (body: string) =>
+    (await lintApi(`export class X {\n  ${body}\n}\n`, USE_CASE)).filter(
+      (m) => m.ruleId === 'no-restricted-syntax',
+    );
+
+  it.each([['readonly #now = 1;'], ['#label() { return 1; }']])('rejects %s', async (body) => {
+    const messages = await lintClass(body);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.message).toMatch(PRIVATE_NAMES);
+  });
+
+  it('allows private fields and methods', async () => {
+    expect(await lintClass('private readonly now = 1;\n  private label() { return 1; }')).toEqual(
+      [],
+    );
   });
 });

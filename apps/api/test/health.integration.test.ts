@@ -8,7 +8,7 @@ import { createMemoryLogger } from './helpers/memory-logger';
 
 function appWith(databaseUrl: string) {
   const { logger, lines } = createMemoryLogger('warn');
-  const database = new Database({ DATABASE_URL: databaseUrl }, logger);
+  const database = new Database(databaseUrl, logger);
   const app = express().use(createHealthRouter({ database, logger }));
   return { app, database, lines };
 }

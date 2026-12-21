@@ -14,18 +14,18 @@ const USE_CASE = `
 export type RegisterCalvingInput = { farmId: string };
 
 export class RegisterCalving {
-  readonly #now: () => Date;
+  private readonly now: () => Date;
 
   constructor(now: () => Date) {
-    this.#now = now;
+    this.now = now;
   }
 
   execute(input: RegisterCalvingInput): string {
-    return this.#describe(input);
+    return this.describe(input);
   }
 
-  #describe(input: RegisterCalvingInput): string {
-    return \`\${input.farmId} \${this.#now().toISOString()}\`;
+  private describe(input: RegisterCalvingInput): string {
+    return \`\${input.farmId} \${this.now().toISOString()}\`;
   }
 
   private label(): string {

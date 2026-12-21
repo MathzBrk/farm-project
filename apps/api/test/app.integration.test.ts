@@ -1,3 +1,4 @@
+import { ErrorCode } from '@family-herd/contracts/errors';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -73,5 +74,39 @@ describe('createApp (integration)', () => {
     const logged = JSON.stringify(server.lines);
     expect(logged).toContain('[Redacted]');
     expect(logged).not.toContain('top-secret');
+  });
+});
+
+describe('unexpected errors (integration)', () => {
+  /** The real app plus a route that throws, moved ahead of the 404 and error handlers. */
+  async function failWith(nodeEnv: 'development' | 'production') {
+    const { app, stop } = createTestServer({ NODE_ENV: nodeEnv });
+    app.get('/boom', () => {
+      throw new Error('db exploded');
+    });
+    const { stack } = app.router;
+    stack.splice(-2, 0, ...stack.splice(-1));
+    try {
+      return await request(app).get('/boom');
+    } finally {
+      await stop();
+    }
+  }
+
+  it('hides the message from clients in production', async () => {
+    const response = await failWith('production');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toMatchObject({
+      code: ErrorCode.INTERNAL,
+      detail: 'Internal server error',
+    });
+  });
+
+  it('shows the message in development', async () => {
+    const response = await failWith('development');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toMatchObject({ detail: 'db exploded' });
   });
 });

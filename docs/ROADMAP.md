@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current milestone:** M0 — Foundation
-**Status:** Planning
+**Current milestone:** M1 — Domain and data model
+**Status:** Not started
 
 Each milestone ends with `pnpm check` green on `main` and CI passing. Product milestones follow the order in the README.
 
@@ -13,33 +13,33 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Template cleanup and rename** — PLANNED
+**Template cleanup and rename** — DONE
 
 - `@template` scope renamed to `@family-herd`, Docker Compose project renamed
 - Prisma and the `Note` example removed; template bootstrap scripts and docs removed
 
-**Database access without an ORM** — PLANNED
+**Database access without an ORM** — DONE
 
 - `pg` connection pool, readiness check against PostgreSQL
 - `node-pg-migrate` with forward-only SQL migrations (no tables yet)
 
-**Test runner migration** — PLANNED
+**Test runner migration** — DONE
 
 - Jest and `node:test` replaced by Vitest across every workspace
 - Coverage thresholds per workspace
 
-**Deterministic gates and CI** — PLANNED
+**Deterministic gates and CI** — DONE
 
 - `pnpm check` runs format, lint, typecheck, tests, build, unused-code and duplication checks and the architecture checks
 - GitHub Actions on every pull request, with a PostgreSQL service
 - Commit message rules, dependency updates and audit, accessibility lint
 
-**Architecture fitness functions** — PLANNED
+**Architecture fitness functions** — DONE
 
 - Pure domain package, API layering, module isolation, use case shape, size and complexity limits, farm scoping of SQL, immutable migrations
 - Each rule proven by fixtures that must fail
 
-**Agent harness** — PLANNED
+**Agent harness** — DONE
 
 - `AGENTS.md` (imported by `CLAUDE.md`), path-scoped rules in `.claude/rules/`
 - Claude Code settings: permissions, hooks that run the gates, no AI attribution in commits
