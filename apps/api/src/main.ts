@@ -21,7 +21,7 @@ function closeServer(server: Server): Promise<void> {
 function main(): void {
   const env = loadEnv();
   const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
-  const database = new Database(env, logger);
+  const database = new Database(env.DATABASE_URL, logger);
   const httpServer = createServer(createApp({ env, logger, database }));
 
   let shuttingDown = false;

@@ -10,7 +10,7 @@ import { createMemoryLogger } from './memory-logger';
 export function createTestServer(overrides: Partial<Record<keyof Env, string>> = {}) {
   const env = loadEnv({ ...process.env, LOG_LEVEL: 'info', ...overrides });
   const { logger, lines } = createMemoryLogger(env.LOG_LEVEL);
-  const database = new Database(env, logger);
+  const database = new Database(env.DATABASE_URL, logger);
   const app = createApp({ env, logger, database });
 
   return {

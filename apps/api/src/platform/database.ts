@@ -1,6 +1,5 @@
 import pg, { type QueryResult, type QueryResultRow } from 'pg';
 
-import type { Env } from './env';
 import type { Logger } from './logger';
 
 /** The API's single Postgres connection pool and query entry point. */
@@ -8,10 +7,10 @@ export class Database {
   readonly #pool: pg.Pool;
   readonly #logger: Logger;
 
-  constructor(env: Pick<Env, 'DATABASE_URL'>, logger: Logger) {
+  constructor(connectionString: string, logger: Logger) {
     this.#logger = logger;
     this.#pool = new pg.Pool({
-      connectionString: env.DATABASE_URL,
+      connectionString,
       // pg waits forever by default; a short timeout lets /readyz fail fast when Postgres is down.
       connectionTimeoutMillis: 2_000,
     });

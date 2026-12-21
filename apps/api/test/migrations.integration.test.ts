@@ -6,7 +6,7 @@ import { createMemoryLogger } from './helpers/memory-logger';
 
 describe('test database setup (integration)', () => {
   const database = new Database(
-    { DATABASE_URL: process.env.DATABASE_URL ?? '' },
+    process.env.DATABASE_URL ?? '',
     createMemoryLogger('silent').logger,
   );
 
