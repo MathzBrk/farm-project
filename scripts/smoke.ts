@@ -79,14 +79,14 @@ let failed = false;
 try {
   await step('migrate app_test', () => {
     try {
-      execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+      execFileSync('pnpm', ['run', 'db:migrate'], {
         cwd: API_DIR,
         env: { ...process.env, DATABASE_URL: testEnv.DATABASE_URL },
         stdio: 'pipe',
       });
     } catch (error) {
       const stderr = (error as { stderr?: Buffer }).stderr?.toString().trim() ?? '';
-      throw new Error(`prisma migrate deploy failed (is \`pnpm db:up\` running?)\n${stderr}`, {
+      throw new Error(`db:migrate failed (is \`pnpm db:up\` running?)\n${stderr}`, {
         cause: error,
       });
     }

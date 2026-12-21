@@ -1,19 +1,11 @@
-import { PrismaPg } from '@prisma/adapter-pg';
+import type { Database } from '../../src/platform/database';
 
-import { PrismaClient } from '../../src/generated/prisma/client';
-
-export function createTestPrisma(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is not set');
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
-}
-
-/** Empties every application table (keeps Prisma's migration history). */
-export async function truncateAll(prisma: PrismaClient): Promise<void> {
-  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+/** Empties every application table in app_test, keeping node-pg-migrate's history. */
+export async function truncateAll(database: Database): Promise<void> {
+  const { rows } = await database.query<{ tablename: string }>(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'pgmigrations'",
+  );
   if (rows.length === 0) return;
   const tables = rows.map((row) => `"public"."${row.tablename}"`).join(', ');
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`);
+  await database.query(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`);
 }

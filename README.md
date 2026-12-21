@@ -63,6 +63,23 @@ The goal is an app that:
 | Migrations | Plain SQL, forward-only, with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/) |
 | Tests      | [Vitest](https://vitest.dev/)                                                               |
 
+## Local database
+
+Postgres 18 runs in Docker Compose on host port **5442**, chosen so it does not clash with other local Postgres instances.
+
+```sh
+nvm use            # Node version from .nvmrc
+pnpm install
+pnpm env:init      # creates apps/api/.env and apps/web/.env from the examples
+pnpm db:up         # starts Postgres and creates the app and app_test databases
+pnpm db:migrate    # applies apps/api/migrations to the app database
+```
+
+- **Another port:** set `POSTGRES_PORT` before `pnpm db:up` and update `DATABASE_URL` in `apps/api/.env`.
+- **Another test database:** set `TEST_DATABASE_URL` for integration tests and `pnpm smoke`. It must still point at a database named `app_test`.
+- **Old `apps/api/.env`:** files generated before the move to port 5442 still point at 5433. Delete the file and run `pnpm env:init` again.
+- **New migration:** `pnpm --filter @family-herd/api db:migrate:create <name>` creates a SQL file in `apps/api/migrations`. Migrations are forward-only: there is no Down section, and a migration already on `main` is never edited. Write a new one instead.
+
 ## Hosting
 
 | Piece         | Where                                                                        |

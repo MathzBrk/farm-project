@@ -1,0 +1,3 @@
+-- Up Migration
+-- Forward-only: there is no Down section, and a migration already on main is never edited.
+-- Write a new migration to change or undo an earlier one.
