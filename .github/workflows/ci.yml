@@ -55,6 +55,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # High and critical advisories in production dependencies fail the build
+      - run: pnpm audit --audit-level high --prod
+
       - name: Create env files and the test database
         run: |
           pnpm env:init
@@ -69,6 +72,9 @@ jobs:
           --from ${{ github.event.pull_request.base.sha }}
           --to ${{ github.event.pull_request.head.sha }}
           --verbose
+
+      # Migrations already on main are immutable (ADR 0001)
+      - run: pnpm check:migrations
 
       # Applies the migrations to the empty app database, the way a deploy would
       - run: pnpm --filter @family-herd/api db:migrate

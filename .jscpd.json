@@ -1,0 +1,14 @@
+{
+  "minLines": 10,
+  "minTokens": 50,
+  "format": ["typescript", "tsx", "javascript"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/test/**"
+  ],
+  "reporters": ["console"]
+}
