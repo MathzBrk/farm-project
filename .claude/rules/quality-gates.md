@@ -1,0 +1,60 @@
+---
+paths:
+  - 'packages/eslint-config/**'
+  - 'scripts/**'
+  - '.github/**'
+  - '.claude/hooks/**'
+---
+
+# Quality gates and fitness functions
+
+Rules for agents are guidance; gates are enforcement. Every architecture rule is a deterministic check that runs the same way in the editor, in the Claude Code hooks, in `pnpm check` and in CI. Why: `docs/adr/0003-agent-instructions.md`, `docs/adr/0004-functional-domain-oop-use-cases-and-adapters.md`.
+
+## Where the checks live
+
+| Check                                                     | Mechanism                                    | Location                                                          |
+| --------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| ARCH-01, 02 domain imports and purity                     | ESLint builder `domainConfig()`              | `packages/eslint-config/architecture.js`, root `eslint.config.js` |
+| ARCH-03, 04, 05, 07 layering, modules, apps, abstractions | ESLint builders `apiConfig()`, `webConfig()` | `architecture.js`, `apps/*/eslint.config.ts`                      |
+| ARCH-06 use case shape                                    | custom rule `family-herd/use-case-shape`     | `architecture.js`                                                 |
+| ARCH-08 size and complexity                               | core and `@typescript-eslint` rules          | `packages/eslint-config/base.js`                                  |
+| ARCH-09 unused code                                       | knip                                         | `knip.json`, `pnpm knip`                                          |
+| ARCH-10 duplication                                       | jscpd                                        | `.jscpd.json`, `pnpm dup`                                         |
+| ARCH-11 farm scope                                        | custom rule `family-herd/sql-farm-scope`     | `architecture.js`                                                 |
+| ARCH-12 migration immutability                            | script                                       | `scripts/check-migrations.ts`, `pnpm check:migrations` (CI)       |
+| ARCH-13 fixtures                                          | Vitest                                       | `packages/eslint-config/test/architecture.test.ts`                |
+| Layout, package dependencies                              | Vitest                                       | `scripts/architecture.test.ts`                                    |
+
+`pnpm arch` runs the last two; both are also part of `pnpm test:root` and so of `pnpm check`.
+
+## Changing a fitness function
+
+- **Fixtures change in the same commit as the rule.** Each rule ARCH-01..08 and ARCH-11 has at least one compliant snippet that passes and one violating snippet that must fail with that rule id. A rule change without fixture changes is incomplete; a fixture that stops failing means the rule broke. **[ARCH-13]**
+- Fixtures are inline code strings linted at virtual paths (`ESLint#lintText` with `filePath`), not files on disk, so they never trip the repo's own lint. Zone rules need imports that resolve, so those fixtures write real files to a temp directory.
+- **Message format:** `[ARCH-xx] <what is wrong>. See <doc>` where `<doc>` is the `.claude/rules/` or `docs/adr/` file that explains the rule. The fixture tests assert the prefix. **[ARCH-14]**
+- **One builder owns each rule per app.** In flat config, a later object that sets the same rule replaces the earlier options for the files both match, silently. So `no-restricted-imports`, `@typescript-eslint/no-restricted-imports`, `import-x/no-restricted-paths` and `no-restricted-syntax` are set by exactly one builder per app (`apiConfig`, `webConfig`, `domainConfig`), composed from fragments inside `architecture.js`. App configs never add another object that sets one of these rules; extend the builder instead. The fixture suite also lints through the real config files to catch a silent override.
+- Do not loosen a limit, add an `eslint-disable` or widen an ignore list to get a change through. If a rule is wrong, change the rule and its fixtures deliberately, in a commit of its own, and say why.
+
+## Farm scope allowlist
+
+`family-herd/sql-farm-scope` takes an `allowTables` option (empty at first; `farms` is added in M1). To allow a table that is legitimately not farm-scoped:
+
+1. Confirm with the developer; the default answer is "add `farm_id`".
+2. Add the table name to `allowTables` in `apiConfig()` with a comment saying why.
+3. Add a compliant fixture that queries the table without `farm_id`.
+
+## Migrations
+
+A migration on `main` is immutable: `scripts/check-migrations.ts` compares the branch with `origin/main` (not the PR base, because stacked PRs target other branches) and fails on modified, deleted or renamed migrations, on new ones that sort before the newest on `main`, and on any `-- Down Migration` section. **[ARCH-12]** See `database.md`.
+
+## CI
+
+- `.github/workflows/ci.yml` runs on every pull request against any base branch (stacked PRs) and on pushes to `main`: frozen install, commit lint over the PR range, `pnpm check`, coverage, `pnpm db:migrate` on an empty database, `pnpm check:migrations`, `pnpm smoke`, `pnpm audit --audit-level high --prod`. PostgreSQL 18 runs as a service on port 5442.
+- Keep CI and local commands identical: CI calls `pnpm` scripts, never inline tool invocations that local runs would not repeat.
+- Renovate pins Actions by digest and keeps them updated once its GitHub App is installed.
+
+## Hooks and scripts
+
+- Hook scripts in `.claude/hooks/` and root scripts are TypeScript run by Node type stripping. Each hook is a pure `decide(input, deps)` function with unit tests plus a thin stdin/stdout shell; root scripts keep their logic in exported pure functions with tests.
+- A hook must never block on its own failure: missing `node_modules` or an old Node prints a clear message and exits 0.
+- `scripts/` and `.claude/hooks/` are covered by `pnpm lint:root` and `pnpm typecheck:root`.
