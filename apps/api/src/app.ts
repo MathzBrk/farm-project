@@ -50,7 +50,7 @@ export function createApp({ env, logger, database }: AppDeps) {
   );
 
   app.use(notFoundHandler);
-  app.use(createErrorHandler(env));
+  app.use(createErrorHandler({ exposeDetails: env.NODE_ENV !== 'production' }));
 
   return app;
 }

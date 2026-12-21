@@ -6,8 +6,6 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type {} from 'pino-http';
 import { z } from 'zod';
 
-import type { Env } from './env';
-
 /** An error that is safe to show to the client, sent as an RFC 9457 problem document. */
 export class HttpError extends Error {
   readonly status: number;
@@ -90,9 +88,13 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 
 /**
  * Turns thrown errors into problem documents. Unexpected errors are logged with the
- * request id and, in production, their details are hidden from the client.
+ * request id; the client sees their message only with `exposeDetails`.
  */
-export function createErrorHandler(env: Pick<Env, 'NODE_ENV'>): ErrorRequestHandler {
+export function createErrorHandler({
+  exposeDetails,
+}: {
+  exposeDetails: boolean;
+}): ErrorRequestHandler {
   return (error: unknown, req, res, next) => {
     // Headers already sent (e.g. a failed stream): let Express close the connection.
     if (res.headersSent) {
@@ -116,9 +118,7 @@ export function createErrorHandler(env: Pick<Env, 'NODE_ENV'>): ErrorRequestHand
 
     req.log.error({ err: error }, 'unhandled error');
     const detail =
-      env.NODE_ENV !== 'production' && error instanceof Error
-        ? error.message
-        : 'Internal server error';
+      exposeDetails && error instanceof Error ? error.message : 'Internal server error';
     sendProblem(res, 500, { code: ErrorCode.INTERNAL, detail });
   };
 }

@@ -15,7 +15,7 @@ import {
 import type { Logger } from './logger';
 
 /** A tiny app whose single route throws `error`, with a fake request logger. */
-function appThrowing(error: unknown, nodeEnv: 'development' | 'production') {
+function appThrowing(error: unknown, exposeDetails = false) {
   const logError = vi.fn();
   const app = express();
   app.use((req, _res, next) => {
@@ -26,13 +26,13 @@ function appThrowing(error: unknown, nodeEnv: 'development' | 'production') {
     throw error;
   });
   app.use(notFoundHandler);
-  app.use(createErrorHandler({ NODE_ENV: nodeEnv }));
+  app.use(createErrorHandler({ exposeDetails }));
   return { app, logError };
 }
 
 describe('createErrorHandler', () => {
   it('sends HttpErrors as problem documents without logging them', async () => {
-    const { app, logError } = appThrowing(notFound('Cow', 'abc'), 'production');
+    const { app, logError } = appThrowing(notFound('Cow', 'abc'));
 
     const response = await request(app).post('/boom');
 
@@ -48,9 +48,9 @@ describe('createErrorHandler', () => {
     expect(logError).not.toHaveBeenCalled();
   });
 
-  it('masks unexpected errors in production and logs the original', async () => {
+  it('masks unexpected errors without exposeDetails and logs the original', async () => {
     const failure = new Error('db exploded');
-    const { app, logError } = appThrowing(failure, 'production');
+    const { app, logError } = appThrowing(failure);
 
     const response = await request(app).post('/boom');
 
@@ -62,8 +62,8 @@ describe('createErrorHandler', () => {
     expect(logError).toHaveBeenCalledWith({ err: failure }, expect.any(String));
   });
 
-  it('keeps the real message outside production', async () => {
-    const { app } = appThrowing(new Error('db exploded'), 'development');
+  it('keeps the real message with exposeDetails', async () => {
+    const { app } = appThrowing(new Error('db exploded'), true);
 
     const response = await request(app).post('/boom');
 
@@ -71,7 +71,7 @@ describe('createErrorHandler', () => {
   });
 
   it('passes body-parser client errors through with a status-derived code', async () => {
-    const { app, logError } = appThrowing(new Error('unreachable'), 'production');
+    const { app, logError } = appThrowing(new Error('unreachable'));
 
     const tooLarge = await request(app)
       .post('/boom')
@@ -87,7 +87,7 @@ describe('createErrorHandler', () => {
   });
 
   it('answers unknown routes with a 404 problem naming the route', async () => {
-    const { app } = appThrowing(null, 'production');
+    const { app } = appThrowing(null);
 
     const response = await request(app).get('/nope');
 
