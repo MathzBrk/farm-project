@@ -4,18 +4,18 @@ import type { Logger } from './logger';
 
 /** The API's single Postgres connection pool and query entry point. */
 export class Database {
-  readonly #pool: pg.Pool;
-  readonly #logger: Logger;
+  private readonly pool: pg.Pool;
+  private readonly logger: Logger;
 
   constructor(connectionString: string, logger: Logger) {
-    this.#logger = logger;
-    this.#pool = new pg.Pool({
+    this.logger = logger;
+    this.pool = new pg.Pool({
       connectionString,
       // pg waits forever by default; a short timeout lets /readyz fail fast when Postgres is down.
       connectionTimeoutMillis: 2_000,
     });
     // An idle client losing its connection emits here; without a listener the process would crash.
-    this.#pool.on('error', (error) => {
+    this.pool.on('error', (error) => {
       logger.error({ err: error }, 'idle database client error');
     });
   }
@@ -26,8 +26,8 @@ export class Database {
     params?: unknown[],
   ): Promise<QueryResult<R>> {
     const started = performance.now();
-    const result = await this.#pool.query<R>(text, params);
-    this.#logger.debug(
+    const result = await this.pool.query<R>(text, params);
+    this.logger.debug(
       { query: text, durationMs: Math.round(performance.now() - started) },
       'database query',
     );
@@ -35,6 +35,6 @@ export class Database {
   }
 
   close(): Promise<void> {
-    return this.#pool.end();
+    return this.pool.end();
   }
 }

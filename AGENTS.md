@@ -101,6 +101,7 @@ Style: object-oriented use cases and adapters, functional domain. Abstraction ru
 
 - Interfaces only as ports to external systems other than the database. Never an interface for a use case.
 - No base or abstract classes, no repositories, no DI container.
+- Private class members use the `private` keyword, never `#names`.
 - Files at most 500 lines (blank lines and comments excluded); functions at most 80 lines, complexity 10, depth 3, 4 parameters.
 - DRY: extract on the second real repetition, not before. YAGNI: build what the current task needs, nothing speculative.
 

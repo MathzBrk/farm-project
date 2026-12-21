@@ -37,7 +37,7 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 ## Use cases
 
 - One exported class per file in `application/use-cases/`, with exactly one public method, `execute`. Type-only exports are allowed. **[ARCH-06]**
-- Dependencies come in through the constructor and are stored in `readonly #private` fields (see `platform/database.ts`). Constructor parameter properties are not allowed (`erasableSyntaxOnly`). No setters, no service locator, no DI container.
+- Dependencies come in through the constructor and are stored in `private readonly` fields (see `platform/database.ts`). Private members use the `private` keyword, never a `#` name; lint rejects those. Constructor parameter properties are not allowed (`erasableSyntaxOnly`). No setters, no service locator, no DI container.
 - A use case loads what it needs, calls domain functions, saves and returns a result. It runs its own SQL with `database.query()`. Expected business failures come back as values; the router maps them to problem documents.
 - No repositories: a class or interface named `*Repository` fails lint. When a second use case needs the same query, extract a plain function to `application/queries/<name>.ts` that takes `database` and `farmId`. **[ARCH-07]**
 - Every use case takes the `farmId` of the caller in its input and uses it in every query. See `database.md`.

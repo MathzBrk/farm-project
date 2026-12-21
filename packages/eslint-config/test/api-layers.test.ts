@@ -121,3 +121,24 @@ describe('ARCH-07 abstractions', () => {
     expect(messages.filter((m) => m.ruleId?.includes('consistent-type-definitions'))).toEqual([]);
   });
 });
+
+describe('class members', () => {
+  const PRIVATE_NAMES = /^Use the private keyword instead of a # name\. See \S+/;
+  const lintClass = async (body: string) =>
+    (await lintApi(`export class X {\n  ${body}\n}\n`, USE_CASE)).filter(
+      (m) => m.ruleId === 'no-restricted-syntax',
+    );
+
+  it.each([['readonly #now = 1;'], ['#label() { return 1; }']])('rejects %s', async (body) => {
+    const messages = await lintClass(body);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.message).toMatch(PRIVATE_NAMES);
+  });
+
+  it('allows private fields and methods', async () => {
+    expect(await lintClass('private readonly now = 1;\n  private label() { return 1; }')).toEqual(
+      [],
+    );
+  });
+});

@@ -253,7 +253,11 @@ function apiSyntax({ ports }) {
     selector: ':matches(ClassDeclaration, TSInterfaceDeclaration)[id.name=/Repository$/]',
     message: msg('ARCH-07', 'No repositories: a use case queries the Database', DOCS.backend),
   };
-  const everywhere = [abstractClass, baseClass, repository];
+  const hashName = {
+    selector: ':matches(PropertyDefinition, MethodDefinition) > PrivateIdentifier.key',
+    message: `Use the private keyword instead of a # name. See ${DOCS.backend}`,
+  };
+  const everywhere = [abstractClass, baseClass, repository, hashName];
   return ports ? everywhere : [...everywhere, iface];
 }
 
