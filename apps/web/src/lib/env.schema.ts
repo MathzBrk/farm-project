@@ -5,11 +5,9 @@ const LogLevel = z.enum(['debug', 'info', 'warn', 'error']);
 const WebEnvSchema = z
   .object({
     MODE: z.string(),
-    VITE_API_URL: z.string().min(1).default('/api'),
     VITE_LOG_LEVEL: LogLevel.optional(),
   })
-  .transform(({ MODE, VITE_API_URL, VITE_LOG_LEVEL }) => ({
-    VITE_API_URL,
+  .transform(({ MODE, VITE_LOG_LEVEL }) => ({
     VITE_LOG_LEVEL: VITE_LOG_LEVEL ?? (MODE === 'production' ? 'warn' : 'info'),
   }));
 

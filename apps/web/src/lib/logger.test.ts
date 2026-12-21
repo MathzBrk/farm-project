@@ -1,8 +1,10 @@
+import { describe, expect, it, vi } from 'vitest';
+
 import { createLogger } from './logger';
 
 describe('web logger', () => {
   it('drops messages below the configured level', () => {
-    const sink = jest.fn();
+    const sink = vi.fn();
     const logger = createLogger('warn');
     logger.setSink(sink);
 
@@ -15,7 +17,7 @@ describe('web logger', () => {
   });
 
   it('passes level, message and context to a custom sink', () => {
-    const sink = jest.fn();
+    const sink = vi.fn();
     const logger = createLogger('debug');
     logger.setSink(sink);
 
@@ -25,7 +27,7 @@ describe('web logger', () => {
   });
 
   it('writes to the matching console method by default', () => {
-    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     createLogger('debug').error('boom', { code: 'X' });
 

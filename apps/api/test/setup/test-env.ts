@@ -21,6 +21,6 @@ export function resolveTestEnv(file: string, override: string | undefined): Node
  * DATABASE_URL exported in the shell can never point tests at the dev database.
  */
 export function loadTestEnv(): void {
-  const file = readFileSync(join(__dirname, '..', '..', '.env.test'), 'utf8');
+  const file = readFileSync(join(import.meta.dirname, '..', '..', '.env.test'), 'utf8');
   Object.assign(process.env, resolveTestEnv(file, process.env.TEST_DATABASE_URL));
 }
