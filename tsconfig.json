@@ -1,6 +1,6 @@
 {
   "extends": "@family-herd/tsconfig/node.json",
-  "include": ["scripts/**/*.ts", "packages/**/*.ts", "*.ts"],
+  "include": ["scripts/**/*.ts", "packages/**/*.ts", "*.ts", ".claude/hooks/**/*.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true
   }

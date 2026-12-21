@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # local agent state
 .claude/*.lock
+
+# personal Claude Code settings
+.claude/settings.local.json
