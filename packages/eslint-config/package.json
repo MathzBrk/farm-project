@@ -15,6 +15,10 @@
     "./react": {
       "types": "./react.d.ts",
       "default": "./react.js"
+    },
+    "./architecture": {
+      "types": "./architecture.d.ts",
+      "default": "./architecture.js"
     }
   },
   "dependencies": {

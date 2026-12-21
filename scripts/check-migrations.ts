@@ -36,6 +36,43 @@ export function parseNameStatus(output: string): Change[] {
     });
 }
 
+interface Context {
+  merged: Set<string>;
+  newest: string | undefined;
+  contents: Record<string, string>;
+}
+
+/** Changes to a migration that already reached main. */
+function historyViolation(change: Change, merged: Set<string>): Violation | undefined {
+  if (change.status === 'R' && change.oldPath && merged.has(change.oldPath)) {
+    return { file: change.oldPath, reason: `renamed to ${change.path} after reaching main` };
+  }
+  if (!merged.has(change.path) || !isMigration(change.path)) return undefined;
+  if (change.status === 'M') return { file: change.path, reason: 'modified after reaching main' };
+  if (change.status === 'D') return { file: change.path, reason: 'deleted after reaching main' };
+  return undefined;
+}
+
+/** Problems with a migration that is new on this branch. */
+function newFileViolation(change: Change, { merged, newest, contents }: Context) {
+  if (change.status === 'D' || !isMigration(change.path) || merged.has(change.path)) {
+    return undefined;
+  }
+  if (!change.path.endsWith('.sql')) {
+    return { file: change.path, reason: 'is not a .sql file; migrations are SQL only' };
+  }
+  if (newest && basename(change.path) < basename(newest)) {
+    return {
+      file: change.path,
+      reason: `sorts before ${newest}, the newest migration on main; create it again with db:migrate:create`,
+    };
+  }
+  if (DOWN_MARKER.test(contents[change.path] ?? '')) {
+    return { file: change.path, reason: 'has a Down section; migrations are forward-only' };
+  }
+  return undefined;
+}
+
 export function findViolations({
   mainFiles,
   changes,
@@ -47,46 +84,11 @@ export function findViolations({
 }): Violation[] {
   const merged = new Set(mainFiles.filter(isMigration));
   const newest = [...merged].sort((a, b) => basename(a).localeCompare(basename(b))).at(-1);
-  const violations: Violation[] = [];
-
-  for (const change of changes) {
-    if (change.status === 'R' && change.oldPath && merged.has(change.oldPath)) {
-      violations.push({
-        file: change.oldPath,
-        reason: `renamed to ${change.path} after reaching main`,
-      });
-      continue;
-    }
-    if (!isMigration(change.path)) continue;
-    if (change.status === 'M' && merged.has(change.path)) {
-      violations.push({ file: change.path, reason: 'modified after reaching main' });
-      continue;
-    }
-    if (change.status !== 'D' && !change.path.endsWith('.sql')) {
-      violations.push({ file: change.path, reason: 'is not a .sql file; migrations are SQL only' });
-      continue;
-    }
-    if (change.status === 'D') {
-      if (merged.has(change.path)) {
-        violations.push({ file: change.path, reason: 'deleted after reaching main' });
-      }
-      continue;
-    }
-    if (newest && !merged.has(change.path) && basename(change.path) < basename(newest)) {
-      violations.push({
-        file: change.path,
-        reason: `sorts before ${newest}, the newest migration on main; create it again with db:migrate:create`,
-      });
-      continue;
-    }
-    if (DOWN_MARKER.test(contents[change.path] ?? '')) {
-      violations.push({
-        file: change.path,
-        reason: 'has a Down section; migrations are forward-only',
-      });
-    }
-  }
-  return violations;
+  const context: Context = { merged, newest, contents };
+  return changes.flatMap((change) => {
+    const violation = historyViolation(change, merged) ?? newFileViolation(change, context);
+    return violation ? [violation] : [];
+  });
 }
 
 function git(...args: string[]): string {

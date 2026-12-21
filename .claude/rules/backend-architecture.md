@@ -45,7 +45,7 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 - A port is an `interface` in `application/ports/`, and only where the use case reaches an external system (database, object storage, e-mail, clock if it must be swapped). **[ARCH-07]**
 - Data shapes are `type` aliases, not interfaces. `interface` outside `ports/` fails lint. **[ARCH-07]**
 - An adapter is a class in `infrastructure/` that `implements` one port, for example `PgAnimalRepository implements AnimalRepository`.
-- No `abstract class`, no base classes, no generic `Repository<T>`. Duplication between two adapters is solved by a plain function, not inheritance. **[ARCH-07]**
+- No `abstract class`, no base classes (a class may extend only `Error`), no generic `Repository<T>`. Duplication between two adapters is solved by a plain function, not inheritance. **[ARCH-07]**
 
 ## HTTP
 

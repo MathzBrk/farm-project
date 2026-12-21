@@ -18,19 +18,6 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/lib/env.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.type='MetaProperty'][property.name='env']",
-          message: 'Read environment variables through src/lib/env.ts.',
-        },
-      ],
-    },
-  },
-  {
     // The browser logger's default sink is the console itself.
     files: ['src/lib/logger.ts'],
     rules: { 'no-console': 'off' },

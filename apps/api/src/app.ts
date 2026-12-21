@@ -12,11 +12,11 @@ import { createErrorHandler, notFoundHandler } from './platform/errors';
 import type { Logger } from './platform/logger';
 import { createApiRouter } from './routes';
 
-export interface AppDeps {
+export type AppDeps = {
   env: Env;
   logger: Logger;
   database: Database;
-}
+};
 
 /** Builds the Express app without listening, so tests can drive it directly. */
 export function createApp({ env, logger, database }: AppDeps) {

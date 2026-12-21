@@ -12,18 +12,18 @@ Rules for agents are guidance; gates are enforcement. Every architecture rule is
 
 ## Where the checks live
 
-| Check                                                     | Mechanism                                    | Location                                                          |
-| --------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
-| ARCH-01, 02 domain imports and purity                     | ESLint builder `domainConfig()`              | `packages/eslint-config/architecture.js`, root `eslint.config.js` |
-| ARCH-03, 04, 05, 07 layering, modules, apps, abstractions | ESLint builders `apiConfig()`, `webConfig()` | `architecture.js`, `apps/*/eslint.config.ts`                      |
-| ARCH-06 use case shape                                    | custom rule `family-herd/use-case-shape`     | `architecture.js`                                                 |
-| ARCH-08 size and complexity                               | core and `@typescript-eslint` rules          | `packages/eslint-config/base.js`                                  |
-| ARCH-09 unused code                                       | knip                                         | `knip.json`, `pnpm knip`                                          |
-| ARCH-10 duplication                                       | jscpd                                        | `.jscpd.json`, `pnpm dup`                                         |
-| ARCH-11 farm scope                                        | custom rule `family-herd/sql-farm-scope`     | `architecture.js`                                                 |
-| ARCH-12 migration immutability                            | script                                       | `scripts/check-migrations.ts`, `pnpm check:migrations` (CI)       |
-| ARCH-13 fixtures                                          | Vitest                                       | `packages/eslint-config/test/architecture.test.ts`                |
-| Layout, package dependencies                              | Vitest                                       | `scripts/architecture.test.ts`                                    |
+| Check                                                     | Mechanism                                                       | Location                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ARCH-01, 02 domain imports and purity                     | ESLint builder `domainConfig()`                                 | `packages/eslint-config/architecture.js`, root `eslint.config.js` |
+| ARCH-03, 04, 05, 07 layering, modules, apps, abstractions | ESLint builders `apiConfig()`, `webConfig()`                    | `architecture.js`, `apps/*/eslint.config.ts`                      |
+| ARCH-06 use case shape                                    | custom rule `family-herd/use-case-shape`                        | `architecture.js`                                                 |
+| ARCH-08 size and complexity                               | core and `@typescript-eslint` rules, re-exported by `plugin.js` | `packages/eslint-config/base.js`                                  |
+| ARCH-09 unused code                                       | knip                                                            | `knip.json`, `pnpm knip`                                          |
+| ARCH-10 duplication                                       | jscpd                                                           | `.jscpd.json`, `pnpm dup`                                         |
+| ARCH-11 farm scope                                        | custom rule `family-herd/sql-farm-scope`                        | `architecture.js`                                                 |
+| ARCH-12 migration immutability                            | script                                                          | `scripts/check-migrations.ts`, `pnpm check:migrations` (CI)       |
+| ARCH-13 fixtures                                          | Vitest                                                          | `packages/eslint-config/test/*.test.ts`                           |
+| Layout, package dependencies                              | Vitest                                                          | `scripts/architecture.test.ts`                                    |
 
 `pnpm arch` runs the last two; both are also part of `pnpm test:root` and so of `pnpm check`.
 
@@ -31,8 +31,8 @@ Rules for agents are guidance; gates are enforcement. Every architecture rule is
 
 - **Fixtures change in the same commit as the rule.** Each rule ARCH-01..08 and ARCH-11 has at least one compliant snippet that passes and one violating snippet that must fail with that rule id. A rule change without fixture changes is incomplete; a fixture that stops failing means the rule broke. **[ARCH-13]**
 - Fixtures are inline code strings linted at virtual paths (`ESLint#lintText` with `filePath`), not files on disk, so they never trip the repo's own lint. Zone rules need imports that resolve, so those fixtures write real files to a temp directory.
-- **Message format:** `[ARCH-xx] <what is wrong>. See <doc>` where `<doc>` is the `.claude/rules/` or `docs/adr/` file that explains the rule. The fixture tests assert the prefix. **[ARCH-14]**
-- **One builder owns each rule per app.** In flat config, a later object that sets the same rule replaces the earlier options for the files both match, silently. So `no-restricted-imports`, `@typescript-eslint/no-restricted-imports`, `import-x/no-restricted-paths` and `no-restricted-syntax` are set by exactly one builder per app (`apiConfig`, `webConfig`, `domainConfig`), composed from fragments inside `architecture.js`. App configs never add another object that sets one of these rules; extend the builder instead. The fixture suite also lints through the real config files to catch a silent override.
+- **Message format:** `[ARCH-xx] <what is wrong>. See <doc>`, where `<doc>` is the `.claude/rules/` or `docs/adr/` file that explains the rule. The fixture tests assert the prefix. **[ARCH-14]** Core and third-party rules whose messages cannot be configured (size limits, `no-restricted-imports`, `no-restricted-globals`, import-x `no-restricted-paths`) are re-exported by the local plugin in `packages/eslint-config/plugin.js` under `family-herd/*`, with the configured message moved to the front; use those names, not the originals.
+- **One builder owns each rule per app.** In flat config, a later object that sets the same rule replaces the earlier options for the files both match, silently. So `family-herd/no-restricted-imports`, `family-herd/no-restricted-paths`, `family-herd/no-restricted-globals` and `no-restricted-syntax` are set by exactly one builder per app (`apiConfig`, `webConfig`, `domainConfig`), composed from fragments inside `architecture.js`. App configs never add another object that sets one of these rules; extend the builder instead. The fixture suite also lints through the real config files to catch a silent override.
 - Do not loosen a limit, add an `eslint-disable` or widen an ignore list to get a change through. If a rule is wrong, change the rule and its fixtures deliberately, in a commit of its own, and say why.
 
 ## Farm scope allowlist
