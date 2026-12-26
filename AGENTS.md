@@ -46,29 +46,32 @@ Run `pnpm check` before you say you are finished. CI runs the same gates plus co
 
 ## Glossary (pt-BR ↔ English)
 
-| pt-BR                        | English                     | Notes                                                   |
-| ---------------------------- | --------------------------- | ------------------------------------------------------- |
-| rebanho                      | herd                        |                                                         |
-| fazenda / roça               | farm                        | Every record belongs to one farm                        |
-| animal                       | animal                      |                                                         |
-| vaca                         | cow                         | Female that has calved                                  |
-| novilha                      | heifer                      | Young female that has not calved yet                    |
-| touro                        | bull                        |                                                         |
-| bezerro / bezerra            | calf                        |                                                         |
-| raça                         | breed                       |                                                         |
-| brinco                       | ear tag                     | Optional; duplicates are blocked                        |
-| inseminação                  | insemination                | Artificial insemination                                 |
-| sêmen                        | semen                       | Recorded per insemination; identifies the calf's father |
-| prenhe                       | pregnant                    |                                                         |
-| vazia                        | open                        | Not pregnant                                            |
-| parto                        | calving                     |                                                         |
-| previsão de parto            | expected calving date       | Always an estimate                                      |
-| desmame                      | weaning                     |                                                         |
-| mãe / pai / cria             | mother / father / offspring |                                                         |
-| nasceu na fazenda / comprado | born on the farm / bought   | How an animal arrived                                   |
-| vendida ou morreu            | sold or died                | The animal leaves the herd but stays in the records     |
-| saiu da fazenda              | left the farm               | Filter for animals that were sold or died               |
-| registrado por               | registered by               | Who recorded an event                                   |
+| pt-BR             | English                     | Notes                                                                                            |
+| ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
+| rebanho           | herd                        |                                                                                                  |
+| fazenda / roça    | farm                        | Every record belongs to one farm                                                                 |
+| animal            | animal                      |                                                                                                  |
+| vaca              | cow                         | Female that has calved                                                                           |
+| novilha           | heifer                      | Young female that has not calved yet                                                             |
+| bezerro / bezerra | calf                        |                                                                                                  |
+| raça              | breed                       |                                                                                                  |
+| brinco            | ear tag                     | Optional; duplicates are blocked                                                                 |
+| inseminação       | insemination                | Artificial insemination                                                                          |
+| sêmen             | semen                       | Only the sire's name is recorded, at each insemination; there is no semen record                 |
+| prenhe            | pregnant                    |                                                                                                  |
+| vazia             | open                        | Not pregnant                                                                                     |
+| parto             | calving                     |                                                                                                  |
+| previsão de parto | expected calving date       | Always an estimate                                                                               |
+| desmame           | weaning                     |                                                                                                  |
+| aborto            | pregnancy loss              | The cow loses the pregnancy and is open again                                                    |
+| natimorto         | stillborn                   | Counted in the calving; not an animal                                                            |
+| mãe / pai / cria  | mother / father / offspring |                                                                                                  |
+| nasceu na fazenda | born on the farm            | The family does not buy animals; those already there when the app started have no recorded birth |
+| vendida ou morreu | sold or died                | The animal leaves the herd but stays in the records                                              |
+| saiu da fazenda   | left the farm               | Filter for animals that were sold or died                                                        |
+| registrado por    | registered by               | Who recorded an event                                                                            |
+| anular            | void                        | Undo a record made by mistake; it stays but no longer counts                                     |
+| anotação / diário | note / diary                | Free text about the farm or an animal; searchable                                                |
 
 ## Domain invariants
 
@@ -76,7 +79,7 @@ These hold everywhere: API, domain package, web app and database.
 
 1. **State is derived from recorded events, never set by hand.** An animal's breeding state (open, inseminated, pregnant, nursing) and the actions offered on its profile are computed from its history. There is no "set status" operation.
 2. **Calving dates are always estimates.** Show them as "around Dec 15" ("por volta de 15 de dez.") and group them as "in the next few days", "in the next few weeks", "later on". Never present an exact day.
-3. **Every record is farm-scoped.** Every table has `farm_id` (except the farms table itself), every use case takes `farmId`, and every SQL statement filters or writes `farm_id`. See `docs/adr/0008-farm-isolation.md`.
+3. **Every record is farm-scoped.** Every table has `farm_id` (except `farms` and `users`), every use case takes `farmId`, and every SQL statement filters or writes `farm_id`. See `docs/adr/0008-farm-isolation.md`.
 4. **Every record shows who registered it.**
 5. **Offline-first.** The phone saves first and syncs later; the domain logic must run in the browser without the server. Past events (the old notebook) can be recorded with their original dates.
 
