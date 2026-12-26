@@ -37,6 +37,11 @@ export function ProfileActions({ animal }: ActionsProps) {
           </ActionLink>
         )}
       </Pair>
+      {offers('registerPregnancy') && (
+        <ActionLink to={`/animals/${id}/calving`} variant="ghost">
+          Já pariu?
+        </ActionLink>
+      )}
       {offers('registerPregnancyLoss') && (
         <ActionLink to={recordPath(id, 'pregnancy-loss')}>Perdeu a cria</ActionLink>
       )}
@@ -50,6 +55,14 @@ const recordPath = (animalId: string, event: string) => `/animals/${animalId}/re
 
 /** The next thing expected to happen to the animal. */
 function MainAction({ animal: { id, actions, breeding, isNursing } }: ActionsProps) {
+  if (actions.includes('registerCalving')) {
+    return (
+      <ActionLink to={`/animals/${id}/calving`} variant="default">
+        <Plus aria-hidden />
+        Registrar parto
+      </ActionLink>
+    );
+  }
   if (actions.includes('registerPregnancy')) {
     return (
       <ActionLink to={recordPath(id, 'pregnancy')} variant="default">
@@ -95,7 +108,7 @@ function NursingNote({ animal: { isNursing, records } }: ActionsProps) {
 interface ActionLinkProps {
   readonly to: string;
   /** Outlined, unless it is the main thing to do now. */
-  readonly variant?: 'default' | 'outline';
+  readonly variant?: 'default' | 'outline' | 'ghost';
   readonly children: ReactNode;
 }
 
