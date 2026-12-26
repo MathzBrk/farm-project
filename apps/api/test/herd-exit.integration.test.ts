@@ -259,6 +259,33 @@ describe('UndoExit (integration)', () => {
     expect(await rowOf(database, 'animals', heir)).toMatchObject({ ear_tag: '42' });
   });
 
+  it('undoes the exit it is about', async () => {
+    const id = await insertAnimal(database, member, {
+      ...soldOn(member, '2026-06-01'),
+      exit_registered_at: REGISTERED_AT,
+    });
+    const operation = anOperation('undoExit', { animalId: id, exitRegisteredAt: REGISTERED_AT });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+    expect(await rowOf(database, 'animals', id)).toMatchObject({ left_on: null });
+  });
+
+  it('leaves an exit recorded after the one it is about', async () => {
+    const id = await insertAnimal(database, member, soldOn(member, '2026-06-01'));
+    const before = await rowOf(database, 'animals', id);
+    const operation = anOperation('undoExit', {
+      animalId: id,
+      exitRegisteredAt: '2026-11-30T10:00:00.000Z',
+    });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+    expect(await rowOf(database, 'animals', id)).toEqual(before);
+  });
+
   it('changes nothing for an animal that is on the farm', async () => {
     const id = await insertAnimal(database, member, { ear_tag: '42' });
     const before = await rowOf(database, 'animals', id);

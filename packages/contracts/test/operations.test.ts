@@ -82,6 +82,9 @@ describe('operationSchema', () => {
 
   it.each<[SyncOperation['type'], object, string]>([
     ['undoExit', { animalId: '12' }, 'data.animalId'],
+    ['undoExit', { exitRegisteredAt: '2026-12-01' }, 'data.exitRegisteredAt'],
+    ['undoExit', { exitRegisteredAt: null }, 'data.exitRegisteredAt'],
+    ['undoExit', { exitRegisteredAt: '0001-01-01T00:00:00.000Z' }, 'data.exitRegisteredAt'],
     ['registerWeaning', { occurredOn: '2026-02-30' }, 'data.occurredOn'],
     ['registerAnimal', { name: undefined }, 'data.name'],
     ['registerExit', { reason: 'lost' }, 'data.reason'],
@@ -100,6 +103,22 @@ describe('operationSchema', () => {
     expect(parseWith('undoExit', { animalId: id.toUpperCase() }).data?.data).toEqual({
       animalId: id,
     });
+  });
+
+  it('keeps which exit an undo is about', () => {
+    const data = { animalId: COW, exitRegisteredAt: '2026-12-01T10:00:00.000Z' };
+
+    const result = parseWith('undoExit', data);
+
+    expect(result.data?.data).toEqual(data);
+  });
+
+  it('accepts an undo from an app that does not say which exit it is about', () => {
+    const data = { animalId: COW };
+
+    const result = parseWith('undoExit', data);
+
+    expect(result.data?.data).toEqual(data);
   });
 
   it('accepts twins', () => {

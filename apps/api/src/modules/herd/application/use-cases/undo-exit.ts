@@ -15,7 +15,7 @@ export class UndoExit {
   }
 
   async execute(
-    { data: { animalId } }: Operation<'undoExit'>,
+    { data: { animalId, exitRegisteredAt } }: Operation<'undoExit'>,
     { farmId }: OperationContext,
   ): Promise<OperationOutcome> {
     return this.database.transaction(async (tx) => {
@@ -23,6 +23,9 @@ export class UndoExit {
       const [animal] = await readAnimals(tx, farmId, { ids: [animalId] });
       if (!animal) return rejected('RECORD_NOT_FOUND');
       if (!animal.exit) return applied();
+      // Another exit was recorded after this one was undone: it stays.
+      const isAnother = exitRegisteredAt && exitRegisteredAt !== animal.exit.registeredAt;
+      if (isAnother) return applied();
 
       // While it was away, another animal may have received its ear tag.
       return applied(await saveAnimalWithEarTag(tx, farmId, undoExit(animal), null));

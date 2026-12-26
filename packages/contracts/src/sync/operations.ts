@@ -17,6 +17,7 @@ const notTooOld = (value: string) => value >= OLDEST_YEAR;
 const storable = (value: string) => !value.includes('\0');
 
 const day = date.refine(notTooOld);
+const moment = instant.refine(notTooOld);
 /** Null means "not known". The domain trims it and reads a blank text as null. */
 const text = z.string().max(MAX_TEXT).refine(storable).nullable();
 const noteBody = z.string().trim().min(1).max(MAX_NOTE).refine(storable);
@@ -54,7 +55,7 @@ const newExit = z.discriminatedUnion('reason', [
 
 /** The author and the farm are not here: they come from the session. */
 const operation = <T extends string, D extends z.ZodType>(type: T, data: D) =>
-  z.object({ id, type: z.literal(type), registeredAt: instant.refine(notTooOld), data });
+  z.object({ id, type: z.literal(type), registeredAt: moment, data });
 
 /** Everything the phone can ask the server to record. One operation is one transaction. */
 export const operationSchema = z.discriminatedUnion('type', [
@@ -70,7 +71,11 @@ export const operationSchema = z.discriminatedUnion('type', [
   /** In `changes`, a missing field stays as it is and null clears it. */
   operation('updateAnimal', z.object({ animalId: id, changes: animalChanges })),
   operation('registerExit', newExit),
-  operation('undoExit', z.object({ animalId: id })),
+  /**
+   * `exitRegisteredAt` is the `registeredAt` of the exit to undo. The app should always send it:
+   * without it, an undo that arrives late also undoes an exit recorded after it.
+   */
+  operation('undoExit', z.object({ animalId: id, exitRegisteredAt: moment.exactOptional() })),
   operation(
     'registerInsemination',
     z.object({ inseminationId: id, cowId: id, fatherName: text, occurredOn: day }),
