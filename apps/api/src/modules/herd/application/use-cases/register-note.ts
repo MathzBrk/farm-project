@@ -4,7 +4,7 @@ import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
 import { findRecord } from '../queries/find-record';
-import { lockAnimalRecords } from '../queries/lock-animal-records';
+import { lockAnimal } from '../queries/lock-animal';
 
 export class RegisterNote {
   private readonly database: Database;
@@ -20,10 +20,10 @@ export class RegisterNote {
     const { data } = operation;
     const { farmId } = context;
     return this.database.transaction(async (tx) => {
-      const records = await lockAnimalRecords(tx, farmId, data.animalId);
+      const animal = await lockAnimal(tx, farmId, data.animalId);
       if (await findRecord(tx, farmId, 'note', data.noteId)) return applied();
 
-      if (!records) return rejected('RECORD_NOT_FOUND');
+      if (!animal) return rejected('RECORD_NOT_FOUND');
       const note = registerNote(data, recordingOf(operation, context));
       if (!note.ok) return rejected(note.error);
 
