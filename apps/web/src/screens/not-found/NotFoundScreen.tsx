@@ -9,7 +9,7 @@ export function NotFoundScreen({ children }: { readonly children: ReactNode }) {
     <div className="flex flex-1 flex-col justify-center gap-5 p-5 text-center">
       <h1 className="text-5xl font-bold">{children}</h1>
       <Button asChild>
-        <Link to="/">Voltar ao início</Link>
+        <Link to="/animals">Ver os animais</Link>
       </Button>
     </div>
   );

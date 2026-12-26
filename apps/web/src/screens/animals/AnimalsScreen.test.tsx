@@ -1,0 +1,78 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { App } from '@/App';
+import { ANIMAL } from '@/mock/sample-ids';
+
+import { startAt } from '../../../test/start-at';
+
+const listed = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+
+describe('AnimalsScreen', () => {
+  it('lists the herd by name, without those that left', () => {
+    startAt('/animals');
+
+    render(<App />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('11 animais');
+    expect(listed()[0]).toBe('Bonecanº 008 · GirVazia');
+    expect(listed().at(-1)).toContain('Princesa');
+  });
+
+  it.each([
+    ['Machos', '1 animal', 'Fumaça'],
+    ['Saíram', '1 animal', 'Malhada'],
+    ['Fêmeas', '10 animais', 'Boneca'],
+  ])('filters by "%s"', (filter, count, first) => {
+    startAt('/animals');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: filter }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(count);
+    expect(listed()[0]).toContain(first);
+    expect(screen.getByRole('button', { name: filter })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it.each([
+    ['31', 'Estrela'],
+    ['fumaca', 'Fumaça'],
+  ])('finds "%s"', (text, name) => {
+    startAt('/animals');
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Procurar animal' }), {
+      target: { value: text },
+    });
+
+    expect(listed()).toHaveLength(1);
+    expect(listed()[0]).toContain(name);
+  });
+
+  it('keeps the filter and the search in the address', () => {
+    startAt('/animals?filter=left&q=mal');
+
+    render(<App />);
+
+    expect(screen.getByRole('textbox', { name: 'Procurar animal' })).toHaveValue('mal');
+    expect(listed()).toHaveLength(1);
+  });
+
+  it('says that nothing was found', () => {
+    startAt('/animals?q=zebu');
+
+    render(<App />);
+
+    expect(screen.getByText('Nenhum animal com esse nome ou número.')).toBeInTheDocument();
+  });
+
+  it('opens the profile of an animal', () => {
+    startAt('/animals');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: /Mimosa/ }));
+
+    expect(window.location.pathname).toBe(`/animals/${ANIMAL.mimosa}`);
+    expect(screen.getByRole('heading', { name: 'Mimosa' })).toBeInTheDocument();
+  });
+});
