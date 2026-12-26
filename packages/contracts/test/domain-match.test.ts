@@ -3,6 +3,7 @@ import type {
   AnimalChanges,
   AnimalPhoto,
   Calving,
+  HerdErrorCode,
   Insemination,
   NewAnimal,
   NewCalving,
@@ -21,7 +22,7 @@ import type {
 } from '@family-herd/domain/herd';
 import { expect, it } from 'vitest';
 
-import { pullResponseSchema, type SyncOperation } from '../src/sync/index';
+import { pullResponseSchema, RejectionCode, type SyncOperation } from '../src/sync/index';
 import { farm } from './farm.fixture';
 
 // The contracts and the domain do not import each other. These assignments fail typecheck
@@ -79,4 +80,12 @@ it('sends operation data the domain takes as it is', () => {
   };
 
   expect(Object.values(fits)).not.toContain(false);
+});
+
+it('can send every domain error as a rejection', () => {
+  const missing: Exclude<HerdErrorCode, RejectionCode>[] = [];
+  const none: never[] = missing;
+
+  expect(none).toEqual([]);
+  expect(RejectionCode).toHaveProperty('INVALID_OPERATION');
 });
