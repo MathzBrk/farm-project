@@ -118,7 +118,13 @@ describe('registerWeaning', () => {
   it('accepts the old weaning of an animal that no longer counts as nursing', () => {
     const animal = aCalf({ bornOn: '2021-03-01' });
 
-    expect(wean({ animal }, '2021-10-15')).toMatchObject({
+    const result = registerWeaning(
+      recordsOf({ animal }),
+      { weaningId: 'new', calfId: 'calf', occurredOn: '2021-10-15' },
+      aRecording,
+    );
+
+    expect(result).toMatchObject({
       ok: true,
       value: { calfId: 'calf', occurredOn: '2021-10-15' },
     });
