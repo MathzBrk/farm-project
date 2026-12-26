@@ -17,7 +17,7 @@ The app is offline-first: the phone saves first and sends later. Several family 
 - Sending again is safe:
   - A `register…` operation whose record already exists is `applied`, without validating it again.
   - An exit has no record id, so it is recognized by its `registeredAt`. The same instant is the same exit, sent again: `applied`. Another instant is a second exit: `ALREADY_RECORDED`.
-  - Undoing what is already undone is `applied` and changes nothing.
+  - Undoing what is already undone is `applied` and changes nothing. `undoExit` says which exit it is about with `exitRegisteredAt`, so a late undo leaves a newer exit alone. The field is optional only for older apps; without it, the exit on the animal is undone.
 - An ear tag already in use does not refuse the operation: the record is saved without the new tag, with a warning.
 - The schemas live in `@family-herd/contracts/sync`. Anything the database cannot store is refused there: as a 500, the phone would send it again forever.
 - The API has three modules: `access`, `herd` (animals, photos, breeding cycle and notes) and `sync`, which owns no business table.
@@ -26,6 +26,7 @@ The app is offline-first: the phone saves first and sends later. Several family 
 
 - Phone clocks do not decide who wins, so a wrong clock does not lose an edit. They only order events of the same day. An edit made offline and sent late does overwrite a newer one.
 - Known limit: if an answer is lost and someone else edits before the retry, the retried edit wins. A table of processed operation ids would solve it; it is not worth its cost yet.
+- Known limit: an undone exit leaves no trace, so an exit sent again after someone undid it comes back. The other `register…` operations find the undone record and change nothing.
 - The full pull needs no change tracking, which matters because undoing, exits and covers change existing rows. It costs more data as the farm grows. Move to a cursor when a pull gets slow on the farm's connection.
 - Routes outside the sync are only for what cannot wait in a queue: access, photo upload and the diary search.
 - The contracts accept additive changes only. An older app reads an unknown rejection code as `INVALID_OPERATION` and ignores unknown warnings.
