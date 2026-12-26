@@ -9,7 +9,8 @@ import { HomeScreen } from './screens/home/HomeScreen';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
 import { AnimalForms } from './screens/record/AnimalForms';
-import { InseminationForm } from './screens/record/InseminationForm';
+import { ExistingPregnancyForm, InseminationForm } from './screens/record/InseminationForms';
+import { PregnancyForm, PregnancyLossForm } from './screens/record/PregnancyForms';
 import { SearchScreen } from './screens/search/SearchScreen';
 
 export function App() {
@@ -28,6 +29,9 @@ export function App() {
           </Route>
           <Route path="animals/:animalId" element={<AnimalForms />}>
             <Route path="record/insemination" element={<InseminationForm />} />
+            <Route path="record/pregnancy" element={<PregnancyForm />} />
+            <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />
+            <Route path="record/pregnancy-loss" element={<PregnancyLossForm />} />
           </Route>
         </Routes>
         <Toaster />
