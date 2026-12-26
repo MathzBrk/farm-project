@@ -1,0 +1,76 @@
+import { randomUUID } from 'node:crypto';
+
+import type { SyncOperation } from '@family-herd/contracts/sync';
+
+import type { Database } from '../../src/platform/database';
+import { insertRecord, type Member } from './records';
+
+type Row = Record<string, unknown>;
+type OperationOf<T extends SyncOperation['type']> = Extract<SyncOperation, { type: T }>;
+
+export const TODAY = '2026-12-26';
+export const REGISTERED_AT = '2026-12-25T18:30:15.123Z';
+
+/** An operation as the phone sends it, with a new id. */
+export const anOperation = <T extends SyncOperation['type']>(
+  type: T,
+  data: OperationOf<T>['data'],
+  registeredAt = REGISTERED_AT,
+) => ({ id: randomUUID(), type, registeredAt, data }) as OperationOf<T>;
+
+/** Who is asking: a person of the farm, on `TODAY`. */
+export const contextOf = (member: Member) => ({ ...member, today: TODAY });
+
+/** The data of `registerAnimal` when only the sex is known. */
+export const aNewAnimal = (
+  data: Partial<OperationOf<'registerAnimal'>['data']> = {},
+): OperationOf<'registerAnimal'>['data'] => ({
+  animalId: randomUUID(),
+  name: null,
+  earTag: null,
+  sex: 'F',
+  breed: null,
+  bornOn: null,
+  motherId: null,
+  calvingId: null,
+  fatherName: null,
+  ...data,
+});
+
+export const insertCalving = (database: Database, member: Member, cowId: string, row: Row = {}) =>
+  insertRecord(database, 'calvings', member, {
+    animal_id: cowId,
+    occurred_on: '2026-10-20',
+    ...row,
+  });
+
+/** The columns of an animal that was sold. */
+export const soldOn = (member: Member, leftOn: string): Row => ({
+  left_on: leftOn,
+  exit_reason: 'sold',
+  exit_registered_by: member.userId,
+  exit_registered_at: '2026-12-01T10:00:00.000Z',
+});
+
+export const voidedBy = (member: Member): Row => ({
+  voided_at: '2026-12-02T10:00:00.000Z',
+  voided_by: member.userId,
+});
+
+/** Every row of a table, of any farm, in the order they were saved. Dates come as text. */
+export async function rowsOf(database: Database, table: string): Promise<Row[]> {
+  const { rows } = await database.query<{ row: Row }>(
+    `SELECT to_jsonb(t) AS row FROM ${table} t ORDER BY created_at, id`,
+  );
+  return rows.map(({ row }) => row);
+}
+
+/** One row, as text dates and plain numbers. */
+export async function rowOf(database: Database, table: string, id: string): Promise<Row> {
+  const { rows } = await database.query<{ row: Row }>(
+    `SELECT to_jsonb(t) AS row FROM ${table} t WHERE id = $1`,
+    [id],
+  );
+  if (!rows[0]) throw new Error(`No row ${id} in ${table}`);
+  return rows[0].row;
+}

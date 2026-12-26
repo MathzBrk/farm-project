@@ -1,0 +1,19 @@
+import type { Database } from '../../../../platform/database';
+
+const FIND = {
+  animal: `SELECT id AS "animalId", voided_at IS NOT NULL AS voided
+    FROM animals WHERE farm_id = $1 AND id = $2`,
+} as const;
+
+/** The animal a record is about. Also finds undone records, which every other query leaves out. */
+export type FoundRecord = { animalId: string; voided: boolean };
+
+export async function findRecord(
+  tx: Pick<Database, 'query'>,
+  farmId: string,
+  recordType: keyof typeof FIND,
+  recordId: string,
+): Promise<FoundRecord | undefined> {
+  const { rows } = await tx.query<FoundRecord>(FIND[recordType], [farmId, recordId]);
+  return rows[0];
+}
