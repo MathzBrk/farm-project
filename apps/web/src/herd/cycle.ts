@@ -90,18 +90,23 @@ function inseminatedWhen(
 ): string {
   const current = currentInsemination(records, breeding);
   if (!current) return 'ainda não';
+  const times = timesInseminated(records, current);
+  return times > 1
+    ? `${String(times)} vezes, última ${shortDate(current.occurredOn, today)}`
+    : `em ${fullDate(current.occurredOn)}`;
+}
+
+/** How many times since she last calved or lost a calf, up to this one. */
+export function timesInseminated(records: AnimalRecords, current: Insemination): number {
   const { pregnancyLosses, inseminations } = records;
   const ends = [
     ...birthsOf(records).map(({ date }) => date ?? ''),
     ...pregnancyLosses.map(({ occurredOn }) => occurredOn),
   ].toSorted();
   const since = ends.at(-1) ?? '';
-  const times = inseminations.filter(
+  return inseminations.filter(
     ({ occurredOn }) => occurredOn > since && occurredOn <= current.occurredOn,
   ).length;
-  return times > 1
-    ? `${String(times)} vezes, última ${shortDate(current.occurredOn, today)}`
-    : `em ${fullDate(current.occurredOn)}`;
 }
 
 function currentInsemination(

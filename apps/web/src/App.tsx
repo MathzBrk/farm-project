@@ -8,6 +8,8 @@ import { AnimalsScreen } from './screens/animals/AnimalsScreen';
 import { PickMotherScreen } from './screens/animals/pick-mother/PickMotherScreen';
 import { CalvingForm } from './screens/calving/CalvingForm';
 import { CalvingDoneScreen } from './screens/calving/done/CalvingDoneScreen';
+import { EventsScreen } from './screens/events/EventsScreen';
+import { TopicScreen } from './screens/events/topic/TopicScreen';
 import { ExitForm } from './screens/exit/ExitForm';
 import { FatherForm } from './screens/father/FatherForm';
 import { HomeScreen } from './screens/home/HomeScreen';
@@ -41,6 +43,8 @@ export function App() {
             <Route path="animals" element={<AnimalsScreen />} />
             <Route path="animals/pick-mother" element={<PickMotherScreen />} />
             <Route path="animals/:animalId" element={<ProfileScreen />} />
+            <Route path="events" element={<EventsScreen />} />
+            <Route path="events/:topic" element={<TopicScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
           </Route>
           <Route path="animals/new" element={<NewAnimalForm />} />

@@ -6,15 +6,18 @@ import { aroundDate } from './dates';
 export interface DueCow {
   readonly animal: AnimalView;
   readonly estimate: CalvingEstimate;
+  /** Who recorded the pregnancy. */
+  readonly registeredBy: string;
 }
 
 /** The pregnant cows on the farm, the ones expected first at the top. */
-function dueCows(animals: readonly AnimalView[]): DueCow[] {
+export function dueCows(animals: readonly AnimalView[]): DueCow[] {
   return animals
     .flatMap((animal) => {
       const { breeding, records } = animal;
       if (records.animal.exit || breeding.type !== 'pregnant') return [];
-      return [{ animal, estimate: breeding.expectedCalving }];
+      const { expectedCalving, pregnancy } = breeding;
+      return [{ animal, estimate: expectedCalving, registeredBy: pregnancy.registeredBy }];
     })
     .toSorted((one, other) => one.estimate.around.localeCompare(other.estimate.around));
 }

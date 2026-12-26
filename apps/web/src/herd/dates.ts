@@ -45,7 +45,8 @@ export function aroundDate(date: LocalDate): string {
   return `por volta de ${String(new Date(date).getUTCDate())} de ${shortMonth(date)}`;
 }
 
-const yearOf = (date: LocalDate): string => date.slice(0, 4);
+/** "2026" */
+export const yearOf = (date: LocalDate): string => date.slice(0, 4);
 
 /** "2 anos", "3 meses" or, in the first month, "menos de 1 mês". */
 export function ageOf(bornOn: LocalDate, today: LocalDate): string {
