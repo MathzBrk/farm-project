@@ -55,7 +55,26 @@ describe('access script (integration, built dist/access-cli.js)', () => {
 
     await expect(result).rejects.toMatchObject({
       code: 1,
-      stderr: expect.stringMatching(/ECONNREFUSED|AggregateError/) as string,
+      stderr: expect.stringMatching(/ECONNREFUSED/) as string,
+    });
+  });
+
+  it('says why for each address when the database has several', async () => {
+    const twoAddresses = `
+      import dns from 'node:dns';
+      dns.lookup = (_host, _options, callback) =>
+        callback(null, ['127.0.0.1', '127.0.0.2'].map((address) => ({ address, family: 4 })));`;
+    const offline = {
+      ...env,
+      DATABASE_URL: 'postgresql://u:p@database.test:1/app_test',
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(twoAddresses)}`,
+    };
+
+    const result = exec(process.execPath, [CLI, 'create-farm', '--name', 'A'], { env: offline });
+
+    await expect(result).rejects.toMatchObject({
+      code: 1,
+      stderr: 'connect ECONNREFUSED 127.0.0.1:1\nconnect ECONNREFUSED 127.0.0.2:1\n',
     });
   });
 });
