@@ -72,6 +72,22 @@ export async function insertPregnancy(
   });
 }
 
+/** A loss of the pregnancy, by the same cow. */
+export async function insertPregnancyLoss(
+  database: Database,
+  member: Member,
+  pregnancyId: string,
+  row: Row = {},
+): Promise<string> {
+  const { animal_id } = await rowOf(database, 'pregnancies', pregnancyId);
+  return insertRecord(database, 'pregnancy_losses', member, {
+    animal_id,
+    pregnancy_id: pregnancyId,
+    occurred_on: '2026-05-10',
+    ...row,
+  });
+}
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,

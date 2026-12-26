@@ -5,6 +5,10 @@ const FIND = {
     FROM animals WHERE farm_id = $1 AND id = $2`,
   insemination: `SELECT animal_id AS "animalId", voided_at IS NOT NULL AS voided
     FROM inseminations WHERE farm_id = $1 AND id = $2`,
+  pregnancy: `SELECT animal_id AS "animalId", voided_at IS NOT NULL AS voided
+    FROM pregnancies WHERE farm_id = $1 AND id = $2`,
+  pregnancyLoss: `SELECT animal_id AS "animalId", voided_at IS NOT NULL AS voided
+    FROM pregnancy_losses WHERE farm_id = $1 AND id = $2`,
 } as const;
 
 /** The animal a record is about. Also finds undone records, which every other query leaves out. */
