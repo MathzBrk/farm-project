@@ -9,7 +9,7 @@ Version 1 serves one family's farm, but the data is organized per farm from day 
 
 ## Decision
 
-- Every table has `farm_id` (except the farms table itself).
+- Every table has `farm_id`, except `farms` itself and `users` (a person may belong to several farms). Both are on the `sql-farm-scope` allowlist (M1).
 - Every repository method takes `farmId` as a required input in its first parameter.
 - A custom ESLint rule, `family-herd/sql-farm-scope` (ARCH-11), fails when an SQL statement in `modules/<m>/infrastructure` references a table without filtering or writing `farm_id`, unless the table is on an explicit allowlist, and when a public `*Repository` method lacks `farmId`.
 - Row-level security per farm arrives with M6.
