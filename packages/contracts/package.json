@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./errors": "./src/errors.ts"
+    "./errors": "./src/errors.ts",
+    "./sync": "./src/sync/index.ts"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@family-herd/domain": "workspace:*"
   }
 }
