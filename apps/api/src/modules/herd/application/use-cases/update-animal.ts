@@ -6,7 +6,7 @@ import { applied, type Operation, rejected } from '../operation';
 import { lockAnimals } from '../queries/lock-animals';
 import { readAnimalRecords } from '../queries/read-animal-records';
 import { readAnimals } from '../queries/read-records';
-import { saveAnimal } from '../queries/save-animal';
+import { saveAnimalWithEarTag } from '../queries/save-animal';
 
 export class UpdateAnimal {
   private readonly database: Database;
@@ -34,7 +34,7 @@ export class UpdateAnimal {
 
       const updated = updateAnimal(records, changes, { mother, today });
       if (!updated.ok) return rejected(updated.error);
-      return applied(await saveAnimal(tx, farmId, updated.value, records.animal.earTag));
+      return applied(await saveAnimalWithEarTag(tx, farmId, updated.value, records.animal.earTag));
     });
   }
 }
