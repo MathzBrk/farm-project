@@ -4,6 +4,7 @@ export type { Result } from '../result';
 export { type Parents, registerAnimal, updateAnimal } from './animal';
 export type * from './derived';
 export type * from './errors';
+export { registerExit, undoExit } from './exit';
 export { hasBreedingEvents } from './history';
 export type * from './inputs';
 export type * from './records';
