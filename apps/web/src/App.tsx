@@ -11,6 +11,13 @@ import { CalvingDoneScreen } from './screens/calving/done/CalvingDoneScreen';
 import { ExitForm } from './screens/exit/ExitForm';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
+import { NotebookCalving } from './screens/notebook/NotebookCalving';
+import {
+  NotebookInsemination,
+  NotebookPregnancy,
+  NotebookWeaning,
+} from './screens/notebook/NotebookEvents';
+import { NotebookMenu } from './screens/notebook/NotebookMenu';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
 import { AnimalForms } from './screens/record/AnimalForms';
 import { ExistingPregnancyForm, InseminationForm } from './screens/record/InseminationForms';
@@ -38,6 +45,11 @@ export function App() {
             <Route path="calving" element={<CalvingForm />} />
             <Route path="calving/:calvingId" element={<CalvingDoneScreen />} />
             <Route path="exit" element={<ExitForm />} />
+            <Route path="notebook" element={<NotebookMenu />} />
+            <Route path="notebook/insemination" element={<NotebookInsemination />} />
+            <Route path="notebook/pregnancy" element={<NotebookPregnancy />} />
+            <Route path="notebook/calving" element={<NotebookCalving />} />
+            <Route path="notebook/weaning" element={<NotebookWeaning />} />
             <Route path="record/insemination" element={<InseminationForm />} />
             <Route path="record/pregnancy" element={<PregnancyForm />} />
             <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />

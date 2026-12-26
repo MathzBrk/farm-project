@@ -10,6 +10,7 @@ import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
 
+import { existingPregnancy } from './existing-pregnancy';
 import { useFormAnimal, useRecording } from './use-recording';
 
 export function InseminationForm() {
@@ -51,26 +52,16 @@ export function ExistingPregnancyForm() {
   const [semen, setSemen] = useState<string | null | undefined>();
   const [confirmedOn, setConfirmedOn] = useState<LocalDate | null>(today);
 
-  const operationsOrMissing = (): readonly HerdOperation[] | string => {
-    if (inseminatedOn === null) return 'Escolha o dia da inseminação';
-    if (semen === undefined) return 'Escolha o sêmen';
-    if (confirmedOn === null) return 'Escolha o dia em que viu';
-    const cow = { cowId: animal.id, inseminationId: ids.inseminationId };
-    return [
-      {
-        type: 'registerInsemination',
-        data: { ...cow, fatherName: semen, occurredOn: inseminatedOn },
-      },
-      { type: 'registerPregnancy', data: { ...cow, pregnancyId: ids.pregnancyId, confirmedOn } },
-    ];
-  };
   const hasEnded =
     inseminatedOn !== null &&
     confirmedOn !== null &&
     inseminatedOn <= confirmedOn &&
     !isStillPregnant(animal.records, { inseminatedOn, confirmedOn }, today);
+  const answers = { ...ids, cowId: animal.id, inseminatedOn, semen, confirmedOn };
   const recording = useRecording(animal, {
-    operations: hasEnded ? 'Ela já pariu ou perdeu a cria depois desse dia' : operationsOrMissing(),
+    operations: hasEnded
+      ? 'Ela já pariu ou perdeu a cria depois desse dia'
+      : existingPregnancy(answers),
     message: 'Salvo: já está prenhe',
   });
 

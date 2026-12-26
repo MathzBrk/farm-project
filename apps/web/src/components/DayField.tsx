@@ -5,7 +5,7 @@ import { dayAndMonth } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
 
 import { type Choice, ChoiceGroup } from './ChoiceGroup';
-import { Input } from './ui/input';
+import { DateInput } from './DateField';
 
 type Day = 'today' | 'yesterday' | 'other';
 
@@ -46,26 +46,5 @@ export function DayField({ legend, large, value, onChange }: DayFieldProps) {
       />
       {day === 'other' && <DateInput label={`${legend} Data`} value={value} onChange={onChange} />}
     </div>
-  );
-}
-
-interface DateInputProps {
-  readonly label: string;
-  readonly value: LocalDate | null;
-  readonly onChange: (value: LocalDate | null) => void;
-}
-
-function DateInput({ label, value, onChange }: DateInputProps) {
-  const { today } = useHerd();
-  return (
-    <Input
-      type="date"
-      aria-label={label}
-      max={today}
-      value={value ?? ''}
-      onChange={(event) => {
-        onChange(event.target.value || null);
-      }}
-    />
   );
 }
