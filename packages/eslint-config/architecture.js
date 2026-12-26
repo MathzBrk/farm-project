@@ -10,6 +10,7 @@ import { join } from 'node:path';
 const DOCS = {
   domain: '.claude/rules/domain.md',
   backend: '.claude/rules/backend-architecture.md',
+  database: '.claude/rules/database.md',
   web: '.claude/rules/web.md',
 };
 
@@ -274,7 +275,12 @@ function apiSyntax({ ports }) {
     selector: ':matches(PropertyDefinition, MethodDefinition) > PrivateIdentifier.key',
     message: `Use the private keyword instead of a # name. See ${DOCS.backend}`,
   };
-  const everywhere = [abstractClass, baseClass, repository, hashName];
+  const outsideTransaction = {
+    selector:
+      "CallExpression[callee.property.name='transaction'] > :function Identifier[name='database']",
+    message: `Inside a transaction use tx: database would write outside it. See ${DOCS.database}`,
+  };
+  const everywhere = [abstractClass, baseClass, repository, hashName, outsideTransaction];
   return ports ? everywhere : [...everywhere, iface];
 }
 

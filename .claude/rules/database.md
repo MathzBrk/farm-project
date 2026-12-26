@@ -16,7 +16,8 @@ PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations
 
 - `platform/database.ts` holds the API's single `Database` (one `pg` pool from `DATABASE_URL`, closed on shutdown). Use cases receive it through their constructor and run their own SQL with `database.query()`; nothing else creates a pool or a client.
 - Only `platform/database.ts` imports `pg`. **[ARCH-03]**
-- One statement is already atomic and needs no transaction. `Database` has no `transaction()` yet: add it with the first use case that must write two things together, in the shape ADR 0010 describes. Never send `BEGIN` through `database.query()`, because each call may use a different connection.
+- One statement is already atomic and needs no transaction. Writes that must succeed together go in `database.transaction(async (tx) => { … })`, all through `tx`; lint rejects `database` inside the callback, because it would write outside the transaction. Throwing rolls back; returning commits, so return a business failure before the first write. Above `read committed`, the caller must repeat the whole transaction on SQLSTATE `40001`. Never send `BEGIN` through `database.query()`, because each call may use a different connection.
+- **Lock the animal before reading its history.** A use case that changes an animal or its events starts its transaction with `SELECT … FROM animals WHERE farm_id = $1 AND id = $2 FOR UPDATE`, then reads the events, calls the domain and writes. A second operation on the same animal waits and reads the updated data. This works only if every such use case does it; the isolation level stays `read committed`.
 - Always parameterized queries (`$1`, `$2`). Never build SQL by concatenating or interpolating values.
 - Map rows to domain or contract types next to the query; snake_case columns never leave the use case or query function.
 - Query logs at `debug` include the SQL and its duration, never the parameters (they may hold personal data).

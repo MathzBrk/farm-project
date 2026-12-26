@@ -44,7 +44,7 @@ Rules:
 - Exactly one exported class, one public method `execute`, other exports type-only (ARCH-06). Private members use the `private` keyword, never `#names`; no parameter properties (`erasableSyntaxOnly`).
 - The SQL lives in the use case: `this.database.query<Row>('SELECT … WHERE farm_id = $1 AND id = $2', [input.farmId, input.id])`. Always parameterized, always with `farm_id` (ARCH-11). Map rows to domain types right there. No repositories (ARCH-07).
 - If another use case already runs the same query, extract it to `application/queries/<name>.ts` as a plain function that takes `database` and `farmId`, and use it in both.
-- If two writes must succeed together and `Database` has no `transaction()` yet, stop and tell the developer: it is added as described in `docs/adr/0010-sql-in-use-cases-without-repositories.md`.
+- If two writes must succeed together, use `this.database.transaction(async (tx) => { … })` and query only through `tx` inside it. See `.claude/rules/database.md`.
 - If the table does not exist yet, stop: the developer writes it with `/new-migration`.
 - Business decisions come from the domain package; expected failures are returned, not thrown. No `pg`, `express` or `infrastructure` imports (ARCH-03).
 

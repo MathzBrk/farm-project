@@ -116,7 +116,7 @@ These rules are enforced by ESLint fitness functions that run with `pnpm lint`, 
 - **No AI attribution:** never add `Co-Authored-By` trailers, "Generated with" footers or similar to commits or pull requests. commitlint rejects them.
 - **Stacked PRs:** work is delivered as small stacked pull requests with `gh stack` (`gh stack add`, `gh stack submit`, `gh stack sync`). Never force-push by hand; restack with `gh stack sync` / `gh stack rebase`. Stacks merge with rebase (`docs/adr/0009-stacked-prs-rebase-merge.md`).
 - **Modeling is developer-owned during M1:** do not create entities, value objects, aggregates, tables or business modules unless the developer asks for that specific thing. If a task seems to need one, stop and ask.
-- **Tests:** never weaken, skip or delete a test to make it pass. Fix the code, or explain why the test is wrong and ask.
+- **Tests:** every test (unit, integration, end-to-end) follows Arrange, Act, Assert and calls the tested method directly, never through a wrapper (`.claude/rules/testing.md`). Never weaken, skip or delete a test to make it pass. Fix the code, or explain why the test is wrong and ask.
 - **Migrations:** forward-only SQL. Never edit or delete a migration that is on `main`; fix it with a new migration.
 - **Lockfile:** never edit `pnpm-lock.yaml` by hand; change dependencies with `pnpm add` / `pnpm remove`.
 - **Secrets:** do not read real `.env` files. `.env.example` and `apps/api/.env.test` are safe.
