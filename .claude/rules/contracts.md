@@ -20,7 +20,7 @@ paths:
 - **Errors are RFC 9457 problem documents** (`application/problem+json`) with `type`, `title`, `status`, `detail`, a `code` from `ErrorCode` and, for `VALIDATION_FAILED`, `fields` keyed by the dotted path of the invalid input. Add a code here before the API uses it; clients must reference `ErrorCode`, not string literals.
 - **Additive changes.** Phones may run an older app version offline for days. Add optional fields; do not rename or remove a field or an error code without a migration plan agreed with the developer.
 - **Explicit exports.** Each entry point is listed in `package.json` `exports` (`./errors`, and one per area as they arrive). knip flags anything exported and unused.
-- The package may depend on `zod` only and never imports from the apps (checked in review; no lint rule yet).
+- The package may depend on `zod` only and never imports from the apps (checked in review; no lint rule yet). Its tests also import `@family-herd/domain`, a dev dependency: `test/domain-match.test.ts` fails typecheck when a schema and its domain type drift apart.
 
 ## Tests
 
