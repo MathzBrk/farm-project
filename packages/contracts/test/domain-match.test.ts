@@ -103,20 +103,14 @@ it('can send every domain error as a rejection', () => {
 });
 
 it("works out a cow's state and actions from a pulled farm", () => {
-  const [cow, calf] = farm.animals;
+  const { animals, weanings, ...pulled } = pullResponseSchema.parse(farm);
+  const [cow, calf] = animals;
   if (!cow || !calf) throw new Error('The farm fixture has a cow and her calf');
-  const { photos, inseminations, pregnancies, pregnancyLosses, calvings, weanings, notes } =
-    pullResponseSchema.parse(farm);
   const records: AnimalRecords = {
+    ...pulled,
     animal: cow,
-    inseminations,
-    pregnancies,
-    pregnancyLosses,
-    calvings,
     weaning: null,
     offspring: [{ animal: calf, weaning: weanings[0] ?? null, hasBreedingEvents: false }],
-    photos,
-    notes,
   };
 
   expect(breedingState(records, '2026-12-26')).toMatchObject({
