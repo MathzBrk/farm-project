@@ -10,7 +10,7 @@ import type { Router } from 'express';
 import type { Session } from '../../platform/session';
 
 /** The author and the farm come from the session; `today` is the UTC date. */
-type OperationContext = Session & { today: LocalDate };
+export type OperationContext = Session & { today: LocalDate };
 
 export type OperationOutcome =
   | { status: 'applied'; warnings: { code: WarningCode; animalId: string }[] }
