@@ -1,16 +1,27 @@
 import type {
   Animal,
+  AnimalChanges,
   AnimalPhoto,
   Calving,
   Insemination,
+  NewAnimal,
+  NewCalving,
+  NewExit,
+  NewInsemination,
+  NewNote,
+  NewPhoto,
+  NewPregnancy,
+  NewPregnancyLoss,
+  NewWeaning,
   Note,
+  NoteChanges,
   Pregnancy,
   PregnancyLoss,
   Weaning,
 } from '@family-herd/domain/herd';
 import { expect, it } from 'vitest';
 
-import { pullResponseSchema } from '../src/sync/index';
+import { pullResponseSchema, type SyncOperation } from '../src/sync/index';
 import { farm } from './farm.fixture';
 
 // The contracts and the domain do not import each other. These assignments fail typecheck
@@ -31,4 +42,41 @@ it('pulls records the domain takes as they are', () => {
   const records: DomainRecords = pullResponseSchema.parse(farm);
 
   expect(records.animals).toHaveLength(farm.animals.length);
+});
+
+interface DomainInputs {
+  registerAnimal: NewAnimal;
+  updateAnimal: { changes: AnimalChanges };
+  registerExit: NewExit;
+  registerInsemination: NewInsemination;
+  registerPregnancy: NewPregnancy;
+  registerPregnancyLoss: NewPregnancyLoss;
+  registerCalving: NewCalving;
+  registerWeaning: NewWeaning;
+  registerPhoto: NewPhoto;
+  registerNote: NewNote;
+  updateNote: NoteChanges;
+}
+
+type DataOf<T extends SyncOperation['type']> = Extract<SyncOperation, { type: T }>['data'];
+
+/** `true` for each operation whose data fits its domain input, otherwise `false`. */
+type Fits = { [T in keyof DomainInputs]: DataOf<T> extends DomainInputs[T] ? true : false };
+
+it('sends operation data the domain takes as it is', () => {
+  const fits: Fits = {
+    registerAnimal: true,
+    updateAnimal: true,
+    registerExit: true,
+    registerInsemination: true,
+    registerPregnancy: true,
+    registerPregnancyLoss: true,
+    registerCalving: true,
+    registerWeaning: true,
+    registerPhoto: true,
+    registerNote: true,
+    updateNote: true,
+  };
+
+  expect(Object.values(fits)).not.toContain(false);
 });

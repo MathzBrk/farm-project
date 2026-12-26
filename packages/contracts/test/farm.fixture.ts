@@ -1,7 +1,7 @@
 import type { PullResponse } from '../src/sync/index';
 
 /** A readable UUIDv7 for tests: `uuid(1)` and `uuid(2)` are different records. */
-const uuid = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+export const uuid = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
 const MARIA = uuid(2);
 const COW = uuid(10);
