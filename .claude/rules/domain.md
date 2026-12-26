@@ -15,7 +15,7 @@ One folder per bounded context: `packages/domain/src/<context>/`. Consumers impo
 
 ## Imports
 
-Only relative imports inside the package. No npm packages (not even Zod), no `node:*`, no other workspace package, no app. A relative path that escapes the package (`../../contracts/...`) also fails. **[ARCH-01]**
+Only relative imports inside the package. No npm packages (not even Zod), no `node:*`, no other workspace package, no app. A relative path that escapes the package (`../../contracts/...`) also fails. Test files (`*.test.ts`) may also import `vitest`, and nothing else. **[ARCH-01]**
 
 Why: anything imported here ships to the phone and runs in both apps. Keeping the package dependency-free keeps it portable, small and trivially testable. `packages/domain/package.json` has no `dependencies` (checked by `scripts/architecture.test.ts`).
 
