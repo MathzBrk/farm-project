@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { ReadHerd } from '../src/modules/herd/application/use-cases/read-herd';
 import { Database } from '../src/platform/database';
@@ -110,11 +110,11 @@ describe('ReadHerd (integration)', () => {
       const url = new URL(process.env.DATABASE_URL ?? '');
       url.searchParams.set('options', `-c TimeZone=${timeZone}`);
       const abroad = new Database(url.href, createMemoryLogger('silent').logger);
+      onTestFinished(() => abroad.close());
       const readHerd = new ReadHerd(abroad);
 
       const herd = await readHerd.execute(member.farmId);
 
-      await abroad.close();
       expect(herd).toEqual({
         animals: [
           {

@@ -3,7 +3,7 @@ import { registerInsemination } from '@family-herd/domain/herd';
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
-import { findRecord } from '../queries/find-record';
+import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { lockAnimalRecords } from '../queries/lock-animal-records';
 
 export class RegisterInsemination {
@@ -41,9 +41,9 @@ export class RegisterInsemination {
           insemination.value.registeredAt,
         ],
       );
-      const saved =
-        rowCount === 1 || (await findRecord(tx, farmId, 'insemination', data.inseminationId));
-      return saved ? applied() : rejected('INVALID_OPERATION');
+      return rowCount === 1
+        ? applied()
+        : unsavedOutcome(tx, farmId, 'insemination', data.inseminationId);
     });
   }
 }

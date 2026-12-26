@@ -3,7 +3,7 @@ import { type CalvingWithCalves, registerCalving } from '@family-herd/domain/her
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected, type Warnings } from '../operation';
-import { findRecord } from '../queries/find-record';
+import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { insertAnimal } from '../queries/insert-animal';
 import { lockAnimalRecords } from '../queries/lock-animal-records';
 import { readInseminations } from '../queries/read-records';
@@ -38,8 +38,7 @@ export class RegisterCalving {
       const warnings = await insertBirth(tx, farmId, birth.value);
       if (warnings) return applied(warnings);
       await tx.query('ROLLBACK TO SAVEPOINT calving');
-      const saved = await findRecord(tx, farmId, 'calving', data.calvingId);
-      return saved ? applied() : rejected('INVALID_OPERATION');
+      return unsavedOutcome(tx, farmId, 'calving', data.calvingId);
     });
   }
 }

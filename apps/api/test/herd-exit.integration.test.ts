@@ -16,7 +16,7 @@ import {
   soldOn,
   voidedBy,
 } from './helpers/herd';
-import { holdOpen, waitUntilBlocked } from './helpers/locks';
+import { holdOpen, holdUndo, waitUntilBlocked } from './helpers/locks';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -216,6 +216,17 @@ describe('RegisterExit (integration)', () => {
     expect(results).toContainEqual({ status: 'applied', warnings: [] });
     expect(results).toContainEqual({ status: 'rejected', code: 'ALREADY_RECORDED' });
   });
+
+  it('frees the ear tag', async () => {
+    const id = await insertAnimal(database, member, { ear_tag: '42' });
+    const operation = anOperation('registerExit', died(id));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    const heir = insertAnimal(database, member, { ear_tag: '42' });
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+    await expect(heir).resolves.toBeTypeOf('string');
+  });
 });
 
 describe('UndoExit (integration)', () => {
@@ -320,5 +331,18 @@ describe('UndoExit (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
     expect(await rowOf(database, 'animals', id)).toMatchObject({ left_on: '2026-06-01' });
+  });
+
+  it('waits for the animal to be undone by someone else and does not find it', async () => {
+    const id = await insertAnimal(database, member, soldOn(member, '2026-06-01'));
+    const release = await holdUndo(database, member, id);
+    const operation = anOperation('undoExit', { animalId: id });
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
   });
 });

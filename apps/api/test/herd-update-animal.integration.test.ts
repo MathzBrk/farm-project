@@ -15,7 +15,7 @@ import {
   soldOn,
   voidedBy,
 } from './helpers/herd';
-import { holdOpen, waitUntilBlocked } from './helpers/locks';
+import { holdOpen, holdUndo, waitUntilBlocked } from './helpers/locks';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -343,6 +343,59 @@ describe('UpdateAnimal (integration)', () => {
     const pending = useCase.execute(operation, contextOf(member));
     await waitUntilBlocked(database, 1);
     await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'AFTER_EXIT' });
+  });
+
+  it('waits for the new mother to be undone by someone else and does not find it', async () => {
+    const mother = await insertAnimal(database, member);
+    const id = await insertAnimal(database, member);
+    const release = await holdUndo(database, member, mother);
+    const operation = anOperation('updateAnimal', { animalId: id, changes: { motherId: mother } });
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
+
+  it('does not find a mother that was undone', async () => {
+    const undone = await insertAnimal(database, member, voidedBy(member));
+    const id = await insertAnimal(database, member);
+    const operation = anOperation('updateAnimal', { animalId: id, changes: { motherId: undone } });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
+
+  it('locks a mother given by someone else while it waited', async () => {
+    const mother = await insertAnimal(database, member);
+    const id = await insertAnimal(database, member);
+    const giveMother = await holdOpen(
+      database,
+      'UPDATE animals SET mother_id = $3 WHERE farm_id = $1 AND id = $2',
+      [member.farmId, id, mother],
+    );
+    const operation = anOperation('updateAnimal', {
+      animalId: id,
+      changes: { bornOn: '2026-06-02' },
+    });
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    const exitMother = await holdOpen(
+      database,
+      `UPDATE animals SET left_on = '2026-06-01', exit_reason = 'died', exit_registered_by = $3,
+         exit_registered_at = $4 WHERE farm_id = $1 AND id = $2`,
+      [member.farmId, mother, member.userId, REGISTERED_AT],
+    );
+    await giveMother();
+    await waitUntilBlocked(database, 1);
+    await exitMother();
     const result = await pending;
 
     expect(result).toEqual({ status: 'rejected', code: 'AFTER_EXIT' });

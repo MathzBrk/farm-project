@@ -288,4 +288,26 @@ describe('CorrectInseminationFather (integration)', () => {
     expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
     expect(await rowOf(database, 'inseminations', id)).toMatchObject({ father_name: 'Sultão' });
   });
+
+  it('waits for the insemination to be undone by someone else and does not find it', async () => {
+    const id = await insertInsemination(database, member, cow);
+    const release = await holdOpen(
+      database,
+      `WITH locked AS (SELECT id FROM animals WHERE farm_id = $1 AND id = $2 FOR UPDATE)
+       UPDATE inseminations SET voided_at = now(), voided_by = $4
+       WHERE farm_id = $1 AND id = $3 AND animal_id IN (SELECT id FROM locked)`,
+      [member.farmId, cow, id, member.userId],
+    );
+    const operation = anOperation('correctInseminationFather', {
+      inseminationId: id,
+      fatherName: 'Trovão',
+    });
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
 });

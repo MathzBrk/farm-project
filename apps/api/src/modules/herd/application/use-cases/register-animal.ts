@@ -3,7 +3,7 @@ import { type Parents, registerAnimal } from '@family-herd/domain/herd';
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
-import { findRecord } from '../queries/find-record';
+import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { insertAnimal } from '../queries/insert-animal';
 import { lockAnimals } from '../queries/lock-animals';
 import { readAnimals, readCalvings } from '../queries/read-records';
@@ -32,9 +32,7 @@ export class RegisterAnimal {
 
       const warnings = await insertAnimal(tx, farmId, animal.value);
       if (warnings) return applied(warnings);
-      // The same operation may have been saved by another request while this one waited.
-      const saved = await findRecord(tx, farmId, 'animal', data.animalId);
-      return saved ? applied() : rejected('INVALID_OPERATION');
+      return unsavedOutcome(tx, farmId, 'animal', data.animalId);
     });
   }
 }

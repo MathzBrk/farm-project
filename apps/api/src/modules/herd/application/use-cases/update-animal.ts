@@ -28,6 +28,8 @@ export class UpdateAnimal {
       const records = await lockAnimalRecords(tx, farmId, animalId);
       if (!records) return rejected('RECORD_NOT_FOUND');
       const { motherId = records.animal.motherId } = changes;
+      // Changed by someone else since the first read, she may not be locked yet.
+      if (motherId) await lockAnimals(tx, farmId, [motherId]);
       const [mother = null] = motherId ? await readAnimals(tx, farmId, { ids: [motherId] }) : [];
       if (motherId !== null && !mother) return rejected('RECORD_NOT_FOUND');
 

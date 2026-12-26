@@ -20,7 +20,7 @@ import {
   soldOn,
   voidedBy,
 } from './helpers/herd';
-import { holdOpen, waitUntilBlocked } from './helpers/locks';
+import { holdOpen, holdUndo, waitUntilBlocked } from './helpers/locks';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -164,6 +164,27 @@ describe('RegisterPregnancy (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'INVALID_OPERATION' });
     expect(await rowsOf(database, 'pregnancies')).toEqual(before);
+  });
+
+  it('waits for the cow to be undone by someone else and does not find it', async () => {
+    const release = await holdUndo(database, member, cow);
+    const operation = anOperation('registerPregnancy', aNewPregnancy());
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
+
+  it('does not find a cow that was undone', async () => {
+    const undone = await insertAnimal(database, member, voidedBy(member));
+    const operation = anOperation('registerPregnancy', aNewPregnancy({ cowId: undone }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
   });
 });
 
@@ -343,5 +364,23 @@ describe('RegisterPregnancyLoss (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'INVALID_OPERATION' });
     expect(await rowsOf(database, 'pregnancy_losses')).toEqual(before);
+  });
+
+  it('does not find a cow that was undone', async () => {
+    const undone = await insertAnimal(database, member, voidedBy(member));
+    const operation = anOperation('registerPregnancyLoss', aNewLoss({ cowId: undone }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
+
+  it('does not find a cow of another farm', async () => {
+    const strange = await insertAnimal(database, neighbor);
+    const operation = anOperation('registerPregnancyLoss', aNewLoss({ cowId: strange }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
   });
 });

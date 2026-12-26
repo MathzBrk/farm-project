@@ -300,4 +300,60 @@ describe('CorrectEventDate (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'DATE_OUT_OF_ORDER' });
   });
+
+  it('refuses a calving before its insemination', async () => {
+    const insemination = await insertInsemination(database, author, cow);
+    const id = await insertCalving(database, author, cow, { insemination_id: insemination });
+    const operation = anOperation('correctEventDate', {
+      recordType: 'calving',
+      recordId: id,
+      date: '2026-01-09',
+    });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'DATE_OUT_OF_ORDER' });
+  });
+
+  it('refuses an insemination after its calving', async () => {
+    const id = await insertInsemination(database, author, cow);
+    await insertCalving(database, author, cow, { insemination_id: id });
+    const operation = anOperation('correctEventDate', {
+      recordType: 'insemination',
+      recordId: id,
+      date: '2026-10-21',
+    });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'DATE_OUT_OF_ORDER' });
+  });
+
+  it('refuses a weaning before the birth', async () => {
+    const calf = await insertAnimal(database, author, { born_on: '2025-01-10' });
+    const id = await insertWeaning(database, author, calf);
+    const operation = anOperation('correctEventDate', {
+      recordType: 'weaning',
+      recordId: id,
+      date: '2025-01-09',
+    });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'DATE_OUT_OF_ORDER' });
+  });
+
+  it('refuses a weaning after the calf left the farm', async () => {
+    const calf = await insertAnimal(database, author, soldOn(author, '2026-06-01'));
+    const id = await insertWeaning(database, author, calf);
+    const operation = anOperation('correctEventDate', {
+      recordType: 'weaning',
+      recordId: id,
+      date: '2026-06-02',
+    });
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'AFTER_EXIT' });
+  });
 });

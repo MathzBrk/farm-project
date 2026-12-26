@@ -18,7 +18,7 @@ import {
   TODAY,
   voidedBy,
 } from './helpers/herd';
-import { holdOpen, waitUntilBlocked } from './helpers/locks';
+import { holdOpen, holdUndo, waitUntilBlocked } from './helpers/locks';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -126,6 +126,18 @@ describe('RegisterNote (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'INVALID_OPERATION' });
     expect(await rowsOf(database, 'notes')).toEqual(before);
+  });
+
+  it('waits for the animal to be undone by someone else and does not find it', async () => {
+    const release = await holdUndo(database, member, animal);
+    const operation = anOperation('registerNote', aNewNote());
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
   });
 });
 
