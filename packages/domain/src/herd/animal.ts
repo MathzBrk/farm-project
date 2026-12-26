@@ -68,7 +68,7 @@ export function updateAnimal(
 }
 
 function checkBirth(animal: Animal, mother: Animal | null, today: LocalDate): HerdErrorCode | null {
-  if (animal.motherId === animal.id) return 'OWN_MOTHER';
+  if (animal.motherId === animal.id || mother?.motherId === animal.id) return 'OWN_MOTHER';
   if (mother?.sex === 'M') return 'NOT_FEMALE';
   if (animal.bornOn === null) return null;
   if (animal.bornOn > today) return 'DATE_IN_FUTURE';

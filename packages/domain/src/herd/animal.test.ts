@@ -191,6 +191,15 @@ describe('updateAnimal', () => {
     });
   });
 
+  it('refuses its own calf as mother', () => {
+    const calf = anAnimal({ id: 'estrela', motherId: 'mimosa' });
+
+    expect(update(recordsOf(), { motherId: 'estrela' }, calf)).toEqual({
+      ok: false,
+      error: 'OWN_MOTHER',
+    });
+  });
+
   it('ignores a calf whose birth date is not known', () => {
     const offspring = [anOffspring({ animal: anAnimal({ id: 'pintada', motherId: 'mimosa' }) })];
 

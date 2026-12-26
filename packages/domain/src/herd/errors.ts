@@ -5,6 +5,7 @@ export type HerdErrorCode =
   | 'NOT_FEMALE'
   /** The linked insemination, pregnancy or calving belongs to another cow. */
   | 'DIFFERENT_COW'
+  /** The mother is the animal itself or one of its own calves. */
   | 'OWN_MOTHER'
   | 'DATE_IN_FUTURE'
   /** The date contradicts a birth or a linked record. */
