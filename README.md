@@ -27,20 +27,26 @@ The goal is an app that:
 
 - **Animal list with photos.** Every animal is shown with a real photo, so the herd can be browsed visually instead of by ear tag number.
 - **Animal profile.** Each animal has its own page with a large photo and tabs for its **breeding cycle**, **offspring**, **family** (mother, father, calves) and **history**.
-- **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and how it arrived (born on the farm, with the mother chosen by photo, or bought).
+- **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and the mother, chosen by photo (or "I don't know" for animals that were already on the farm). Animals are born on the farm; the family does not buy them.
 
 ### Breeding cycle
 
 - **Full life cycle of a heifer:** birth, weaning, insemination, pregnancy, calving, and back again. A cow can go through many inseminations, pregnancies and calves over her life.
-- **Artificial insemination with semen tracking.** Each insemination records the semen used, so every calf's father is known.
-- **Actions that follow the cow's current state.** The profile only shows what makes sense right now: an open cow shows "Inseminated" and "Already pregnant"; an inseminated cow shows "Got pregnant" or "Inseminated again"; a pregnant cow shows "Register calving"; a cow with a nursing calf shows "Weaned". The state is worked out from the recorded events, never set by hand.
+- **Artificial insemination with the father's name.** Each insemination records the name of the semen's sire, picked from names already used or typed, so every calf's father is known.
+- **Actions that follow the cow's current state.** The profile only shows what makes sense right now: an open cow shows "Inseminated" and "Already pregnant"; an inseminated cow shows "Got pregnant" or "Inseminated again"; a pregnant cow shows "Register calving" or "Lost the pregnancy"; a cow with a nursing calf shows "Weaned". The state is worked out from the recorded events, never set by hand.
 - **Expected calving dates, always shown as an estimate.** Dates are shown as "around Dec 15" and grouped into "in the next few days", "in the next few weeks" and "later on", never as an exact day.
 - **Bringing in the old notebook.** Past inseminations and calves can be recorded with their original dates, so the history doesn't start from zero.
+- **Pregnancy losses and stillbirths.** A lost pregnancy makes the cow open again. A calf born dead is counted in the calving record and does not become an animal.
 
 ### Home screen and events
 
 - **Home screen** with a photo of the farm, a search bar, and a single line telling who is expected to calve soon.
 - **Events as photo tiles.** Common questions (who is pregnant, who is due soon, who was inseminated recently, and so on) appear as tiles with the animals' photos, each opening the matching list.
+
+### Diary
+
+- **Notes about the farm or one animal**, with the date they refer to and who wrote them.
+- **Search the notes** by any word, with or without accents ("vacinacao" finds "Vacinação").
 
 ### Leaving the herd
 

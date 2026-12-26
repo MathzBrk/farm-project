@@ -38,7 +38,7 @@ Rules for agents are guidance; gates are enforcement. Every architecture rule is
 
 ## Farm scope allowlist
 
-`family-herd/sql-farm-scope` takes an `allowTables` option (empty at first; `farms` is added in M1). To allow a table that is legitimately not farm-scoped:
+`family-herd/sql-farm-scope` takes an `allowTables` option: `farms` and `users`, each with its reason in `apiConfig()`. To allow a table that is legitimately not farm-scoped:
 
 1. Confirm with the developer; the default answer is "add `farm_id`".
 2. Add the table name to `allowTables` in `apiConfig()` with a comment saying why.
