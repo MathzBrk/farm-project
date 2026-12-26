@@ -11,6 +11,11 @@ const EnvSchema = z.object({
     .default('http://localhost:5173')
     .transform((value) => value.split(',').map((origin) => origin.trim())),
   BODY_LIMIT: z.string().default('100kb'),
+  /** Where the family opens the app. The links of the access script start with it. */
+  APP_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('http://localhost:5173')
+    .transform((value) => value.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
