@@ -82,6 +82,8 @@ describe('ARCH-02 domain purity', () => {
     ['export const id = crypto.randomUUID();', 'family-herd/no-restricted-globals'],
     ['export const t = performance.now();', 'family-herd/no-restricted-globals'],
     ['export const today = Date();', 'no-restricted-syntax'],
+    ['export const now = new globalThis.Date();', 'family-herd/no-restricted-globals'],
+    ['export const r = globalThis.Math.random();', 'family-herd/no-restricted-globals'],
   ])('rejects %s', async (code, rule) => {
     expect(archMessages(await lintDomain(`${code}\n`), rule, 'ARCH-02').length).toBeGreaterThan(0);
   });
@@ -92,8 +94,11 @@ describe('ARCH-02 domain purity', () => {
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-02')).toHaveLength(1);
   });
 
-  it('rejects a dynamic import (ARCH-01)', async () => {
-    const messages = await lintDomain("export const load = () => import('zod');\n");
+  it.each([
+    "export const load = () => import('zod');",
+    "export type Schema = import('zod').ZodType;",
+  ])('rejects an import inside the code (ARCH-01): %s', async (code) => {
+    const messages = await lintDomain(`${code}\n`);
 
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-01')).toHaveLength(1);
   });

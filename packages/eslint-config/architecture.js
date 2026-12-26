@@ -19,6 +19,8 @@ const DOMAIN_FILES = ['packages/domain/src/**/*.{ts,tsx}'];
 const DOMAIN_TESTS = ['packages/domain/src/**/*.test.ts'];
 
 const DOMAIN_GLOBALS = [
+  // Also closes the way around the `Date` and `Math.random` selectors below.
+  'globalThis',
   'process',
   'fetch',
   'console',
@@ -54,10 +56,10 @@ function domainSyntax() {
       'randomness and ids are inputs, not `Math.random()`',
     ),
     {
-      selector: 'ImportExpression',
+      selector: 'ImportExpression, TSImportType',
       message: msg(
         'ARCH-01',
-        'The domain imports only its own files, statically: no dynamic import()',
+        'The domain imports only its own files, at the top of the file: no import()',
         DOCS.domain,
       ),
     },
