@@ -40,7 +40,9 @@ function useSaving({ operations, photos, onSaved }: Saving) {
   ];
   const refusal = check(all);
   return {
-    problem: refusal && ERROR_MESSAGES[refusal],
+    problem: all.some(hasWrongYear)
+      ? 'Confira o ano dessa data'
+      : refusal && ERROR_MESSAGES[refusal],
     onSave: () => {
       const files = new Map(photos.map(({ photo }) => [photo.id, photo.file]));
       if (record(all, files) !== null) return;
@@ -49,6 +51,15 @@ function useSaving({ operations, photos, onSaved }: Saving) {
     },
   };
 }
+
+/** A year typed halfway, such as 0026. The server would refuse it. */
+const hasWrongYear = ({ data }: HerdOperation) =>
+  Object.values(data).some(
+    (value: unknown) =>
+      typeof value === 'string' &&
+      /^\d{4,6}-\d{2}-\d{2}$/.test(value) &&
+      (value < '1900' || value.length > 10),
+  );
 
 interface Recording {
   readonly operations: Saving['operations'];

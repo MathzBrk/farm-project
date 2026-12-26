@@ -80,6 +80,7 @@ describe('InseminationForm', () => {
   it.each([
     ['', 'Escolha o dia'],
     ['2026-12-15', 'Esse dia ainda não chegou.'],
+    ['0026-12-01', 'Confira o ano dessa data'],
     ['2013-01-01', 'Esse dia não combina com o que já foi anotado.'],
   ])('refuses the day "%s" before the tap', (date, problem) => {
     startAt(`/animals/${ANIMAL.boneca}/record/insemination`);
@@ -132,6 +133,19 @@ describe('ExistingPregnancyForm', () => {
     expect(await screen.findByText('em 01/10/2026')).toBeInTheDocument();
     expect(screen.getByText('desde 14/12')).toBeInTheDocument();
     expect(screen.getByText('Pegou')).toBeInTheDocument();
+  });
+
+  it('refuses a pregnancy that ended in a calving already recorded', () => {
+    startAt(`/animals/${ANIMAL.boneca}/record/existing-pregnancy`);
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Quando foi inseminada? Data'), {
+      target: { value: '2024-05-01' },
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Ela já pariu ou perdeu a cria depois desse dia' }),
+    ).toBeDisabled();
   });
 
   it('records neither when the pregnancy is before the insemination', () => {
