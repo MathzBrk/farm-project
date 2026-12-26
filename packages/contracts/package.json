@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access": "./src/access/index.ts",
     "./errors": "./src/errors.ts",
+    "./herd": "./src/herd/index.ts",
     "./sync": "./src/sync/index.ts"
   },
   "dependencies": {
