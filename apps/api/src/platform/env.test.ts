@@ -14,6 +14,7 @@ describe('loadEnv', () => {
       DATABASE_URL,
       CORS_ORIGINS: ['http://localhost:5173'],
       BODY_LIMIT: '100kb',
+      APP_URL: 'http://localhost:5173',
     });
   });
 
@@ -26,6 +27,12 @@ describe('loadEnv', () => {
 
     expect(env.PORT).toBe(8080);
     expect(env.CORS_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
+  });
+
+  it('drops the slash at the end of APP_URL, so links do not get two', () => {
+    const env = loadEnv({ DATABASE_URL, APP_URL: 'https://app.test/' });
+
+    expect(env.APP_URL).toBe('https://app.test');
   });
 
   it('fails naming DATABASE_URL when it is missing', () => {

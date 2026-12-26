@@ -1,0 +1,63 @@
+import { parseArgs } from 'node:util';
+
+import { z } from 'zod';
+
+import type { AddPerson } from '../application/use-cases/add-person';
+import type { CreateFarm } from '../application/use-cases/create-farm';
+import type { Invite } from '../application/use-cases/invite';
+
+type UseCases = { createFarm: CreateFarm; addPerson: AddPerson; invite: Invite };
+
+const USAGE = `Usage:
+  create-farm --name <name>
+  add-person  --farm <id> --name <name>
+  invite      --farm <id> --person <id>`;
+
+const FAILURES = {
+  BLANK_NAME: 'The name is blank',
+  FARM_NOT_FOUND: 'There is no farm with this id',
+  NOT_A_MEMBER: 'This person is not a member of this farm',
+};
+
+const name = z.string('is missing');
+const id = z.uuid('must be the id printed by this script');
+
+/** Reads the options of one command, refusing the unknown, the missing and the malformed. */
+function readOptions<T extends z.ZodType>(args: string[], schema: T): z.output<T> {
+  const { values } = parseArgs({
+    args,
+    options: { name: { type: 'string' }, farm: { type: 'string' }, person: { type: 'string' } },
+  });
+  const result = schema.safeParse(values);
+  if (!result.success) throw new Error(`${z.prettifyError(result.error)}\n\n${USAGE}`);
+  return result.data;
+}
+
+/** Returns what to print. Throws, having saved nothing, when the command cannot be done. */
+export async function runCommand(
+  [command, ...args]: string[],
+  { createFarm, addPerson, invite }: UseCases,
+): Promise<string> {
+  switch (command) {
+    case 'create-farm': {
+      const options = readOptions(args, z.strictObject({ name }));
+      const result = await createFarm.execute(options);
+      if (!result.ok) throw new Error(FAILURES[result.error]);
+      return `Farm: ${result.farmId}`;
+    }
+    case 'add-person': {
+      const options = readOptions(args, z.strictObject({ farm: id, name }));
+      const result = await addPerson.execute({ farmId: options.farm, name: options.name });
+      if (!result.ok) throw new Error(FAILURES[result.error]);
+      return `Person: ${result.userId}`;
+    }
+    case 'invite': {
+      const { farm, person } = readOptions(args, z.strictObject({ farm: id, person: id }));
+      const result = await invite.execute({ farmId: farm, userId: person });
+      if (!result.ok) throw new Error(FAILURES[result.error]);
+      return `Link: ${result.link}\nCode: ${result.code}\nEach works once, for 7 days. They are not shown again.`;
+    }
+    default:
+      throw new Error(USAGE);
+  }
+}
