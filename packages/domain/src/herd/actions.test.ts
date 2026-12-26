@@ -43,6 +43,21 @@ describe('availableActions', () => {
     ['a male calf', { animal: aCalf({ sex: 'M' }) }, ['registerWeaning', 'registerExit']],
     ['a weaned heifer', { animal: aCalf(), weaning: aWeaning() }, [...open, 'registerExit']],
     [
+      'a female calf 364 days old',
+      { animal: aCalf({ bornOn: '2025-12-27' }) },
+      ['registerWeaning', 'registerExit'],
+    ],
+    [
+      'a female never marked as weaned, 365 days old',
+      { animal: aCalf({ bornOn: '2025-12-26' }) },
+      [...open, 'registerExit'],
+    ],
+    [
+      'a male never marked as weaned, 365 days old',
+      { animal: aCalf({ sex: 'M', bornOn: '2025-12-26' }) },
+      ['registerExit'],
+    ],
+    [
       'a female with breeding events that was never marked as weaned',
       { animal: aCalf(), inseminations },
       ['registerPregnancy', 'registerInsemination', 'registerExit'],
@@ -59,7 +74,9 @@ it('lists only the calves still nursing', () => {
     anOffspring({ animal: aCalf({ id: 'sold', exit: soldOn('2026-11-01') }) }),
     anOffspring({ animal: aCalf({ id: 'grown' }), hasBreedingEvents: true }),
     anOffspring({ animal: aCalf({ id: 'birthNotRecorded', calvingId: null }) }),
+    anOffspring({ animal: aCalf({ id: 'birthDateUnknown', bornOn: null }) }),
+    anOffspring({ animal: aCalf({ id: 'yearOld', bornOn: '2025-12-26' }) }),
   ];
 
-  expect(nursingCalves(recordsOf({ offspring })).map(({ id }) => id)).toEqual(['calf']);
+  expect(nursingCalves(recordsOf({ offspring }), TODAY).map(({ id }) => id)).toEqual(['calf']);
 });

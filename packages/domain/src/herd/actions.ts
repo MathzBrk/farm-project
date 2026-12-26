@@ -1,8 +1,11 @@
-import type { LocalDate } from '../local-date';
+import { daysBetween, type LocalDate } from '../local-date';
 import { breedingState } from './breeding-state';
 import type { Action, BreedingState } from './derived';
 import { hasBreedingEvents } from './history';
 import type { Animal, AnimalRecords, Offspring } from './records';
+
+/** After this age an animal counts as weaned, even if nobody recorded it. */
+const NURSING_LIMIT_DAYS = 365;
 
 const BREEDING_ACTIONS: Record<BreedingState['type'], readonly Action[]> = {
   open: ['registerInsemination', 'registerExistingPregnancy'],
@@ -15,9 +18,10 @@ export function availableActions(records: AnimalRecords, today: LocalDate): read
   const { animal, weaning } = records;
   if (animal.exit !== null) return ['undoExit'];
 
-  const isCalf = isNursing({ animal, weaning, hasBreedingEvents: hasBreedingEvents(records) });
+  const asOffspring = { animal, weaning, hasBreedingEvents: hasBreedingEvents(records) };
+  const isCalf = isNursing(asOffspring, today);
   const breeds = animal.sex === 'F' && !isCalf;
-  const weans = isCalf || nursingCalves(records).length > 0;
+  const weans = isCalf || nursingCalves(records, today).length > 0;
   return [
     ...(breeds ? BREEDING_ACTIONS[breedingState(records, today).type] : []),
     ...(weans ? (['registerWeaning'] as const) : []),
@@ -26,10 +30,15 @@ export function availableActions(records: AnimalRecords, today: LocalDate): read
 }
 
 /** The calves on the farm that this cow is still nursing. */
-export function nursingCalves({ offspring }: AnimalRecords): Animal[] {
-  return offspring.filter(isNursing).map(({ animal }) => animal);
+export function nursingCalves({ offspring }: AnimalRecords, today: LocalDate): Animal[] {
+  return offspring.filter((calf) => isNursing(calf, today)).map(({ animal }) => animal);
 }
 
 /** Only a recorded birth tells that an animal is a calf: older ones have no calving. */
-const isNursing = ({ animal, weaning, hasBreedingEvents: breeds }: Offspring) =>
-  animal.calvingId !== null && animal.exit === null && weaning === null && !breeds;
+const isNursing = ({ animal, weaning, hasBreedingEvents: breeds }: Offspring, today: LocalDate) =>
+  animal.calvingId !== null &&
+  animal.bornOn !== null &&
+  daysBetween(animal.bornOn, today) < NURSING_LIMIT_DAYS &&
+  animal.exit === null &&
+  weaning === null &&
+  !breeds;
