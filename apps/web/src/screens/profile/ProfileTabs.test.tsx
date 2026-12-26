@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
@@ -94,5 +94,27 @@ describe('FamilyTab', () => {
     render(<App />);
 
     expect(screen.getByText('A mãe e o pai não foram anotados.')).toBeInTheDocument();
+  });
+});
+
+describe('HistoryTab', () => {
+  it('shows the photos and the events with who registered them', () => {
+    startAt(`/animals/${ANIMAL.mimosa}?tab=history`);
+
+    render(<App />);
+
+    expect(screen.getByRole('img', { name: 'Foto de Mimosa em 12/03/2019' })).toBeInTheDocument();
+    expect(screen.getByText('Nasceu a Pintada')).toBeInTheDocument();
+    expect(screen.getAllByText('Junior').length).toBeGreaterThan(0);
+  });
+
+  it('opens from the tabs, and the address remembers it', () => {
+    startAt(`/animals/${ANIMAL.fumaca}`);
+    render(<App />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Histórico' }));
+
+    expect(screen.getByText('Filho da Mimosa')).toBeInTheDocument();
+    expect(window.location.search).toBe('?tab=history');
   });
 });
