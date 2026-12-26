@@ -4,6 +4,7 @@ import type { RequestHandler, Router } from 'express';
 import type { Database } from '../../platform/database';
 import { AddPerson } from './application/use-cases/add-person';
 import { CreateFarm } from './application/use-cases/create-farm';
+import { EndAccess } from './application/use-cases/end-access';
 import { Invite } from './application/use-cases/invite';
 import { type AppAddress, runCommand } from './cli/run-command';
 
@@ -23,6 +24,7 @@ export function createAccessScript({ database, app }: { database: Database; app:
     createFarm: new CreateFarm(database),
     addPerson: new AddPerson(database),
     invite: new Invite(database, app.url),
+    endAccess: new EndAccess(database),
   };
   return (args: string[]): Promise<string> => runCommand(args, useCases, app);
 }

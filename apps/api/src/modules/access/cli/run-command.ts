@@ -4,14 +4,21 @@ import { z } from 'zod';
 
 import type { AddPerson } from '../application/use-cases/add-person';
 import type { CreateFarm } from '../application/use-cases/create-farm';
+import type { EndAccess } from '../application/use-cases/end-access';
 import type { Invite } from '../application/use-cases/invite';
 
-type UseCases = { createFarm: CreateFarm; addPerson: AddPerson; invite: Invite };
+type UseCases = {
+  createFarm: CreateFarm;
+  addPerson: AddPerson;
+  invite: Invite;
+  endAccess: EndAccess;
+};
 
 const USAGE = `Usage:
   create-farm --name <name>
   add-person  --farm <id> --name <name>
-  invite      --farm <id> --person <id>`;
+  invite      --farm <id> --person <id>
+  end-access  --farm <id> --person <id>`;
 
 const FAILURES = {
   BLANK_NAME: 'The name is blank',
@@ -49,7 +56,7 @@ function checkAddress({ url, production }: AppAddress): void {
 /** Returns what to print. Throws, having saved nothing, when the command cannot be done. */
 export async function runCommand(
   [command, ...args]: string[],
-  { createFarm, addPerson, invite }: UseCases,
+  { createFarm, addPerson, invite, endAccess }: UseCases,
   app: AppAddress,
 ): Promise<string> {
   switch (command) {
@@ -71,6 +78,12 @@ export async function runCommand(
       const result = await invite.execute({ farmId: farm, userId: person });
       if (!result.ok) throw new Error(FAILURES[result.error]);
       return `Link: ${result.link}\nCode: ${result.code}\nEach works once, for 7 days. They are not shown again.`;
+    }
+    case 'end-access': {
+      const { farm, person } = readOptions(args, z.strictObject({ farm: id, person: id }));
+      const result = await endAccess.execute({ farmId: farm, userId: person });
+      if (!result.ok) throw new Error(FAILURES[result.error]);
+      return 'Access ended. Their records stay.';
     }
     default:
       throw new Error(USAGE);

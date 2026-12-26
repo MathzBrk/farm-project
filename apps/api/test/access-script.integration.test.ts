@@ -83,6 +83,17 @@ describe('commands of the access script (integration)', () => {
     expect(printed).toContain('Link: http://localhost:5173/entrar#');
   });
 
+  it('ends the access of a member', async () => {
+    const { farmId, userId } = await insertMember(database);
+    await script(['invite', '--farm', farmId, '--person', userId]);
+
+    const printed = await script(['end-access', '--farm', farmId, '--person', userId]);
+
+    expect(printed).toBe('Access ended. Their records stay.');
+    const { rowCount } = await database.query('SELECT id FROM invitations');
+    expect(rowCount).toBe(0);
+  });
+
   it.each([
     ['no command', [], 'Usage:'],
     ['an unknown command', ['delete-farm'], 'Usage:'],
@@ -99,6 +110,11 @@ describe('commands of the access script (integration)', () => {
     [
       'an invitation for a stranger',
       ['invite', '--farm', randomUUID(), '--person', randomUUID()],
+      'This person is not a member of this farm',
+    ],
+    [
+      'the end of access of a stranger',
+      ['end-access', '--farm', randomUUID(), '--person', randomUUID()],
       'This person is not a member of this farm',
     ],
   ])('refuses %s with a clear message, saving nothing', async (_case, args, message) => {

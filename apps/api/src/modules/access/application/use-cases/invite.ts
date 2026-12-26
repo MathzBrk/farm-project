@@ -1,4 +1,5 @@
 import type { Database } from '../../../../platform/database';
+import { cancelInvitations } from '../queries/cancel-invitations';
 import { hashOf, newCode, newToken } from '../secrets';
 
 type InviteResult = { ok: true; link: string; code: string } | { ok: false; error: 'NOT_A_MEMBER' };
@@ -18,18 +19,7 @@ export class Invite {
     const code = newCode();
 
     const invited = await this.database.transaction(async (tx) => {
-      // The lock makes a second invitation wait and cancel this one. NO KEY, so it does not
-      // block a sign-in, which only refers to the membership.
-      const member = await tx.query(
-        'SELECT user_id FROM memberships WHERE farm_id = $1 AND user_id = $2 FOR NO KEY UPDATE',
-        [farmId, userId],
-      );
-      if (member.rowCount === 0) return false;
-
-      await tx.query('DELETE FROM invitations WHERE farm_id = $1 AND user_id = $2', [
-        farmId,
-        userId,
-      ]);
+      if (!(await cancelInvitations(tx, { farmId, userId }))) return false;
       await tx.query(
         `INSERT INTO invitations (id, farm_id, user_id, link_hash, code_hash, expires_at)
          VALUES (uuidv7(), $1, $2, $3, $4, now() + interval '7 days')`,
