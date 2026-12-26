@@ -31,8 +31,9 @@ export function FamilyTab({ animal }: { readonly animal: AnimalView }) {
 }
 
 /** Whoever knows the mother may still find out the semen: the row then opens the form. */
-function FatherRow({ animal: { id, father, mother } }: { readonly animal: AnimalView }) {
-  if (father === null && mother) {
+function FatherRow({ animal }: { readonly animal: AnimalView }) {
+  const { id, father, mother, records } = animal;
+  if (father === null && mother && !records.animal.exit) {
     return (
       <PictureRow
         to={`/animals/${id}/father`}

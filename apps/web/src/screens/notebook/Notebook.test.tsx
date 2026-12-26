@@ -99,12 +99,20 @@ describe('NotebookCalving', () => {
     expect(screen.getByText('Vazia')).toBeInTheDocument();
   });
 
-  it('does not ask about a calf that left', async () => {
+  it('does not ask about a calf that left', () => {
+    startAt(`/animals/${ANIMAL.boneca}/notebook/calving`);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Não, foi vendida ou morreu' }));
+
+    expect(screen.queryByRole('group', { name: 'Nasceu fêmea ou macho?' })).not.toBeInTheDocument();
+  });
+
+  it('records the calving of a calf that left', async () => {
     startAt(`/animals/${ANIMAL.boneca}/notebook/calving`);
     render(<App />);
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2020-05-10' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Não, foi vendida ou morreu' }));
-    expect(screen.queryByRole('group', { name: 'Nasceu fêmea ou macho?' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

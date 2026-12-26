@@ -15,7 +15,13 @@ import { useGoBack } from '@/lib/use-go-back';
 import { useFormAnimal, useSaving } from '@/screens/record/use-recording';
 
 import { CalvesStep } from './CalvesStep';
-import { type CalfDraft, calfPhotos, calvingAnswers, newCalfDraft } from './calving-draft';
+import {
+  type CalfDraft,
+  calfPhotos,
+  calvingAnswers,
+  mustAskSemen,
+  newCalfDraft,
+} from './calving-draft';
 
 /** "Parto": the day, the calves and, only when no insemination tells it, the semen. */
 export function CalvingForm() {
@@ -26,7 +32,7 @@ export function CalvingForm() {
     cow,
     step,
   );
-  const stepCount = insemination?.fatherName ? 2 : 3;
+  const stepCount = mustAskSemen(insemination, calves) ? 3 : 2;
   const isLast = step === stepCount;
   const goOn = () => {
     setStep(step + 1);
@@ -67,7 +73,7 @@ function useCalving(cow: AnimalView, step: number) {
   const [calvingId] = useState(newId);
   const [day, setDay] = useState<LocalDate | null>(today);
   const [calves, setCalves] = useState<readonly CalfDraft[]>(() => [newCalfDraft()]);
-  const [semen, setSemen] = useState<string | null | undefined>(null);
+  const [semen, setSemen] = useState<string | null>();
   const insemination = day === null ? null : inseminationOfCalving(cow.records, day);
   const saving = useSaving({
     operations: calvingAnswers({ step, calvingId, cow, day, insemination, calves, semen }),

@@ -31,6 +31,14 @@ const pregnancy = (inseminationId: string) => ({
   ...by,
 });
 
+const lossOfFirst = {
+  id: 'loss',
+  cowId: 'animal',
+  pregnancyId: 'pregnancy-first',
+  occurredOn: '2026-05-01',
+  ...by,
+};
+
 describe('inseminationOfCalving', () => {
   it('is the latest one before the calving', () => {
     const cow = aCow({
@@ -57,6 +65,17 @@ describe('inseminationOfCalving', () => {
     expect(found?.id).toBe('first');
   });
 
+  it('is the latest when the cow was inseminated again after the pregnancy was noticed', () => {
+    const cow = aCow({
+      inseminations: [insemination('first', '2026-01-01'), insemination('second', '2026-05-01')],
+      pregnancies: [pregnancy('first')],
+    });
+
+    const found = inseminationOfCalving(cow, '2027-02-10');
+
+    expect(found?.id).toBe('second');
+  });
+
   it('is unknown when the cow already calved after it', () => {
     const cow = aCow({
       inseminations: [insemination('first', '2025-01-01')],
@@ -79,23 +98,27 @@ describe('inseminationOfCalving', () => {
     expect(found).toBeNull();
   });
 
-  it('is unknown when that pregnancy was lost', () => {
+  it('is unknown when that pregnancy was lost, even with an earlier insemination', () => {
     const cow = aCow({
-      inseminations: [insemination('first', '2026-01-01')],
+      inseminations: [insemination('failed', '2025-12-01'), insemination('first', '2026-01-01')],
       pregnancies: [pregnancy('first')],
-      pregnancyLosses: [
-        {
-          id: 'loss',
-          cowId: 'animal',
-          pregnancyId: 'pregnancy-first',
-          occurredOn: '2026-05-01',
-          ...by,
-        },
-      ],
+      pregnancyLosses: [lossOfFirst],
     });
 
     const found = inseminationOfCalving(cow, '2026-11-10');
 
     expect(found).toBeNull();
+  });
+
+  it('is found for an old calving from before the pregnancy that was lost', () => {
+    const cow = aCow({
+      inseminations: [insemination('old', '2024-01-01'), insemination('first', '2026-01-01')],
+      pregnancies: [pregnancy('first')],
+      pregnancyLosses: [lossOfFirst],
+    });
+
+    const found = inseminationOfCalving(cow, '2024-10-10');
+
+    expect(found?.id).toBe('old');
   });
 });
