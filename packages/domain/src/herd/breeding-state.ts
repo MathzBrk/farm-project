@@ -44,7 +44,7 @@ const orderOf = (
 ) => `${date} ${registeredAt} ${step} ${id}`;
 
 function eventsOf(cow: AnimalRecords, today: LocalDate): StateEvent[] {
-  const { inseminations, pregnancies, pregnancyLosses, calvings } = cow;
+  const { inseminations, pregnancies, calvings } = cow;
   const losses = lossesOf(cow);
   return [
     ...inseminations.map((insemination) => ({
@@ -55,19 +55,23 @@ function eventsOf(cow: AnimalRecords, today: LocalDate): StateEvent[] {
       const insemination = inseminations.find(({ id }) => id === pregnancy.inseminationId);
       if (!insemination || calvedBetween(insemination, pregnancy, calvings)) return [];
       const order = orderOf(pregnancy.confirmedOn, pregnancy, '2');
-      if (lostBefore(insemination, order, losses)) return [];
+      // Another phone's copy of a pregnancy, confirmed after its loss, does not bring it back.
+      if (losses.some((loss) => loss.order < order && endedBy(loss, insemination))) return [];
       const expectedCalving = calvingEstimate(insemination.occurredOn, today);
       return {
         order,
         next: (): BreedingState => ({ type: 'pregnant', pregnancy, expectedCalving }),
       };
     }),
-    ...pregnancyLosses.map((loss) => ({
-      order: orderOf(loss.occurredOn, loss, '3'),
+    ...losses.map((loss) => ({
+      order: loss.order,
       // A cow has one pregnancy at a time, so any loss ends it, even when two phones recorded
-      // it twice. It does not cancel an insemination made since.
+      // it twice. It does not cancel an insemination made since, only the one it goes back to:
+      // a slow clock may put the loss before its own pregnancy on the same day.
       next: (state: BreedingState): BreedingState =>
-        state.type === 'pregnant' ? { type: 'open' } : state,
+        state.type === 'inseminated' && !endedBy(loss, state.insemination)
+          ? state
+          : { type: 'open' },
     })),
     ...calvings.map((calving) => ({
       order: orderOf(calving.occurredOn, calving, '4'),
@@ -84,20 +88,18 @@ const calvedBetween = (
 ) =>
   calvings.some((calving) => calving.occurredOn > occurredOn && calving.occurredOn <= confirmedOn);
 
-type Loss = { readonly order: string; readonly inseminatedOn: LocalDate };
+type Loss = { readonly order: string; readonly inseminatedOn: LocalDate | null };
 
 /** Each loss with the date of the insemination it goes back to. */
 const lossesOf = ({ inseminations, pregnancies, pregnancyLosses }: AnimalRecords): Loss[] =>
-  pregnancyLosses.flatMap((loss) =>
-    pregnancies
-      .filter(({ id }) => id === loss.pregnancyId)
-      .flatMap(({ inseminationId }) => inseminations.filter(({ id }) => id === inseminationId))
-      .map(({ occurredOn }) => ({
-        order: orderOf(loss.occurredOn, loss, '3'),
-        inseminatedOn: occurredOn,
-      })),
-  );
+  pregnancyLosses.map((loss) => {
+    const pregnancy = pregnancies.find(({ id }) => id === loss.pregnancyId);
+    const insemination = inseminations.find(({ id }) => id === pregnancy?.inseminationId);
+    return {
+      order: orderOf(loss.occurredOn, loss, '3'),
+      inseminatedOn: insemination?.occurredOn ?? null,
+    };
+  });
 
-/** Another phone's copy of a pregnancy, confirmed after its loss, does not bring it back. */
-const lostBefore = ({ occurredOn }: Insemination, order: string, losses: readonly Loss[]) =>
-  losses.some((loss) => loss.order < order && occurredOn <= loss.inseminatedOn);
+const endedBy = ({ inseminatedOn }: Loss, { occurredOn }: Insemination) =>
+  inseminatedOn !== null && occurredOn <= inseminatedOn;

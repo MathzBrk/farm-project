@@ -133,6 +133,22 @@ describe('breedingState', () => {
     ).toEqual({ type: 'inseminated', insemination: again });
   });
 
+  it('opens after a loss that a slow clock stamped before its pregnancy on the same day', () => {
+    const at = (time: string) => ({ registeredAt: `2026-03-10T${time}:00.000Z` });
+
+    expect(
+      stateOf({
+        inseminations,
+        pregnancies: [aPregnancy(at('12:00'))],
+        pregnancyLosses: [aLoss({ occurredOn: '2026-03-10', ...at('11:55') })],
+      }),
+    ).toEqual({ type: 'open' });
+  });
+
+  it('keeps an insemination when the pregnancy of an old loss is missing', () => {
+    expect(stateOf({ inseminations, pregnancyLosses: [aLoss()] }).type).toBe('inseminated');
+  });
+
   it('orders events of the same day by when they were recorded, then by step', () => {
     const occurredOn = '2026-01-10';
     const calving = aCalving({ inseminationId: null, occurredOn });
