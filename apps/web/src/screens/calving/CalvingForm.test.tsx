@@ -19,7 +19,7 @@ describe('CalvingForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha como é o bezerro' })).toBeDisabled();
   });
 
-  it('asks the semen of a cow without an insemination', async () => {
+  it('asks the semen of a cow without an insemination', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -29,10 +29,11 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(await screen.findByRole('link', { name: 'Filho da Boneca desmamou' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Filho da Boneca/ })).toBeInTheDocument();
+    expect(screen.getByText('Sêmen Radar')).toBeInTheDocument();
   });
 
-  it('records three calves at most, one of them stillborn', async () => {
+  it('records three calves at most, one of them stillborn', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -50,11 +51,11 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(await screen.findByRole('link', { name: 'Lua desmamou' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sol desmamou' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lua/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sol/ })).toBeInTheDocument();
   });
 
-  it('accepts a calving with only a stillborn calf, which has no name and no photo', async () => {
+  it('accepts a calving with only a stillborn calf, which has no name and no photo', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -63,7 +64,7 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(await screen.findByText('Vazia')).toBeInTheDocument();
+    expect(screen.getByText('1 nasceu morto')).toBeInTheDocument();
   });
 
   it('takes back a calf added by mistake', () => {

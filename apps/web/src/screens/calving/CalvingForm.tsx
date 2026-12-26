@@ -1,6 +1,6 @@
 import type { Insemination, LocalDate } from '@family-herd/domain/herd';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { useNavigate } from 'react-router';
 
 import { DayField } from '@/components/DayField';
 import { FormScreen } from '@/components/FormScreen';
@@ -25,7 +25,6 @@ export function CalvingForm() {
   const { day, setDay, calves, setCalves, semen, setSemen, insemination, saving } = useCalving(
     cow,
     step,
-    close,
   );
   const stepCount = insemination?.fatherName ? 2 : 3;
   const isLast = step === stepCount;
@@ -62,8 +61,9 @@ export function CalvingForm() {
 }
 
 /** The answers, kept while the person goes back and forth between the steps. */
-function useCalving(cow: AnimalView, step: number, close: () => void) {
+function useCalving(cow: AnimalView, step: number) {
   const { today } = useHerd();
+  const navigate = useNavigate();
   const [calvingId] = useState(newId);
   const [day, setDay] = useState<LocalDate | null>(today);
   const [calves, setCalves] = useState<readonly CalfDraft[]>(() => [newCalfDraft()]);
@@ -72,10 +72,8 @@ function useCalving(cow: AnimalView, step: number, close: () => void) {
   const saving = useSaving({
     operations: calvingAnswers({ step, calvingId, cow, day, insemination, calves, semen }),
     photos: day === null ? [] : calfPhotos(calves, day),
-    onSaved: () => {
-      toast.success('Salvo: parto');
-      close();
-    },
+    // In the place of the form, so going back does not open it again.
+    onSaved: () => void navigate(`/animals/${cow.id}/calving/${calvingId}`, { replace: true }),
   });
   return { day, setDay, calves, setCalves, semen, setSemen, insemination, saving };
 }

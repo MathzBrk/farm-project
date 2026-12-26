@@ -13,16 +13,18 @@ interface AnimalRowProps {
   readonly name?: ReactNode;
   /** Under the name. Without it, the tag and the breed. */
   readonly details?: string;
+  /** Where a tap goes. Without it, the profile. */
+  readonly to?: string;
   /** One more line, such as why a search found the animal. */
   readonly children?: ReactNode;
 }
 
-/** An animal in a list: opens its profile. */
-export function AnimalRow({ animal, name, details, children }: AnimalRowProps) {
+/** An animal in a list. */
+export function AnimalRow({ animal, name, details, to, children }: AnimalRowProps) {
   return (
     <li className="border-b">
       <Link
-        to={`/animals/${animal.id}`}
+        to={to ?? `/animals/${animal.id}`}
         className="flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <AnimalAvatar animal={animal} />

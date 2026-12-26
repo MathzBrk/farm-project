@@ -37,3 +37,17 @@ test('a photo taken now becomes the photo of the animal', async ({ page }) => {
 
   await expect(page.getByRole('img', { name: 'Foto de Morena' })).toBeVisible();
 });
+
+test('a calving puts the calf in the herd', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Parto' }).click();
+  await page.getByRole('link', { name: /Estrela.*sem brinco/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('radio', { name: 'Fêmea' }).check();
+  await page.getByLabel('Nome (se já tiver)').fill('Lua');
+
+  await page.getByRole('button', { name: 'Salvar parto' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Nasceu uma bezerra!' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lua/ })).toBeVisible();
+});

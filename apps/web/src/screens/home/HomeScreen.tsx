@@ -1,8 +1,9 @@
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { AnimalRow } from '@/components/AnimalRow';
+import { Button } from '@/components/ui/button';
 import { tagLabel } from '@/herd/animal-labels';
 import { greetingAt, weekdayAndDay } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
@@ -25,6 +26,12 @@ export function HomeScreen() {
       </div>
       <div className="flex flex-col gap-5 px-5 pt-5 pb-7">
         <DueSoonCard />
+        <Button asChild>
+          <Link to="/animals/pick-mother">
+            <Plus aria-hidden />
+            Parto
+          </Link>
+        </Button>
         <section>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Vistos por último</h2>
