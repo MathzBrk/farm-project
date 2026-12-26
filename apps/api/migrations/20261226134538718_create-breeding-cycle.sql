@@ -61,6 +61,8 @@ CREATE TABLE pregnancy_losses (
 
 CREATE UNIQUE INDEX pregnancy_losses_farm_id_pregnancy_id_key ON pregnancy_losses (farm_id, pregnancy_id)
   WHERE voided_at IS NULL;
+-- The unique index above skips voided rows; this one serves every farm-scoped query.
+CREATE INDEX pregnancy_losses_farm_id_pregnancy_id_idx ON pregnancy_losses (farm_id, pregnancy_id);
 
 -- Live calves are animals that point here (twins: two animals). A stillborn calf is only counted.
 -- insemination_id, not pregnancy_id: the notebook may lack the pregnancy confirmation.
@@ -104,6 +106,8 @@ CREATE TABLE weanings (
 
 CREATE UNIQUE INDEX weanings_farm_id_calf_id_key ON weanings (farm_id, calf_id)
   WHERE voided_at IS NULL;
+-- The unique index above skips voided rows; this one serves every farm-scoped query.
+CREATE INDEX weanings_farm_id_calf_id_idx ON weanings (farm_id, calf_id);
 
 -- Checked at commit, so an animal may arrive before its calving, as long as both are in
 -- the same transaction.

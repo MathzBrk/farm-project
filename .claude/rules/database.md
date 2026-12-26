@@ -39,10 +39,10 @@ Every record belongs to one farm, and one family must never see another farm's a
 - Conventions for new tables:
   - `id uuid PRIMARY KEY` with **no default**: ids are UUIDv7 generated on the phone, so a record keeps its id while it waits offline.
   - Timestamps are `timestamptz`; dates without time (an insemination date) are `date`.
-  - Every farm-scoped record has `registered_by uuid NOT NULL` and `registered_at timestamptz NOT NULL` (who recorded it, by the phone's clock), and `created_at timestamptz NOT NULL DEFAULT now()` (when it reached the server).
+  - Every farm-scoped record except `memberships` (which only ties a user to a farm) has `registered_by uuid NOT NULL` and `registered_at timestamptz NOT NULL` (who recorded it, by the phone's clock), and `created_at timestamptz NOT NULL DEFAULT now()` (when it reached the server).
   - A record that can be undone has `voided_at timestamptz` and `voided_by uuid`, set together (`<table>_voided_check`). Voided rows stay, so other phones learn about the undo; queries filter `voided_at IS NULL`.
   - Foreign keys between farm-scoped tables include `farm_id`: `FOREIGN KEY (farm_id, animal_id) REFERENCES animals (farm_id, id)`, and the author's `FOREIGN KEY (farm_id, registered_by) REFERENCES memberships (farm_id, user_id)`. The target needs `UNIQUE (farm_id, id)`. A record can then never point to another farm.
-  - Those composite keys start with `farm_id` and serve as its index; add a separate index only for a query that needs it.
+  - Every farm-scoped table has a non-partial index that starts with `farm_id`. A `UNIQUE` key such as `UNIQUE (farm_id, id)` is one; a foreign key creates no index, and a partial index serves only queries that repeat its `WHERE`. Otherwise add `CREATE INDEX <table>_farm_id_<columns>_idx ON <table> (farm_id, …)`. Checked by `apps/api/test/schema-farm-scope.integration.test.ts`.
   - Name constraints explicitly (`<table>_<columns>_key`, `_fkey`, `_check`) so errors can be mapped.
 - Migrations run in one transaction with order checks (`pnpm db:migrate`). Integration tests apply them to `app_test` before running.
 

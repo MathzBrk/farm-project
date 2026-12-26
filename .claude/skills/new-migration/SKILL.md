@@ -52,6 +52,9 @@ CREATE TABLE <table> (
   CONSTRAINT <table>_voided_by_fkey FOREIGN KEY (farm_id, voided_by) REFERENCES memberships (farm_id, user_id),
   CONSTRAINT <table>_voided_check CHECK ((voided_at IS NULL) = (voided_by IS NULL))
 );
+
+-- Only when no UNIQUE key above starts with farm_id: foreign keys create no index.
+CREATE INDEX <table>_farm_id_idx ON <table> (farm_id);
 ```
 
 ## 4. Apply and verify

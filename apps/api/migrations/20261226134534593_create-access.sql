@@ -3,7 +3,7 @@
 -- Write a new migration to change or undo an earlier one.
 
 -- Ids are UUIDv7 generated on the phone, so they have no default.
--- Every farm-scoped table that follows repeats these columns:
+-- Every farm-scoped table except memberships repeats these columns:
 --   registered_by / registered_at  who recorded it and when, by the phone's clock
 --   created_at                     when it reached the server
 --   voided_at / voided_by          "undo": the row stays but no longer counts
