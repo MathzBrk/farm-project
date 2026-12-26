@@ -1,5 +1,5 @@
 import { type Action, nursingCalves } from '@family-herd/domain/herd';
-import { Camera, Plus } from 'lucide-react';
+import { Camera, LogOut, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -47,6 +47,12 @@ export function ProfileActions({ animal }: ActionsProps) {
       )}
       {offers('registerWeaning') && <NursingCalves animal={animal} />}
       <NursingNote animal={animal} />
+      {offers('registerExit') && (
+        <ActionLink to={`/animals/${id}/exit`} variant="destructive">
+          <LogOut aria-hidden />
+          Vendeu ou morreu
+        </ActionLink>
+      )}
     </div>
   );
 }
@@ -108,7 +114,7 @@ function NursingNote({ animal: { isNursing, records } }: ActionsProps) {
 interface ActionLinkProps {
   readonly to: string;
   /** Outlined, unless it is the main thing to do now. */
-  readonly variant?: 'default' | 'outline' | 'ghost';
+  readonly variant?: 'default' | 'outline' | 'ghost' | 'destructive';
   readonly children: ReactNode;
 }
 

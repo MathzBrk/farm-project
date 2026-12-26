@@ -49,7 +49,7 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
         </div>
         <p className="text-muted-foreground">{animalDescription(records.animal, today)}</p>
       </div>
-      {exit && <ExitNotice exit={exit} sex={records.animal.sex} />}
+      {exit && <ExitNotice animal={animal} exit={exit} />}
       <ProfileActions animal={animal} />
       <ProfileTabs animal={animal} />
     </div>
