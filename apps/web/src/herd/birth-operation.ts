@@ -25,7 +25,10 @@ export function birthOperation(
   const motherId = mother.animal.id;
   const calving = calvingOn(mother, day);
   if (calving) {
-    const birth = { bornOn: day, motherId, calvingId: calving.id, fatherName: null };
+    // Without an insemination, each calf of the calving has the father written down.
+    const twin = mother.offspring.find(({ animal }) => animal.calvingId === calving.id);
+    const fatherName = calving.inseminationId === null ? (twin?.animal.fatherName ?? null) : null;
+    const birth = { bornOn: day, motherId, calvingId: calving.id, fatherName };
     return { type: 'registerAnimal', data: { ...calf, ...birth } };
   }
   return calvingWith(mother, { calves: [calf], stillbornCount: 0 }, day, newCalvingId);

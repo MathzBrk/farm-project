@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
@@ -120,14 +120,63 @@ describe('NewAnimalForm', () => {
     expect(screen.getByText('Vazia')).toBeInTheDocument();
   });
 
-  it('says each answer that is missing in the last step', () => {
+  it('does not skip a step on a double tap', () => {
+    startAt('/animals/new');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: goOn }), { detail: 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: goOn }), { detail: 2 });
+
+    expect(screen.getByRole('heading', { name: 'Nome e número' })).toBeInTheDocument();
+  });
+
+  it('keeps the answers of a step when going back to it', () => {
+    startAt('/animals/new');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Lua' } });
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.getByLabelText('Nome')).toHaveValue('Lua');
+  });
+
+  it('offers a mother that already left, after the others', () => {
     startAt('/animals/new');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
+
+    fireEvent.click(screen.getByRole('radio', { name: /Nasceu aqui/ }));
+
+    const mothers = within(screen.getByRole('group', { name: 'Quem é a mãe?' }));
+    const [left, unknown] = mothers.getAllByRole('radio').slice(-2);
+    expect(left).toHaveAccessibleName(/Malhada.*Vendida/);
+    expect(unknown).toHaveAccessibleName(/Não sei/);
+  });
+
+  it('asks how the animal came to be here before saving', () => {
+    startAt('/animals/new');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
+
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+
     expect(screen.getByRole('button', { name: 'Escolha como chegou' })).toBeDisabled();
+  });
+
+  it('asks the mother of an animal born here', () => {
+    startAt('/animals/new');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
+    fireEvent.click(screen.getByRole('button', { name: goOn }));
 
     fireEvent.click(screen.getByRole('radio', { name: /Nasceu aqui/ }));
 
