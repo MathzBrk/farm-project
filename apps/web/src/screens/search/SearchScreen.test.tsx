@@ -60,4 +60,17 @@ describe('SearchScreen', () => {
     expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveValue('');
     expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveFocus();
   });
+
+  it('goes back to the start when the app was opened here, even after typing', () => {
+    startAt('/search');
+    render(<App />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Procurar' }), {
+      target: { value: 'mimosa' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Início' }));
+
+    expect(window.location.pathname).toBe('/');
+    expect(screen.getByRole('heading', { name: 'Bom dia, Rosana' })).toBeInTheDocument();
+  });
 });
