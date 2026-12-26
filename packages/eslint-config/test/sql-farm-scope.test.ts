@@ -44,6 +44,23 @@ describe('ARCH-11 farm-scoped SQL', () => {
     expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
   });
 
+  it.each([
+    ["const sql = 'SELECT name FROM farms WHERE id = $1';", 'farms'],
+    ["const sql = 'INSERT INTO users (id, name) VALUES ($1, $2)';", 'users'],
+  ])('allows %s, because the API allowlists %s', async (statement) => {
+    const messages = await lint(`${statement}\nexport { sql };\n`);
+
+    expect(messages.filter((m) => m.ruleId === RULE)).toEqual([]);
+  });
+
+  it('still rejects a table outside the API allowlist next to an allowlisted one', async () => {
+    const messages = await lint(
+      "export const sql = 'SELECT a.name FROM animals a JOIN users u ON u.id = a.registered_by';\n",
+    );
+
+    expect(archMessages(messages, RULE, 'ARCH-11')).toHaveLength(1);
+  });
+
   it('allows an allowlisted table', async () => {
     const messages = await lintAt(
       "export const sql = 'SELECT * FROM farms WHERE id = $1';\n",

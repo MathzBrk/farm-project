@@ -285,8 +285,20 @@ export function apiConfig({ root }) {
     })),
     {
       files: [API.src],
-      // Tables that are legitimately not farm-scoped, each with the reason (farms arrives in M1).
-      rules: { 'family-herd/sql-farm-scope': ['error', { allowTables: [] }] },
+      // Tables that are legitimately not farm-scoped, each with the reason.
+      rules: {
+        'family-herd/sql-farm-scope': [
+          'error',
+          {
+            allowTables: [
+              // The farm itself: its id is the farm_id of every other table.
+              'farms',
+              // A person may belong to several farms; memberships ties a user to a farm.
+              'users',
+            ],
+          },
+        ],
+      },
     },
     {
       // Tests sit next to the use case they cover.
