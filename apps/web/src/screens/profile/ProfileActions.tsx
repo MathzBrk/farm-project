@@ -40,7 +40,7 @@ export function ProfileActions({ animal }: ActionsProps) {
 }
 
 /** Less common than the main action, two by two. An old event can come at any time. */
-function OtherActions({ animal: { id, actions, breeding, records } }: ActionsProps) {
+function OtherActions({ animal: { id, actions, breeding, isNursing, records } }: ActionsProps) {
   if (records.animal.exit !== null) return null;
   const photo = (
     <ActionLink to={recordPath(id, 'photo')}>
@@ -83,7 +83,7 @@ function OtherActions({ animal: { id, actions, breeding, records } }: ActionsPro
   return (
     <Pair>
       {photo}
-      {breeding.type === 'pregnant' && (
+      {(breeding.type === 'pregnant' || (records.weaning === null && !isNursing)) && (
         <ActionLink to={notebook}>
           <Book aria-hidden />
           Do caderno

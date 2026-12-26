@@ -89,8 +89,10 @@ function calvingOperations(
   ];
 }
 
-/** The photos of the live calves, each one taken on the day of the calving. */
-export const calfPhotos = (calves: readonly CalfDraft[], takenOn: LocalDate) =>
+/** The photos of the live calves. One from the gallery counts as taken on the day of the calving. */
+export const calfPhotos = (calves: readonly CalfDraft[], day: LocalDate, today: LocalDate) =>
   calves.flatMap(({ id, kind, photo }) =>
-    photo && (kind === 'F' || kind === 'M') ? [{ photo, animalId: id, takenOn }] : [],
+    photo && (kind === 'F' || kind === 'M')
+      ? [{ photo, animalId: id, takenOn: photo.isFromCamera ? today : day }]
+      : [],
   );
