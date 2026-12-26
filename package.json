@@ -20,6 +20,7 @@
     "lint:root": "eslint . --ignore-pattern 'apps/**'",
     "typecheck:root": "tsc -p tsconfig.json",
     "db:migrate": "pnpm --filter @family-herd/api db:migrate",
+    "e2e": "pnpm --filter @family-herd/web e2e",
     "smoke": "turbo run build && node scripts/smoke.ts",
     "knip": "knip",
     "test:root": "vitest run",

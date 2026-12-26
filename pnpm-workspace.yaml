@@ -74,3 +74,4 @@ catalog:
   turbo: ^2.11.4
   prettier: ^3.9.9
   typescript: ~6.0.3
+  '@playwright/test': ^1.66.1
