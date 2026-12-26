@@ -11,47 +11,55 @@ import {
 } from './animal-labels';
 
 const mimosa = anAnimal({ id: 'mimosa', name: 'Mimosa' });
+const tagged = anAnimal({ id: 'tagged', earTag: '012' });
 const nameless = anAnimal({ id: 'nameless' });
-const OPEN: BreedingState = { type: 'open' };
 
 describe('animalLabel', () => {
-  it('is the name, or the tag when there is no name', () => {
-    expect(animalLabel(anAnimal({ name: 'Estrela', earTag: '031' }), null)).toBe('Estrela');
-    expect(animalLabel(anAnimal({ earTag: '031' }), mimosa)).toBe('nº 031');
-  });
+  it.each([
+    ['the name', anAnimal({ name: 'Estrela', earTag: '031' }), null, 'Estrela'],
+    ['the tag without a name', anAnimal({ earTag: '031' }), mimosa, 'nº 031'],
+    ['the mother without both', anAnimal(), mimosa, 'Filha da Mimosa'],
+    ['the tag of the mother', anAnimal({ sex: 'M' }), tagged, 'Filho da nº 012'],
+    ['the sex when the mother has nothing either', anAnimal(), nameless, 'Fêmea sem nome'],
+    ['the sex without a mother', anAnimal({ sex: 'M' }), null, 'Macho sem nome'],
+  ])('is %s', (_, animal, mother, label) => {
+    const result = animalLabel(animal, mother);
 
-  it('is the mother or the sex when there is neither', () => {
-    expect(animalLabel(anAnimal(), mimosa)).toBe('Filha da Mimosa');
-    expect(animalLabel(anAnimal({ sex: 'M' }), anAnimal({ earTag: '012' }))).toBe(
-      'Filho da nº 012',
-    );
-    expect(animalLabel(anAnimal(), nameless)).toBe('Fêmea sem nome');
-    expect(animalLabel(anAnimal({ sex: 'M' }), null)).toBe('Macho sem nome');
+    expect(result).toBe(label);
   });
 });
 
 describe('animalMention', () => {
-  it('fits in the middle of a sentence', () => {
-    expect(animalMention(mimosa, null)).toBe('a Mimosa');
-    expect(animalMention(anAnimal({ sex: 'M', earTag: '040' }), null)).toBe('o nº 040');
-    expect(animalMention(anAnimal(), mimosa)).toBe('a filha da Mimosa');
+  it.each([
+    [mimosa, null, 'a Mimosa'],
+    [anAnimal({ sex: 'M', earTag: '040' }), null, 'o nº 040'],
+    [anAnimal(), mimosa, 'a filha da Mimosa'],
+  ])('fits in the middle of a sentence', (animal, mother, mention) => {
+    const result = animalMention(animal, mother);
+
+    expect(result).toBe(mention);
   });
 });
 
 describe('animalDescription', () => {
-  it('shows only what is known', () => {
-    const today = '2026-12-14';
-    const known = anAnimal({ breed: 'Gir', bornOn: '2014-02-15' });
+  it.each([
+    [anAnimal({ breed: 'Gir', bornOn: '2014-02-15' }), 'Fêmea · Gir · 12 anos'],
+    [anAnimal({ sex: 'M' }), 'Macho'],
+  ])('shows only what is known', (animal, description) => {
+    const result = animalDescription(animal, '2026-12-14');
 
-    expect(animalDescription(known, today)).toBe('Fêmea · Gir · 12 anos');
-    expect(animalDescription(anAnimal({ sex: 'M' }), today)).toBe('Macho');
+    expect(result).toBe(description);
   });
 });
 
 describe('tagLabel', () => {
-  it('says when there is no tag', () => {
-    expect(tagLabel(anAnimal({ earTag: '008' }))).toBe('nº 008');
-    expect(tagLabel(anAnimal())).toBe('sem brinco');
+  it.each([
+    [anAnimal({ earTag: '008' }), 'nº 008'],
+    [anAnimal(), 'sem brinco'],
+  ])('is the tag, or says there is none', (animal, label) => {
+    const result = tagLabel(animal);
+
+    expect(result).toBe(label);
   });
 });
 
@@ -65,15 +73,18 @@ describe('stateLabel', () => {
     ...registration,
   };
   const died: Exit = { reason: 'died', leftOn: '2026-06-30', deathCause: null, ...registration };
+  const breeding: BreedingState = { type: 'open' };
 
   it.each([
-    ['Vazia', { animal: anAnimal(), isNursing: false, breeding: OPEN }],
-    ['Mamando', { animal: anAnimal(), isNursing: true, breeding: OPEN }],
-    ['Garrote', { animal: anAnimal({ sex: 'M' }), isNursing: false, breeding: OPEN }],
-    ['Vendida', { animal: anAnimal({ exit: sold }), isNursing: false, breeding: OPEN }],
-    ['Vendido', { animal: anAnimal({ sex: 'M', exit: sold }), isNursing: false, breeding: OPEN }],
-    ['Morreu', { animal: anAnimal({ exit: died }), isNursing: false, breeding: OPEN }],
+    ['Vazia', { animal: anAnimal(), isNursing: false, breeding }],
+    ['Mamando', { animal: anAnimal(), isNursing: true, breeding }],
+    ['Garrote', { animal: anAnimal({ sex: 'M' }), isNursing: false, breeding }],
+    ['Vendida', { animal: anAnimal({ exit: sold }), isNursing: false, breeding }],
+    ['Vendido', { animal: anAnimal({ sex: 'M', exit: sold }), isNursing: false, breeding }],
+    ['Morreu', { animal: anAnimal({ exit: died }), isNursing: false, breeding }],
   ])('is %s', (label, facts) => {
-    expect(stateLabel(facts)).toBe(label);
+    const result = stateLabel(facts);
+
+    expect(result).toBe(label);
   });
 });

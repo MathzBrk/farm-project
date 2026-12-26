@@ -10,47 +10,56 @@ import { SAMPLE_PHOTOS } from './sample-photos';
 const urls = new Map(SAMPLE_PHOTOS.map((photo) => [photo.id, photo.urls]));
 
 describe.each(['2026-12-14', '2027-03-01', '2028-02-29'])('sample herd on %s', (today) => {
-  const views = animalViews(sampleHerd(today), urls, today);
-  const view = (id: string): AnimalView | undefined => views.find((animal) => animal.id === id);
-
   it('is what the server would send', () => {
     const herd = sampleHerd(today);
 
     expect(pullResponseSchema.parse(herd)).toEqual(herd);
   });
 
-  it.each([
-    [ANIMAL.boneca, 'Vazia'],
-    [ANIMAL.estrela31, 'Inseminada'],
-    [ANIMAL.estrela, 'Prenhe'],
-    [ANIMAL.mimosa, 'Prenhe'],
-    [ANIMAL.pintada, 'Mamando'],
-    [ANIMAL.fumaca, 'Garrote'],
-    [ANIMAL.malhada, 'Vendida'],
-  ])('has the animal %s as %s', (id, state) => {
-    expect(view(id)?.stateLabel).toBe(state);
+  it('has an animal in each state', () => {
+    const views = animalViews(sampleHerd(today), urls, today);
+
+    const states = new Map(views.map(({ id, stateLabel }) => [id, stateLabel]));
+    expect(Object.fromEntries(states)).toMatchObject({
+      [ANIMAL.boneca]: 'Vazia',
+      [ANIMAL.estrela31]: 'Inseminada',
+      [ANIMAL.estrela]: 'Prenhe',
+      [ANIMAL.mimosa]: 'Prenhe',
+      [ANIMAL.pintada]: 'Mamando',
+      [ANIMAL.fumaca]: 'Garrote',
+      [ANIMAL.malhada]: 'Vendida',
+    });
   });
 
   it('has cows due in the next days, in the next weeks and later', () => {
+    const views = animalViews(sampleHerd(today), urls, today);
+
     const groups = views.flatMap(({ breeding }) =>
       breeding.type === 'pregnant' ? breeding.expectedCalving.group : [],
     );
-
     expect(groups.toSorted()).toEqual([
-      ...Array.from({ length: 1 }, () => 'later'),
-      ...Array.from({ length: 4 }, () => 'nextDays'),
-      ...Array.from({ length: 2 }, () => 'nextWeeks'),
+      'later',
+      ...['nextDays', 'nextDays', 'nextDays', 'nextDays'],
+      ...['nextWeeks', 'nextWeeks'],
     ]);
   });
+});
 
-  it('has an animal without a photo, and the latest photo as the cover of the others', () => {
-    expect(view(ANIMAL.morena)?.cover).toBeNull();
-    expect(view(ANIMAL.estrela)?.cover?.full).toContain('estrela');
+describe('animalViews', () => {
+  it('covers an animal with its latest photo, and leaves one without photos uncovered', () => {
+    const views = animalViews(sampleHerd('2026-12-14'), urls, '2026-12-14');
+
+    expect(find(views, ANIMAL.estrela)?.cover?.full).toContain('estrela');
+    expect(find(views, ANIMAL.morena)?.cover).toBeNull();
   });
 
   it('tells the father from the insemination, or from the animal when there is none', () => {
-    expect(view(ANIMAL.pintada)?.father).toBe('Jaguar');
-    expect(view(ANIMAL.estrela)?.father).toBe('Radar');
-    expect(view(ANIMAL.mimosa)?.father).toBeNull();
+    const views = animalViews(sampleHerd('2026-12-14'), urls, '2026-12-14');
+
+    expect(find(views, ANIMAL.pintada)?.father).toBe('Jaguar');
+    expect(find(views, ANIMAL.estrela)?.father).toBe('Radar');
+    expect(find(views, ANIMAL.mimosa)?.father).toBeNull();
   });
 });
+
+const find = (views: readonly AnimalView[], id: string) => views.find((view) => view.id === id);

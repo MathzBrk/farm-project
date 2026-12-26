@@ -16,26 +16,38 @@ const recording = {
 };
 const byJunior = { registeredBy: MEMBER.junior, registeredAt: recording.registeredAt };
 
-const record = (operations: readonly HerdOperation[], start: PullResponse = herd) =>
-  recordAll(start, operations, recording);
-
-function recorded(operations: readonly HerdOperation[], start?: PullResponse): PullResponse {
-  const outcome = record(operations, start);
+/** The herd after a recording that has to work. */
+function herdOf(outcome: ReturnType<typeof recordAll>): PullResponse {
   if (!outcome.ok) throw new Error(outcome.error);
   return outcome.value;
 }
 
 const animalIn = ({ animals }: PullResponse, id: string) =>
   animals.find((animal) => animal.id === id);
-const inseminationOf = (cowId: string) =>
-  herd.inseminations.findLast((insemination) => insemination.cowId === cowId)?.id ?? '';
-const pregnancyOf = (cowId: string) =>
-  herd.pregnancies.findLast((pregnancy) => pregnancy.cowId === cowId)?.id ?? '';
+const lastOf = (events: readonly { id: string; cowId: string }[], cowId: string) =>
+  events.findLast((event) => event.cowId === cowId)?.id ?? '';
 
-const insemination: HerdOperation = {
+const insemination = {
   type: 'registerInsemination',
   data: { inseminationId: 'i', cowId: ANIMAL.boneca, fatherName: 'Jaguar', occurredOn: TODAY },
+} satisfies HerdOperation;
+/** Goes back to the insemination above. */
+const pregnancyOfBoneca: HerdOperation = {
+  type: 'registerPregnancy',
+  data: { pregnancyId: 'p', cowId: ANIMAL.boneca, inseminationId: 'i', confirmedOn: TODAY },
 };
+const calving = ({ inseminationId }: { inseminationId: string }): HerdOperation => ({
+  type: 'registerCalving',
+  data: {
+    calvingId: 'c',
+    cowId: ANIMAL.estrela,
+    inseminationId,
+    occurredOn: TODAY,
+    stillbornCount: 1,
+    fatherName: null,
+    calves: [{ animalId: 'calf', name: 'Lua', earTag: null, sex: 'F', breed: null }],
+  },
+});
 const sale: HerdOperation = {
   type: 'registerExit',
   data: {
@@ -60,41 +72,57 @@ const newAnimal = {
 
 describe('recordAll', () => {
   it('registers an animal', () => {
-    const after = recorded([{ type: 'registerAnimal', data: newAnimal }]);
+    const outcome = recordAll(herd, [{ type: 'registerAnimal', data: newAnimal }], recording);
 
-    expect(animalIn(after, 'new')).toMatchObject({ name: 'Lua', ...byJunior });
+    expect(animalIn(herdOf(outcome), 'new')).toMatchObject({ name: 'Lua', ...byJunior });
   });
 
   it('updates an animal and keeps who registered it', () => {
-    const after = recorded([
-      { type: 'updateAnimal', data: { animalId: ANIMAL.mimosa, changes: { fatherName: 'Radar' } } },
-    ]);
+    const update: HerdOperation = {
+      type: 'updateAnimal',
+      data: { animalId: ANIMAL.mimosa, changes: { fatherName: 'Radar' } },
+    };
 
-    expect(animalIn(after, ANIMAL.mimosa)).toEqual({
+    const outcome = recordAll(herd, [update], recording);
+
+    expect(animalIn(herdOf(outcome), ANIMAL.mimosa)).toEqual({
       ...animalIn(herd, ANIMAL.mimosa),
       fatherName: 'Radar',
     });
   });
 
-  it('records an exit and undoes it', () => {
-    const sold = recorded([sale]);
-    const back = recorded([{ type: 'undoExit', data: { animalId: ANIMAL.boneca } }], sold);
+  it('records an exit', () => {
+    const outcome = recordAll(herd, [sale], recording);
 
-    expect(animalIn(sold, ANIMAL.boneca)?.exit).toMatchObject({ reason: 'sold', ...byJunior });
-    expect(back).toEqual(herd);
+    expect(animalIn(herdOf(outcome), ANIMAL.boneca)?.exit).toMatchObject({
+      reason: 'sold',
+      ...byJunior,
+    });
+  });
+
+  it('undoes an exit as if it had never been recorded', () => {
+    const undo: HerdOperation = { type: 'undoExit', data: { animalId: ANIMAL.boneca } };
+
+    const outcome = recordAll(herd, [sale, undo], recording);
+
+    expect(herdOf(outcome)).toEqual(herd);
   });
 
   it('brings an animal back without its tag when another one uses it now', () => {
-    const after = recorded([
+    const operations: HerdOperation[] = [
       { type: 'registerAnimal', data: { ...newAnimal, earTag: '27' } },
       { type: 'undoExit', data: { animalId: ANIMAL.malhada } },
-    ]);
+    ];
 
-    expect(animalIn(after, ANIMAL.malhada)).toMatchObject({ exit: null, earTag: null });
+    const outcome = recordAll(herd, operations, recording);
+
+    expect(animalIn(herdOf(outcome), ANIMAL.malhada)).toMatchObject({ exit: null, earTag: null });
   });
 
   it('records an insemination', () => {
-    expect(recorded([insemination]).inseminations.at(-1)).toMatchObject({
+    const outcome = recordAll(herd, [insemination], recording);
+
+    expect(herdOf(outcome).inseminations.at(-1)).toMatchObject({
       cowId: ANIMAL.boneca,
       fatherName: 'Jaguar',
       ...byJunior,
@@ -102,127 +130,106 @@ describe('recordAll', () => {
   });
 
   it('records a pregnancy', () => {
-    const data = {
-      pregnancyId: 'p',
-      cowId: ANIMAL.estrela31,
-      inseminationId: inseminationOf(ANIMAL.estrela31),
-      confirmedOn: TODAY,
+    const inseminationId = lastOf(herd.inseminations, ANIMAL.estrela31);
+    const pregnancy: HerdOperation = {
+      type: 'registerPregnancy',
+      data: { pregnancyId: 'p', cowId: ANIMAL.estrela31, inseminationId, confirmedOn: TODAY },
     };
 
-    expect(recorded([{ type: 'registerPregnancy', data }]).pregnancies.at(-1)).toMatchObject({
-      id: 'p',
-      ...byJunior,
-    });
+    const outcome = recordAll(herd, [pregnancy], recording);
+
+    expect(herdOf(outcome).pregnancies.at(-1)).toMatchObject({ id: 'p', ...byJunior });
   });
 
   it('records the loss of a pregnancy', () => {
-    const data = {
-      pregnancyLossId: 'l',
-      cowId: ANIMAL.estrela,
-      pregnancyId: pregnancyOf(ANIMAL.estrela),
-      occurredOn: TODAY,
+    const pregnancyId = lastOf(herd.pregnancies, ANIMAL.estrela);
+    const loss: HerdOperation = {
+      type: 'registerPregnancyLoss',
+      data: { pregnancyLossId: 'l', cowId: ANIMAL.estrela, pregnancyId, occurredOn: TODAY },
     };
 
-    expect(recorded([{ type: 'registerPregnancyLoss', data }]).pregnancyLosses).toMatchObject([
-      { id: 'l', ...byJunior },
-    ]);
+    const outcome = recordAll(herd, [loss], recording);
+
+    expect(herdOf(outcome).pregnancyLosses).toMatchObject([{ id: 'l', ...byJunior }]);
   });
 
   it('records a calving and its calves', () => {
-    const calf = { animalId: 'calf', name: 'Lua', earTag: null, sex: 'F', breed: null } as const;
-    const data = {
-      calvingId: 'c',
-      cowId: ANIMAL.estrela,
-      inseminationId: inseminationOf(ANIMAL.estrela),
-      occurredOn: TODAY,
-      stillbornCount: 1,
-      fatherName: null,
-      calves: [calf],
-    };
-    const after = recorded([{ type: 'registerCalving', data }]);
+    const inseminationId = lastOf(herd.inseminations, ANIMAL.estrela);
+    const operation = calving({ inseminationId });
 
+    const outcome = recordAll(herd, [operation], recording);
+
+    const after = herdOf(outcome);
     expect(after.calvings.at(-1)).toMatchObject({ id: 'c', stillbornCount: 1, ...byJunior });
     expect(animalIn(after, 'calf')).toMatchObject({ calvingId: 'c', motherId: ANIMAL.estrela });
   });
 
   it('records a weaning', () => {
-    const data = { weaningId: 'w', calfId: ANIMAL.pintada, occurredOn: TODAY };
+    const weaning: HerdOperation = {
+      type: 'registerWeaning',
+      data: { weaningId: 'w', calfId: ANIMAL.pintada, occurredOn: TODAY },
+    };
 
-    expect(recorded([{ type: 'registerWeaning', data }]).weanings.at(-1)).toMatchObject({
-      id: 'w',
-      ...byJunior,
-    });
+    const outcome = recordAll(herd, [weaning], recording);
+
+    expect(herdOf(outcome).weanings.at(-1)).toMatchObject({ id: 'w', ...byJunior });
   });
 
   it('corrects the semen of an insemination', () => {
-    const inseminationId = inseminationOf(ANIMAL.estrela31);
-    const after = recorded([
-      { type: 'correctInseminationFather', data: { inseminationId, fatherName: 'Apolo' } },
-    ]);
+    const inseminationId = lastOf(herd.inseminations, ANIMAL.estrela31);
+    const correction: HerdOperation = {
+      type: 'correctInseminationFather',
+      data: { inseminationId, fatherName: 'Apolo' },
+    };
 
-    expect(after.inseminations.find(({ id }) => id === inseminationId)?.fatherName).toBe('Apolo');
+    const outcome = recordAll(herd, [correction], recording);
+
+    const corrected = herdOf(outcome).inseminations.find(({ id }) => id === inseminationId);
+    expect(corrected?.fatherName).toBe('Apolo');
   });
 
   it('records a photo and a note', () => {
-    const after = recorded([
-      {
-        type: 'registerPhoto',
-        data: { photoId: 'f', animalId: ANIMAL.boneca, takenOn: TODAY },
-      },
+    const operations: HerdOperation[] = [
+      { type: 'registerPhoto', data: { photoId: 'f', animalId: ANIMAL.boneca, takenOn: TODAY } },
       {
         type: 'registerNote',
         data: { noteId: 'n', animalId: ANIMAL.boneca, body: 'Mansa', notedOn: TODAY },
       },
-    ]);
+    ];
 
+    const outcome = recordAll(herd, operations, recording);
+
+    const after = herdOf(outcome);
     expect(after.photos.at(-1)).toMatchObject({ id: 'f', ...byJunior });
     expect(after.notes.at(-1)).toMatchObject({ body: 'Mansa', ...byJunior });
   });
 
   it('lets an operation see the one before it', () => {
-    const pregnancy: HerdOperation = {
-      type: 'registerPregnancy',
-      data: { pregnancyId: 'p', cowId: ANIMAL.boneca, inseminationId: 'i', confirmedOn: TODAY },
-    };
+    const outcome = recordAll(herd, [insemination, pregnancyOfBoneca], recording);
 
-    expect(record([insemination, pregnancy]).ok).toBe(true);
-    expect(record([pregnancy])).toEqual({ ok: false, error: 'RECORD_NOT_FOUND' });
+    expect(herdOf(outcome).pregnancies.at(-1)).toMatchObject({ inseminationId: 'i' });
   });
 
   it('refuses all of them when one is refused', () => {
-    const tomorrow = { ...insemination.data, occurredOn: '2026-12-15' };
+    const tomorrow: HerdOperation = {
+      type: 'registerInsemination',
+      data: { ...insemination.data, occurredOn: '2026-12-15' },
+    };
 
-    expect(record([sale, { type: 'registerInsemination', data: tomorrow }])).toEqual({
-      ok: false,
-      error: 'DATE_IN_FUTURE',
-    });
+    const outcome = recordAll(herd, [sale, tomorrow], recording);
+
+    expect(outcome).toEqual({ ok: false, error: 'DATE_IN_FUTURE' });
   });
 
   it.each<[string, HerdOperation]>([
-    ['cow', { ...insemination, data: { ...insemination.data, cowId: 'nobody' } }],
+    ['cow', { type: 'registerInsemination', data: { ...insemination.data, cowId: 'nobody' } }],
     ['mother', { type: 'registerAnimal', data: { ...newAnimal, motherId: 'nobody' } }],
     ['calving', { type: 'registerAnimal', data: { ...newAnimal, calvingId: 'none' } }],
+    ['insemination of a pregnancy', pregnancyOfBoneca],
+    ['insemination of a calving', calving({ inseminationId: 'none' })],
     [
-      'insemination',
-      {
-        type: 'correctInseminationFather',
-        data: { inseminationId: 'none', fatherName: null },
-      },
-    ],
-    [
-      'insemination of the calving',
-      {
-        type: 'registerCalving',
-        data: {
-          calvingId: 'c',
-          cowId: ANIMAL.estrela,
-          inseminationId: 'none',
-          occurredOn: TODAY,
-          stillbornCount: 0,
-          fatherName: null,
-          calves: [],
-        },
-      },
+      'insemination to correct',
+      { type: 'correctInseminationFather', data: { inseminationId: 'none', fatherName: null } },
     ],
     [
       'pregnancy',
@@ -237,6 +244,8 @@ describe('recordAll', () => {
       },
     ],
   ])('refuses a %s that does not exist', (_, operation) => {
-    expect(record([operation])).toEqual({ ok: false, error: 'RECORD_NOT_FOUND' });
+    const outcome = recordAll(herd, [operation], recording);
+
+    expect(outcome).toEqual({ ok: false, error: 'RECORD_NOT_FOUND' });
   });
 });
