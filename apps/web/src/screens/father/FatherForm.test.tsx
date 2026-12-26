@@ -44,6 +44,7 @@ describe('FatherForm', () => {
       fireEvent.change(field, { target: { value: ['Sol', 'Trovão'][index] } });
     });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Não sei/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
     fireEvent.click(screen.getByRole('link', { name: /Sol/ }));
     fireEvent.click(screen.getByRole('link', { name: /Adicionar pai/ }));

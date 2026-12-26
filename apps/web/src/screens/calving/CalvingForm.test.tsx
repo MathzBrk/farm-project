@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
@@ -7,6 +7,11 @@ import { ANIMAL } from '@/mock/sample-ids';
 import { startAt } from '../../../test/start-at';
 
 describe('CalvingForm', () => {
+  beforeEach(() => {
+    URL.createObjectURL = () => 'blob:calf';
+    URL.revokeObjectURL = () => undefined;
+  });
+
   it('asks two steps when the insemination tells the semen', () => {
     startAt(`/animals/${ANIMAL.estrela}`);
     render(<App />);
@@ -33,7 +38,18 @@ describe('CalvingForm', () => {
     expect(screen.getByText('Sêmen Radar')).toBeInTheDocument();
   });
 
-  it('records three calves at most, one of them stillborn', () => {
+  it('offers three calves at most', () => {
+    startAt(`/animals/${ANIMAL.estrela}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
+
+    expect(screen.queryByRole('button', { name: /Nasceu mais um/ })).not.toBeInTheDocument();
+  });
+
+  it('records three calves, one of them stillborn', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -42,7 +58,6 @@ describe('CalvingForm', () => {
     const first = within(screen.getByRole('region', { name: '1º bezerro' }));
     const second = within(screen.getByRole('region', { name: '2º bezerro' }));
     const third = within(screen.getByRole('region', { name: '3º bezerro' }));
-    expect(screen.queryByRole('button', { name: /Nasceu mais um/ })).not.toBeInTheDocument();
     fireEvent.click(first.getByRole('radio', { name: 'Fêmea' }));
     fireEvent.change(first.getByLabelText('Nome (se já tiver)'), { target: { value: 'Lua' } });
     fireEvent.click(second.getByRole('radio', { name: 'Macho' }));
@@ -55,12 +70,68 @@ describe('CalvingForm', () => {
     expect(screen.getByRole('link', { name: /Sol/ })).toBeInTheDocument();
   });
 
-  it('accepts a calving with only a stillborn calf, which has no name and no photo', () => {
+  it('asks no name and no photo of a stillborn calf', () => {
+    startAt(`/animals/${ANIMAL.estrela}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
+
+    expect(screen.queryByLabelText('Nome (se já tiver)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Tirar foto')).not.toBeInTheDocument();
+  });
+
+  it('does not ask the semen when no calf lived and there is no insemination', () => {
+    startAt(`/animals/${ANIMAL.boneca}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
+
+    expect(screen.getByRole('button', { name: 'Salvar parto' })).toBeEnabled();
+  });
+
+  it('waits for an answer about the semen, so a double tap does not skip it', () => {
+    startAt(`/animals/${ANIMAL.boneca}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(screen.getByRole('button', { name: 'Escolha o sêmen' })).toBeDisabled();
+  });
+
+  it('goes on after going back with a photo and no sex', () => {
+    startAt(`/animals/${ANIMAL.boneca}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.change(screen.getByLabelText('Tirar foto'), {
+      target: { files: [new File(['calf'], 'calf.jpg', { type: 'image/jpeg' })] },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+  });
+
+  it('refuses a second calving on the same day', () => {
+    startAt(`/animals/${ANIMAL.mimosa}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: /Outro dia/ }));
+
+    fireEvent.change(screen.getByLabelText('Quando nasceu? Data'), {
+      target: { value: '2026-01-20' },
+    });
+
+    expect(screen.getByRole('button', { name: 'Esse parto já foi anotado' })).toBeDisabled();
+  });
+
+  it('accepts a calving with only a stillborn calf', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
-    expect(screen.queryByLabelText('Nome (se já tiver)')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
