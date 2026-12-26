@@ -2,19 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { HerdErrorCode } from './errors';
 import { checkBreedingEvent, checkEventDate } from './event-rules';
-import type { Exit } from './records';
-import { anAnimal } from './records.fixture';
-
-const TODAY = '2026-12-26';
-
-const soldOn = (leftOn: string): Exit => ({
-  reason: 'sold',
-  leftOn,
-  salePriceInCents: null,
-  buyer: null,
-  registeredBy: 'maria',
-  registeredAt: '2026-12-26T12:00:00.000Z',
-});
+import { anAnimal, soldOn, TODAY } from './records.fixture';
 
 describe('checkEventDate', () => {
   it.each<[string, HerdErrorCode | null, string]>([
