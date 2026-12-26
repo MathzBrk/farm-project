@@ -6,6 +6,7 @@ import { useAddressParam } from '@/lib/use-address-param';
 
 import { CycleTab } from './cycle/CycleTab';
 import { FamilyTab } from './family/FamilyTab';
+import { HistoryTab } from './history/HistoryTab';
 import { OffspringTab } from './offspring/OffspringTab';
 
 interface ProfileTab {
@@ -21,6 +22,7 @@ const TABS: readonly ProfileTab[] = [
   { value: 'cycle', label: 'Ciclo', isForBreeding: true, Content: CycleTab },
   { value: 'offspring', label: 'Crias', isForBreeding: true, Content: OffspringTab },
   { value: 'family', label: 'Família', isForBreeding: false, Content: FamilyTab },
+  { value: 'history', label: 'Histórico', isForBreeding: false, Content: HistoryTab },
 ];
 
 export function ProfileTabs({ animal }: { readonly animal: AnimalView }) {
