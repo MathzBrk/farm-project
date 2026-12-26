@@ -10,6 +10,7 @@ import { useHerd } from '@/herd/herd-context';
 import { NotFoundScreen } from '@/screens/not-found/NotFoundScreen';
 
 import { ExitNotice } from './ExitNotice';
+import { ProfileActions } from './ProfileActions';
 import { ProfileTabs } from './ProfileTabs';
 
 export function ProfileScreen() {
@@ -49,6 +50,7 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
         <p className="text-muted-foreground">{animalDescription(records.animal, today)}</p>
       </div>
       {exit && <ExitNotice exit={exit} sex={records.animal.sex} />}
+      <ProfileActions animal={animal} />
       <ProfileTabs animal={animal} />
     </div>
   );

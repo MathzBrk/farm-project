@@ -19,6 +19,7 @@ const herdOf = (animals: readonly AnimalView[]): Herd => ({
   farm: { name: 'Fazenda Boa Vista', photo: '/farm.jpg' },
   animals,
   recent: [],
+  semenNames: [],
   markOpened: () => undefined,
   member: { id: 'rosana', name: 'Rosana' },
   memberName: () => 'Rosana',

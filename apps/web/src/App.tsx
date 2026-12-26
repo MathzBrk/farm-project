@@ -2,11 +2,14 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { ScrollToTop } from './components/ScrollToTop';
+import { Toaster } from './components/ui/sonner';
 import { HerdProvider } from './mock/HerdProvider';
 import { AnimalsScreen } from './screens/animals/AnimalsScreen';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
+import { AnimalForms } from './screens/record/AnimalForms';
+import { InseminationForm } from './screens/record/InseminationForm';
 import { SearchScreen } from './screens/search/SearchScreen';
 
 export function App() {
@@ -23,7 +26,11 @@ export function App() {
             <Route path="animals/:animalId" element={<ProfileScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
           </Route>
+          <Route path="animals/:animalId" element={<AnimalForms />}>
+            <Route path="record/insemination" element={<InseminationForm />} />
+          </Route>
         </Routes>
+        <Toaster />
       </BrowserRouter>
     </HerdProvider>
   );
