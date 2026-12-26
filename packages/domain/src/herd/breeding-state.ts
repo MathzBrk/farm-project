@@ -45,6 +45,7 @@ const orderOf = (
 
 function eventsOf(cow: AnimalRecords, today: LocalDate): StateEvent[] {
   const { inseminations, pregnancies, pregnancyLosses, calvings } = cow;
+  const losses = lossesOf(cow);
   return [
     ...inseminations.map((insemination) => ({
       order: orderOf(insemination.occurredOn, insemination, '1'),
@@ -53,9 +54,11 @@ function eventsOf(cow: AnimalRecords, today: LocalDate): StateEvent[] {
     ...pregnancies.flatMap((pregnancy) => {
       const insemination = inseminations.find(({ id }) => id === pregnancy.inseminationId);
       if (!insemination || calvedBetween(insemination, pregnancy, calvings)) return [];
+      const order = orderOf(pregnancy.confirmedOn, pregnancy, '2');
+      if (lostBefore(insemination, order, losses)) return [];
       const expectedCalving = calvingEstimate(insemination.occurredOn, today);
       return {
-        order: orderOf(pregnancy.confirmedOn, pregnancy, '2'),
+        order,
         next: (): BreedingState => ({ type: 'pregnant', pregnancy, expectedCalving }),
       };
     }),
@@ -80,3 +83,21 @@ const calvedBetween = (
   calvings: readonly Calving[],
 ) =>
   calvings.some((calving) => calving.occurredOn > occurredOn && calving.occurredOn <= confirmedOn);
+
+type Loss = { readonly order: string; readonly inseminatedOn: LocalDate };
+
+/** Each loss with the date of the insemination it goes back to. */
+const lossesOf = ({ inseminations, pregnancies, pregnancyLosses }: AnimalRecords): Loss[] =>
+  pregnancyLosses.flatMap((loss) =>
+    pregnancies
+      .filter(({ id }) => id === loss.pregnancyId)
+      .flatMap(({ inseminationId }) => inseminations.filter(({ id }) => id === inseminationId))
+      .map(({ occurredOn }) => ({
+        order: orderOf(loss.occurredOn, loss, '3'),
+        inseminatedOn: occurredOn,
+      })),
+  );
+
+/** Another phone's copy of a pregnancy, confirmed after its loss, does not bring it back. */
+const lostBefore = ({ occurredOn }: Insemination, order: string, losses: readonly Loss[]) =>
+  losses.some((loss) => loss.order < order && occurredOn <= loss.inseminatedOn);

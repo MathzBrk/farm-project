@@ -96,6 +96,33 @@ describe('breedingState', () => {
     expect(stateOf({ ...twice, pregnancyLosses: [aLoss()] })).toEqual({ type: 'open' });
   });
 
+  it.each([
+    ['the same insemination', 'insemination'],
+    ['a copy of the insemination', 'copy'],
+  ])('stays open when a copy from %s is confirmed after the loss', (_, inseminationId) => {
+    const late = aPregnancy({ id: 'late', inseminationId, confirmedOn: '2026-05-12' });
+
+    expect(
+      stateOf({
+        inseminations: [...inseminations, anInsemination({ id: 'copy' })],
+        pregnancies: [...pregnancies, late],
+        pregnancyLosses: [aLoss()],
+      }),
+    ).toEqual({ type: 'open' });
+  });
+
+  it('counts a new pregnancy even when the older loss was dated after its insemination', () => {
+    const next = aPregnancy({ id: 'next', inseminationId: 'again', confirmedOn: '2026-09-01' });
+
+    expect(
+      stateOf({
+        inseminations: [...inseminations, again],
+        pregnancies: [...pregnancies, next],
+        pregnancyLosses: [aLoss({ occurredOn: '2026-07-10' })],
+      }),
+    ).toMatchObject({ type: 'pregnant', pregnancy: next });
+  });
+
   it('keeps an insemination made before a loss was recorded', () => {
     expect(
       stateOf({
