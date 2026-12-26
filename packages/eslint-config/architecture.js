@@ -1,6 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import { createNodeResolver } from 'eslint-plugin-import-x';
+
 /**
  * Architecture fitness functions (ARCH-01..07, ARCH-11). Each builder is the single
  * owner, for its files, of the rules it sets: in flat config a later object that sets
@@ -375,7 +378,17 @@ function webSyntax(errorCodes) {
  */
 export function webConfig({ root, errorCodes }) {
   const isolation = appIsolation('api', DOCS.web);
+  // The `@/` alias lives in this file; without its path, linting from the root cannot find it.
+  const project = join(root, 'tsconfig.app.json');
   return [
+    {
+      settings: {
+        'import-x/resolver-next': [
+          createTypeScriptImportResolver({ project }),
+          createNodeResolver(),
+        ],
+      },
+    },
     {
       files: [WEB.src],
       rules: {
