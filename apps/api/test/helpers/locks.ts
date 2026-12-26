@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { Database } from '../../src/platform/database';
 
@@ -19,10 +19,13 @@ export async function holdOpen(
     await released.promise;
   });
   await Promise.race([executed.promise, finished]);
-  return () => {
+  const release = () => {
     released.resolve(undefined);
     return finished;
   };
+  // A test that fails halfway must not leave the next ones waiting.
+  onTestFinished(release);
+  return release;
 }
 
 /** Waits until that many connections are stopped by a lock, so they really run at once. */
