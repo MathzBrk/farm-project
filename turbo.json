@@ -17,18 +17,30 @@
         "VITE_*"
       ]
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "build": {
+      "dependsOn": ["transit"],
       "outputs": ["dist/**"],
       "env": ["VITE_*"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
-    "lint": {},
-    "typecheck": {},
+    "lint": {
+      "dependsOn": ["transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"]
+    },
     "test": {
+      "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", ".env.test"]
     },
-    "test:unit": {},
+    "test:unit": {
+      "dependsOn": ["transit"]
+    },
     "test:coverage": {
+      "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", ".env.test"],
       "outputs": ["coverage/**"]
     },
