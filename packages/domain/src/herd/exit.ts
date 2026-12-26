@@ -1,7 +1,7 @@
 import { fail, ok, type Result } from '../result';
 import type { HerdErrorCode } from './errors';
 import { checkEventDate } from './event-rules';
-import { checkOrder, eventDates } from './history';
+import { checkOrder, lifeDates } from './history';
 import type { NewExit } from './inputs';
 import type { Animal, AnimalRecords, ExitDetails, Recording } from './records';
 import { registrationOf } from './registration';
@@ -17,7 +17,7 @@ export function registerExit(
   if (animal.exit !== null) return fail('ALREADY_RECORDED');
   const error =
     checkEventDate(animal, input.leftOn, recording.today) ??
-    checkOrder(input.leftOn, { before: eventDates(records), after: [] });
+    checkOrder(input.leftOn, { before: lifeDates(records), after: [] });
   if (error) return fail(error);
 
   const exit = { ...exitDetails(input), leftOn: input.leftOn, ...registrationOf(recording) };

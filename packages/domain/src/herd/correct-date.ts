@@ -8,7 +8,7 @@ import {
   aroundLoss,
   aroundPregnancy,
   checkOrder,
-  datesAfterBirth,
+  lifeDates,
   type LinkedDates,
 } from './history';
 import type {
@@ -71,7 +71,7 @@ function datesAround(target: Exclude<DatedTarget, DatedWeaning>): LinkedDates {
     case 'calving':
       return {
         ...aroundCalving(cow, target.record.inseminationId),
-        after: target.calves.flatMap(datesAfterBirth),
+        after: target.calves.flatMap(lifeDates),
       };
   }
 }

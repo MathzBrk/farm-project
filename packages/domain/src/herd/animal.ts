@@ -2,7 +2,7 @@ import type { LocalDate } from '../local-date';
 import { fail, ok, type Result } from '../result';
 import type { HerdErrorCode } from './errors';
 import { checkBreedingEvent } from './event-rules';
-import { checkOrder, datesAfterBirth, hasBreedingEvents } from './history';
+import { checkOrder, hasBreedingEvents, lifeDates } from './history';
 import type { AnimalChanges, NewAnimal } from './inputs';
 import type { Animal, AnimalRecords, Calving, Recording } from './records';
 import { registrationOf } from './registration';
@@ -16,8 +16,15 @@ export function registerAnimal(
   { mother, calving }: Parents,
   recording: Recording,
 ): Result<Animal, HerdErrorCode> {
+  const animal = newAnimal(input, recording);
+  const error = checkBirth(animal, mother, recording.today) ?? checkCalving(animal, calving);
+  return error ? fail(error) : ok(animal);
+}
+
+/** An animal that has just joined the herd, before any check. */
+export function newAnimal(input: NewAnimal, recording: Recording): Animal {
   const { animalId: id, name, earTag, sex, breed, bornOn, motherId, calvingId, fatherName } = input;
-  const animal: Animal = {
+  return {
     id,
     name: textOrNull(name),
     earTag: textOrNull(earTag),
@@ -31,8 +38,6 @@ export function registerAnimal(
     exit: null,
     ...registrationOf(recording),
   };
-  const error = checkBirth(animal, mother, recording.today) ?? checkCalving(animal, calving);
-  return error ? fail(error) : ok(animal);
 }
 
 /** `mother` is the one the animal will have after the changes. */
@@ -78,5 +83,5 @@ function checkCalving(animal: Animal, calving: Calving | null): HerdErrorCode | 
 
 function checkBornBeforeEvents(animal: Animal, records: AnimalRecords): HerdErrorCode | null {
   if (animal.bornOn === null) return null;
-  return checkOrder(animal.bornOn, { before: [], after: datesAfterBirth(records) });
+  return checkOrder(animal.bornOn, { before: [], after: lifeDates(records) });
 }

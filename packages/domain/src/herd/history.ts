@@ -14,22 +14,18 @@ export function hasBreedingEvents(events: BreedingEvents): boolean {
   );
 }
 
-/** When things happened to the animal. Photos and notes do not count: they may come later. */
-export function eventDates(records: AnimalRecords): LocalDate[] {
+/**
+ * Every known date in the animal's life after its birth, the births of its calves included.
+ * Photos and notes do not count: they may come after it left.
+ */
+export function lifeDates(records: AnimalRecords): LocalDate[] {
+  const { exit } = records.animal;
   return [
     ...records.inseminations.map(({ occurredOn }) => occurredOn),
     ...records.pregnancies.map(({ confirmedOn }) => confirmedOn),
     ...records.pregnancyLosses.map(({ occurredOn }) => occurredOn),
     ...records.calvings.map(({ occurredOn }) => occurredOn),
     ...(records.weaning ? [records.weaning.occurredOn] : []),
-  ];
-}
-
-/** Every known date that cannot be before the animal's birth. */
-export function datesAfterBirth(records: AnimalRecords): LocalDate[] {
-  const { exit } = records.animal;
-  return [
-    ...eventDates(records),
     ...records.offspring.flatMap(({ animal }) => animal.bornOn ?? []),
     ...(exit ? [exit.leftOn] : []),
   ];

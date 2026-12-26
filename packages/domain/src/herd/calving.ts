@@ -1,11 +1,11 @@
 import { fail, ok, type Result } from '../result';
+import { newAnimal } from './animal';
 import type { HerdErrorCode } from './errors';
 import { checkBreedingEvent, checkEventDate } from './event-rules';
 import { aroundCalving, checkOrder } from './history';
 import type { NewCalving, NewWeaning } from './inputs';
 import type { Animal, AnimalRecords, Calving, Insemination, Recording, Weaning } from './records';
 import { registrationOf } from './registration';
-import { textOrNull } from './text';
 
 /** A calving and the animals it added to the herd. They are saved together. */
 export type CalvingWithCalves = { readonly calving: Calving; readonly calves: readonly Animal[] };
@@ -25,24 +25,18 @@ export function registerCalving(
     checkOrder(occurredOn, aroundCalving(cow, inseminationId));
   if (error) return fail(error);
 
-  const registration = registrationOf(recording);
   // With an insemination the father lives there, so correcting it also corrects the calves.
-  const fatherName = insemination ? null : textOrNull(input.fatherName);
-  const calves = input.calves.map(({ animalId, name, earTag, sex, breed }): Animal => ({
-    id: animalId,
-    name: textOrNull(name),
-    earTag: textOrNull(earTag),
-    sex,
-    breed: textOrNull(breed),
-    bornOn: occurredOn,
-    motherId: cowId,
-    calvingId: id,
-    fatherName,
-    coverPhotoId: null,
-    exit: null,
-    ...registration,
-  }));
-  const calving = { id, cowId, inseminationId, occurredOn, stillbornCount, ...registration };
+  const fatherName = insemination ? null : input.fatherName;
+  const birth = { bornOn: occurredOn, motherId: cowId, calvingId: id, fatherName };
+  const calves = input.calves.map((calf) => newAnimal({ ...calf, ...birth }, recording));
+  const calving = {
+    id,
+    cowId,
+    inseminationId,
+    occurredOn,
+    stillbornCount,
+    ...registrationOf(recording),
+  };
   return ok({ calving, calves });
 }
 

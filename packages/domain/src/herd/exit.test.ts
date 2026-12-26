@@ -9,6 +9,7 @@ import {
   aLoss,
   anAnimal,
   anInsemination,
+  anOffspring,
   aPregnancy,
   aRecording,
   aWeaning,
@@ -76,6 +77,11 @@ describe('registerExit', () => {
     ],
     ['one before a loss', 'DATE_OUT_OF_ORDER', { pregnancyLosses: [aLoss(late)] }],
     ['one before a calving', 'DATE_OUT_OF_ORDER', { calvings: [aCalving(late)] }],
+    [
+      'one before the birth of a calf',
+      'DATE_OUT_OF_ORDER',
+      { offspring: [anOffspring({ animal: anAnimal({ id: 'pintada', bornOn: '2026-11-02' }) })] },
+    ],
     ['one before its weaning', 'DATE_OUT_OF_ORDER', { weaning: aWeaning(late) }],
   ])('refuses %s', (_, error, records) => {
     expect(registerExit(recordsOf(records), sale, aRecording)).toEqual({ ok: false, error });
