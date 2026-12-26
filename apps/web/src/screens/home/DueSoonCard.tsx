@@ -35,7 +35,10 @@ function OneCow({ cow: { animal, estimate } }: { readonly cow: DueCow }) {
 
 function SeveralCows({ cows }: { readonly cows: readonly DueCow[] }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border p-4 shadow-xs">
+    <Link
+      to="/events/due"
+      className="flex flex-col gap-3 rounded-xl border p-4 shadow-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Vão parir logo</h2>
         <Badge variant="outline">estimativa</Badge>
@@ -54,7 +57,8 @@ function SeveralCows({ cows }: { readonly cows: readonly DueCow[] }) {
           <p className="text-5xl font-bold tracking-tight">{animalCount(cows.length)}</p>
           <p className="text-md text-muted-foreground">{firstGroupLabel(cows)}</p>
         </div>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-[#a1a1aa]" />
       </div>
-    </section>
+    </Link>
   );
 }
