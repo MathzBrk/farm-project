@@ -1,5 +1,5 @@
 import { type Action, nursingCalves } from '@family-herd/domain/herd';
-import { Plus } from 'lucide-react';
+import { Camera, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -26,6 +26,12 @@ export function ProfileActions({ animal }: ActionsProps) {
         )}
         {offers('registerExistingPregnancy') && (
           <ActionLink to={recordPath(id, 'existing-pregnancy')}>Já está prenhe</ActionLink>
+        )}
+        {animal.records.animal.exit === null && (
+          <ActionLink to={recordPath(id, 'photo')}>
+            <Camera aria-hidden />
+            Foto
+          </ActionLink>
         )}
       </Pair>
       {offers('registerPregnancyLoss') && (

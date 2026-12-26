@@ -10,6 +10,7 @@ import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
 import { AnimalForms } from './screens/record/AnimalForms';
 import { ExistingPregnancyForm, InseminationForm } from './screens/record/InseminationForms';
+import { PhotoForm } from './screens/record/PhotoForm';
 import { PregnancyForm, PregnancyLossForm } from './screens/record/PregnancyForms';
 import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
@@ -33,6 +34,7 @@ export function App() {
             <Route path="record/pregnancy" element={<PregnancyForm />} />
             <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />
             <Route path="record/pregnancy-loss" element={<PregnancyLossForm />} />
+            <Route path="record/photo" element={<PhotoForm />} />
             <Route path="record/weaning" element={<WeaningForm />} />
           </Route>
         </Routes>

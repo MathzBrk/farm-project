@@ -12,6 +12,7 @@ export function WeaningForm() {
   return (
     <DayForm
       title="Desmamou"
+      photo="optional"
       operationOn={(occurredOn) => ({
         type: 'registerWeaning',
         data: { weaningId, calfId, occurredOn },

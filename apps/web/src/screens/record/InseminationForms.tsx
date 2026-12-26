@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { DayField } from '@/components/DayField';
 import { FormScreen } from '@/components/FormScreen';
+import { type ChosenPhoto, PhotoField } from '@/components/PhotoField';
 import { SemenField } from '@/components/SemenField';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
@@ -16,6 +17,7 @@ export function InseminationForm() {
   const [inseminationId] = useState(newId);
   const [day, setDay] = useState<LocalDate | null>(today);
   const [semen, setSemen] = useState<string | null | undefined>(semenNames[0]);
+  const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
 
   const operationsOrMissing = (): readonly HerdOperation[] | string => {
     if (day === null) return 'Escolha o dia';
@@ -25,6 +27,7 @@ export function InseminationForm() {
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),
+    photo: photo && day !== null ? { file: photo.file, takenOn: day } : null,
     message: 'Salvo: inseminação',
   });
 
@@ -32,6 +35,7 @@ export function InseminationForm() {
     <FormScreen animal={animal} title="Inseminação" {...recording}>
       <DayField legend="Quando?" value={day} onChange={setDay} />
       <SemenField legend="Qual sêmen?" value={semen} onChange={setSemen} />
+      <PhotoField legend="Foto (se quiser)" value={photo} onChange={setPhoto} />
     </FormScreen>
   );
 }

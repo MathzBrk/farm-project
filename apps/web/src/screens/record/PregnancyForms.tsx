@@ -14,6 +14,7 @@ export function PregnancyForm() {
   return (
     <DayForm
       title="Ficou prenhe"
+      photo="optional"
       operationOn={(confirmedOn) => ({
         type: 'registerPregnancy',
         data: { pregnancyId, cowId, inseminationId, confirmedOn },
@@ -30,6 +31,7 @@ export function PregnancyLossForm() {
   return (
     <DayForm
       title="Perdeu a cria"
+      photo="none"
       operationOn={(occurredOn) => ({
         type: 'registerPregnancyLoss',
         data: { pregnancyLossId, cowId, pregnancyId, occurredOn },
