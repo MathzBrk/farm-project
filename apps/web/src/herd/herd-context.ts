@@ -19,6 +19,8 @@ export interface Herd {
   readonly animals: readonly AnimalView[];
   /** The last three animals opened on this phone, latest first. */
   readonly recent: readonly AnimalView[];
+  /** The semen names already used, the latest first. */
+  readonly semenNames: readonly string[];
   /** Who is on this phone: the author of the next records. */
   readonly member: Member;
   /** Who registered something, from the id in the record. */

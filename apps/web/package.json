@@ -26,6 +26,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",
+    "sonner": "catalog:",
     "tailwindcss": "catalog:",
     "zod": "catalog:"
   },

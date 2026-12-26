@@ -1,3 +1,4 @@
+import { suggestFatherNames } from '@family-herd/domain/herd';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { animalViews, type PhotoUrls } from '@/herd/animal-view';
@@ -56,6 +57,7 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
       animals,
       recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
       markOpened,
+      semenNames: suggestFatherNames(data.inseminations, data.animals),
       member,
       memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
       check: (operations) => {
