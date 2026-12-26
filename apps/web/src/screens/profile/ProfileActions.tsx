@@ -37,7 +37,7 @@ export function ProfileActions({ animal }: ActionsProps) {
       {offers('registerPregnancyLoss') && (
         <ActionLink to={recordPath(id, 'pregnancy-loss')}>Perdeu a cria</ActionLink>
       )}
-      <NursingCalves animal={animal} />
+      {offers('registerWeaning') && <NursingCalves animal={animal} />}
       <NursingNote animal={animal} />
     </div>
   );
@@ -92,7 +92,7 @@ function NursingNote({ animal: { isNursing, records } }: ActionsProps) {
 interface ActionLinkProps {
   readonly to: string;
   /** Outlined, unless it is the main thing to do now. */
-  readonly variant?: 'default' | 'outline' | 'ghost' | 'destructive';
+  readonly variant?: 'default' | 'outline';
   readonly children: ReactNode;
 }
 

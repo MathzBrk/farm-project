@@ -25,9 +25,10 @@ export function SemenField({ legend, value, onChange }: SemenFieldProps) {
     if (value === null) return UNKNOWN;
     return names.includes(value) ? `${NAME}${value}` : OTHER;
   });
+  const [other, setOther] = useState(choice === OTHER ? (value ?? '') : '');
   const pick = (picked: string) => {
     setChoice(picked);
-    if (picked === OTHER) onChange(undefined);
+    if (picked === OTHER) onChange(other.trim() || undefined);
     else onChange(picked === UNKNOWN ? null : picked.slice(NAME.length));
   };
   return (
@@ -47,9 +48,10 @@ export function SemenField({ legend, value, onChange }: SemenFieldProps) {
         <Input
           aria-label="Nome do sêmen"
           placeholder="Nome do sêmen (o pai)"
-          value={value ?? ''}
+          value={other}
           onChange={(event) => {
-            onChange(event.target.value || undefined);
+            setOther(event.target.value);
+            onChange(event.target.value.trim() || undefined);
           }}
         />
       )}

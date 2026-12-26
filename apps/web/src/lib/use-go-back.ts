@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router';
+import { useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 /**
  * Goes back like the button of the phone, so searches, filters and tabs stay as they were.
@@ -6,7 +7,12 @@ import { useNavigate } from 'react-router';
  */
 export function useGoBack(fallback: string): () => void {
   const navigate = useNavigate();
+  const { key } = useLocation();
+  const left = useRef<string | null>(null);
   return () => {
+    // A second tap before the screen changes would go back twice.
+    if (left.current === key) return;
+    left.current = key;
     void (isFirstScreen() ? navigate(fallback, { replace: true }) : navigate(-1));
   };
 }

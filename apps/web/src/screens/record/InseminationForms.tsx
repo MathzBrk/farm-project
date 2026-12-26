@@ -27,7 +27,7 @@ export function InseminationForm() {
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),
-    photo: photo && day !== null ? { file: photo.file, takenOn: day } : null,
+    photo: photo && day !== null ? { photo, takenOn: day } : null,
     message: 'Salvo: inseminação',
   });
 
@@ -43,10 +43,11 @@ export function InseminationForm() {
 /** "Já está prenhe": nobody had written down the insemination, so both are recorded together. */
 export function ExistingPregnancyForm() {
   const animal = useFormAnimal();
-  const { today, semenNames } = useHerd();
+  const { today } = useHerd();
   const [ids] = useState(() => ({ inseminationId: newId(), pregnancyId: newId() }));
   const [inseminatedOn, setInseminatedOn] = useState<LocalDate | null>(null);
-  const [semen, setSemen] = useState<string | null | undefined>(semenNames[0]);
+  // An old insemination: suggesting the latest semen would record a guess.
+  const [semen, setSemen] = useState<string | null | undefined>();
   const [confirmedOn, setConfirmedOn] = useState<LocalDate | null>(today);
 
   const operationsOrMissing = (): readonly HerdOperation[] | string => {

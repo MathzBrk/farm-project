@@ -30,7 +30,7 @@ export function DayForm({ title, operationOn, photo: asksPhoto }: DayFormProps) 
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),
-    photo: photo && day !== null ? { file: photo.file, takenOn: day } : null,
+    photo: photo && day !== null ? { photo, takenOn: day } : null,
     message: `Salvo: ${title.toLowerCase()}`,
   });
 

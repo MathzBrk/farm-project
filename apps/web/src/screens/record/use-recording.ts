@@ -3,44 +3,71 @@ import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 
+import type { ChosenPhoto } from '@/components/PhotoField';
 import type { AnimalView } from '@/herd/animal-view';
 import { ERROR_MESSAGES } from '@/herd/error-messages';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
-import { newId } from '@/lib/new-id';
 import { useGoBack } from '@/lib/use-go-back';
 
 /** The animal of a form, found by the route `AnimalForms` above it. */
 export const useFormAnimal = () => useOutletContext<AnimalView>();
 
-interface Answers {
+interface Saving {
   /** What to save, or a sentence about the answer that is missing. */
   readonly operations: readonly HerdOperation[] | string;
+  readonly photos: readonly {
+    readonly photo: ChosenPhoto;
+    readonly animalId: string;
+    readonly takenOn: LocalDate;
+  }[];
+  readonly onSaved: () => void;
+}
+
+/** Why the answers of a form cannot be saved yet, and how to save them with their photos. */
+function useSaving({ operations, photos, onSaved }: Saving) {
+  const { check, record } = useHerd();
+  const [isSaved, setIsSaved] = useState(false);
+  // Until the screen changes, a second tap must not record it again.
+  if (isSaved) return { problem: null, onSave: () => undefined };
+  if (typeof operations === 'string') return { problem: operations, onSave: () => undefined };
+  const all: readonly HerdOperation[] = [
+    ...operations,
+    ...photos.map(({ photo, animalId, takenOn }) => ({
+      type: 'registerPhoto' as const,
+      data: { photoId: photo.id, animalId, takenOn },
+    })),
+  ];
+  const refusal = check(all);
+  return {
+    problem: refusal && ERROR_MESSAGES[refusal],
+    onSave: () => {
+      const files = new Map(photos.map(({ photo }) => [photo.id, photo.file]));
+      if (record(all, files) !== null) return;
+      setIsSaved(true);
+      onSaved();
+    },
+  };
+}
+
+interface Recording {
+  readonly operations: Saving['operations'];
   /** Saved together with the event, when the person took one. */
-  readonly photo?: { readonly file: File; readonly takenOn: LocalDate } | null;
+  readonly photo?: { readonly photo: ChosenPhoto; readonly takenOn: LocalDate } | null;
   /** Shown after saving. */
   readonly message: string;
 }
 
 /** What a form about an animal needs around its questions. Leaving it goes back to the profile. */
-export function useRecording(animal: AnimalView, { operations, photo, message }: Answers) {
-  const { check, record } = useHerd();
-  const [photoId] = useState(newId);
+export function useRecording(animal: AnimalView, { operations, photo, message }: Recording) {
   const close = useGoBack(`/animals/${animal.id}`);
-  const missing = typeof operations === 'string' ? operations : null;
-  const answered: readonly HerdOperation[] = typeof operations === 'string' ? [] : operations;
-  const photoData = photo && { photoId, animalId: animal.id, takenOn: photo.takenOn };
-  const all: readonly HerdOperation[] = photoData
-    ? [...answered, { type: 'registerPhoto', data: photoData }]
-    : answered;
-  const refusal = check(all);
-  return {
-    onClose: close,
-    problem: missing ?? (refusal && ERROR_MESSAGES[refusal]),
-    onSave: () => {
-      if (record(all, new Map(photo ? [[photoId, photo.file]] : [])) !== null) return;
+  const saving = useSaving({
+    operations,
+    photos: photo ? [{ ...photo, animalId: animal.id }] : [],
+    onSaved: () => {
       toast.success(message);
       close();
     },
-  };
+  });
+  return { ...saving, onClose: close };
 }
