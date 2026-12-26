@@ -15,6 +15,8 @@ const FIND = {
     FROM weanings WHERE farm_id = $1 AND id = $2`,
   photo: `SELECT animal_id AS "animalId", voided_at IS NOT NULL AS voided
     FROM animal_photos WHERE farm_id = $1 AND id = $2`,
+  note: `SELECT animal_id AS "animalId", voided_at IS NOT NULL AS voided
+    FROM notes WHERE farm_id = $1 AND id = $2`,
 } as const;
 
 /** The animal a record is about. Also finds undone records, which every other query leaves out. */
