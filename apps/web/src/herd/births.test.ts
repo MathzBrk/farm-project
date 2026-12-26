@@ -73,4 +73,30 @@ describe('birthsOf', () => {
 
     expect(births).toMatchObject([{ calves: [], stillbornCount: 2 }]);
   });
+
+  it('takes calves of the same day as twins when no calving was recorded', () => {
+    const cow = aCow({
+      offspring: ['one', 'two'].map((id) => aCalf({ id, bornOn: '2020-05-01' })),
+      inseminations: [anInsemination('a', '2019-07-20')],
+    });
+
+    const births = birthsOf(cow);
+
+    expect(births).toMatchObject([
+      { position: 1, calves: [{ id: 'one' }, { id: 'two' }], inseminationCount: 1 },
+    ]);
+  });
+
+  it('does not number a birth without a date', () => {
+    const cow = aCow({
+      offspring: [aCalf({ id: 'undated' }), aCalf({ id: 'dated', bornOn: '2020-05-01' })],
+    });
+
+    const births = birthsOf(cow);
+
+    expect(births.map(({ id, position }) => [id, position])).toEqual([
+      ['dated', 1],
+      ['undated', null],
+    ]);
+  });
 });

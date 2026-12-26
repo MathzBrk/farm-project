@@ -2,6 +2,7 @@ import { breedingState } from '@family-herd/domain/herd';
 import { describe, expect, it } from 'vitest';
 
 import { aCow } from '../../test/a-cow';
+import { anAnimal } from '../../test/an-animal';
 import { cycleSteps, inseminationResults } from './cycle';
 
 const TODAY = '2026-12-14';
@@ -67,6 +68,41 @@ describe('inseminationResults', () => {
     const views = inseminationResults(cow, breedingState(cow, TODAY));
 
     expect(views.map(({ result }) => result)).toEqual(['took', 'didNotTake']);
+  });
+});
+
+describe('inseminationResults, when nobody can tell', () => {
+  it('is unknown before a calving that does not say where it came from', () => {
+    const cow = aCow({
+      inseminations: [insemination('i', '2025-01-01')],
+      calvings: [
+        {
+          id: 'c',
+          cowId: 'animal',
+          inseminationId: null,
+          occurredOn: '2025-10-12',
+          stillbornCount: 0,
+          ...by,
+        },
+      ],
+    });
+
+    const views = inseminationResults(cow, breedingState(cow, TODAY));
+
+    expect(views.map(({ result }) => result)).toEqual(['unknown']);
+  });
+
+  it('is unknown for a cow that left before the answer', () => {
+    const cow = aCow({
+      animal: anAnimal({
+        exit: { reason: 'died', deathCause: null, leftOn: '2026-12-10', ...by },
+      }),
+      inseminations: [insemination('i', '2026-12-01')],
+    });
+
+    const views = inseminationResults(cow, breedingState(cow, TODAY));
+
+    expect(views.map(({ result }) => result)).toEqual(['unknown']);
   });
 });
 

@@ -1,14 +1,8 @@
-import type {
-  Animal,
-  AnimalRecords,
-  Calving,
-  LocalDate,
-  Registration,
-} from '@family-herd/domain/herd';
+import type { Animal, LocalDate, Registration } from '@family-herd/domain/herd';
 
 import { animalMention, semenLabel } from './animal-labels';
 import type { AnimalView } from './animal-view';
-import { stillbornLabel } from './births';
+import { type Birth, birthsOf, stillbornLabel } from './births';
 import { eventOrder, latestFirst } from './event-order';
 import { exitDetails, exitLabel } from './exit-labels';
 
@@ -32,8 +26,10 @@ export function historyOf({ records, mother }: AnimalView): HistoryEntry[] {
     ),
     ...pregnancies.map((event) => entryOf(event, event.confirmedOn, 'Ficou prenhe')),
     ...pregnancyLosses.map((event) => entryOf(event, event.occurredOn, 'Perdeu a cria')),
-    ...records.calvings.map((event) =>
-      entryOf(event, event.occurredOn, 'Pariu', calvesLabel(event, records)),
+    ...birthsOf(records).flatMap(({ date, ...birth }) =>
+      date === null
+        ? []
+        : [{ ...birth, date, title: 'Pariu', details: calvesLabel(birth, records.animal) }],
     ),
     ...(weaning ? [entryOf(weaning, weaning.occurredOn, 'Desmamou')] : []),
     ...exitEntry(animal),
@@ -65,12 +61,10 @@ function exitEntry({ id, sex, exit }: Animal): HistoryEntry[] {
 
 /** "Nasceu a Pintada", "Nasceram a Lua e o Sol" or "1 nasceu morto" */
 function calvesLabel(
-  { id, stillbornCount }: Calving,
-  { animal: mother, offspring }: AnimalRecords,
+  { calves, stillbornCount }: Pick<Birth, 'calves' | 'stillbornCount'>,
+  mother: Animal,
 ): string {
-  const mentions = offspring
-    .filter(({ animal }) => animal.calvingId === id)
-    .map(({ animal }) => animalMention(animal, mother));
+  const mentions = calves.map((calf) => animalMention(calf, mother));
   const born = `${mentions.length === 1 ? 'Nasceu' : 'Nasceram'} ${listFormat.format(mentions)}`;
   return [
     ...(mentions.length > 0 ? [born] : []),

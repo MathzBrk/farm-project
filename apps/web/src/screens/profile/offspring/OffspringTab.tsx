@@ -2,11 +2,9 @@ import { AnimalAvatar } from '@/components/AnimalAvatar';
 import { PictureRow } from '@/components/PictureRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import type { AnimalView } from '@/herd/animal-view';
-import { birthsOf, stillbornLabel } from '@/herd/births';
+import { type Birth, birthsOf, stillbornLabel } from '@/herd/births';
 import { fullDate } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
-
-type Birth = ReturnType<typeof birthsOf>[number];
 
 export function OffspringTab({ animal }: { readonly animal: AnimalView }) {
   const births = birthsOf(animal.records);
@@ -30,7 +28,8 @@ export function OffspringTab({ animal }: { readonly animal: AnimalView }) {
 function BirthRows({ birth }: { readonly birth: Birth }) {
   const { animals, memberName } = useHerd();
   const { position, date, calves, stillbornCount } = birth;
-  const caption = `${String(position)}ª cria · ${date === null ? 'sem data' : fullDate(date)}`;
+  const caption =
+    date === null ? 'Sem data anotada' : `${String(position)}ª cria · ${fullDate(date)}`;
   const registeredBy = `anotado por ${memberName(birth.registeredBy)}`;
   if (calves.length === 0) {
     return (
