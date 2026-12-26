@@ -1,0 +1,59 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { App } from '@/App';
+import { ANIMAL } from '@/mock/sample-ids';
+
+import { startAt } from '../../../test/start-at';
+
+const photo = new File(['cow'], 'cow.jpg', { type: 'image/jpeg' });
+
+describe('PhotoForm', () => {
+  beforeEach(() => {
+    URL.createObjectURL = () => 'blob:cow';
+    URL.revokeObjectURL = () => undefined;
+  });
+
+  it('offers the camera and the gallery, and waits for a photo', () => {
+    startAt(`/animals/${ANIMAL.morena}/record/photo`);
+
+    render(<App />);
+
+    expect(screen.getByLabelText('Tirar foto')).toHaveAttribute('capture', 'environment');
+    expect(screen.getByLabelText('Da galeria')).not.toHaveAttribute('capture');
+    expect(screen.getByRole('button', { name: 'Escolha a foto' })).toBeDisabled();
+  });
+
+  it('shows the photo before saving', () => {
+    startAt(`/animals/${ANIMAL.morena}/record/photo`);
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Da galeria'), { target: { files: [photo] } });
+
+    expect(screen.getByRole('img', { name: 'Foto escolhida' })).toHaveAttribute('src', 'blob:cow');
+    expect(screen.getByLabelText('Tirar outra')).toBeInTheDocument();
+  });
+
+  it('becomes the photo of the profile', async () => {
+    startAt(`/animals/${ANIMAL.morena}`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Foto' }));
+    fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    const cover = await screen.findByRole('img', { name: 'Foto de Morena' });
+    expect(cover).toHaveAttribute('src', 'blob:cow');
+  });
+
+  it('goes together with an event', async () => {
+    startAt(`/animals/${ANIMAL.estrela31}/record/pregnancy`);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Pegou')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Foto de Estrela' })).toHaveAttribute('src', 'blob:cow');
+  });
+});
