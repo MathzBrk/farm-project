@@ -1,22 +1,21 @@
+import { plainText } from '@family-herd/domain/herd';
+
 import { byLabel } from './animal-labels';
 import type { AnimalView } from './animal-view';
 import { isSameTag } from './ear-tag';
 
-/** Without accents and case, so "fumaca" finds Fumaça. */
-const plainText = (text: string): string =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-const isTagSearch = (query: string) => /^\d+$/.test(query);
+/** A number is always a tag. Text can be one too, such as "A5". */
+const isTagNumber = (query: string) => /^\d+$/.test(query);
 
 /** "31" finds "031" as well as "310". */
 const matchesTag = (tag: string | null, query: string) =>
-  tag !== null && (tag.startsWith(query) || isSameTag(tag, query));
+  tag !== null && (tag.toLowerCase().startsWith(query) || isSameTag(tag, query));
 
 /** The search inside the list of animals. */
 export function matchesNameOrTag({ label, records }: AnimalView, text: string): boolean {
   const query = plainText(text.trim());
-  if (isTagSearch(query)) return matchesTag(records.animal.earTag, query);
-  return plainText(label).includes(query);
+  if (query === '' || matchesTag(records.animal.earTag, query)) return true;
+  return !isTagNumber(query) && plainText(label).includes(query);
 }
 
 export interface AnimalMatch {
@@ -38,7 +37,7 @@ export function searchAnimals(animals: readonly AnimalView[], text: string): Ani
   const query = plainText(text.trim());
   if (query === '') return { matches: [], suggestion: null };
   const exact = animals.flatMap((animal) => exactMatch(animal, query) ?? []);
-  if (exact.length > 0 || isTagSearch(query) || query.length < 3) {
+  if (exact.length > 0 || isTagNumber(query) || query.length < 3) {
     return { matches: exact.toSorted(byRelevance), suggestion: null };
   }
   const byName = animals.flatMap((animal) => closeName(animal, query) ?? []).toSorted(byRelevance);
@@ -57,15 +56,16 @@ function byRelevance(one: RankedMatch, other: RankedMatch): number {
 
 function exactMatch(animal: AnimalView, query: string): RankedMatch | null {
   const { earTag, breed } = animal.records.animal;
-  if (isTagSearch(query)) {
-    if (!matchesTag(earTag, query)) return null;
-    return { animal, reason: `achou pelo brinco ${earTag ?? ''}`, rank: 0 };
-  }
+  const byTag = matchesTag(earTag, query)
+    ? { animal, reason: `achou pelo brinco ${earTag ?? ''}`, rank: 1 }
+    : null;
+  if (isTagNumber(query)) return byTag;
   const name = plainText(animal.label);
   if (name.startsWith(query) || name.includes(` ${query}`)) {
     return { animal, reason: null, rank: 0 };
   }
   if (name.includes(query)) return { animal, reason: null, rank: 1 };
+  if (byTag) return byTag;
   if (breed === null || !plainText(breed).includes(query)) return null;
   return { animal, reason: breedReason(breed), rank: 2 };
 }

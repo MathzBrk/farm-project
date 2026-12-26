@@ -21,4 +21,5 @@ export {
   registerPregnancyLoss,
 } from './pregnancy';
 export type * from './records';
+export { plainText } from './text';
 export { type UndoneRecord, undoRecord, type UndoTarget } from './undo';

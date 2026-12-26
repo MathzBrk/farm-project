@@ -32,6 +32,18 @@ describe('searchAnimals', () => {
     expect(result.suggestion).toBeNull();
   });
 
+  it('finds a tag with letters', () => {
+    const [first, ...others] = animals;
+    const tagged = first && {
+      ...first,
+      records: { ...first.records, animal: { ...first.records.animal, earTag: 'A5' } },
+    };
+
+    const result = searchAnimals(tagged ? [tagged, ...others] : [], 'a5');
+
+    expect(found(result)).toEqual([['Estrela', 'achou pelo brinco A5']]);
+  });
+
   it('finds by breed and says so, with the animals that left at the end', () => {
     const result = searchAnimals(animals, 'girolando');
 

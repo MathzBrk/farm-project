@@ -1,9 +1,7 @@
-import type { BreedingState } from '@family-herd/domain/herd';
+import type { CalvingEstimate } from '@family-herd/domain/herd';
 
 import type { AnimalView } from './animal-view';
 import { aroundDate } from './dates';
-
-type CalvingEstimate = Extract<BreedingState, { type: 'pregnant' }>['expectedCalving'];
 
 export interface DueCow {
   readonly animal: AnimalView;

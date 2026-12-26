@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { Button } from './ui/button';
 
@@ -13,14 +13,13 @@ interface BackButtonProps {
 /** Goes back like the button of the phone, so searches and filters stay as they were. */
 export function BackButton({ fallback, children }: BackButtonProps) {
   const navigate = useNavigate();
-  const isFirstScreen = useLocation().key === 'default';
   return (
     <Button
       variant="ghost"
       size="text"
       className="gap-0.5 self-start pr-2 text-foreground"
       onClick={() => {
-        void (isFirstScreen ? navigate(fallback, { replace: true }) : navigate(-1));
+        void (isFirstScreen() ? navigate(fallback, { replace: true }) : navigate(-1));
       }}
     >
       <ChevronLeft aria-hidden className="size-5.5" />
@@ -28,3 +27,12 @@ export function BackButton({ fallback, children }: BackButtonProps) {
     </Button>
   );
 }
+
+/**
+ * React Router numbers each step in the browser's history. The number survives a search that
+ * replaces the address while the person types, which a new key for each address does not.
+ */
+const isFirstScreen = () => {
+  const state = window.history.state as { readonly idx?: number } | null;
+  return (state?.idx ?? 0) === 0;
+};

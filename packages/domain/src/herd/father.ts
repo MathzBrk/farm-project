@@ -1,5 +1,6 @@
 import type { Animal, Insemination } from './records';
 import { descending } from './sorting';
+import { plainText } from './text';
 
 /** `insemination` is the one that led to the calving the animal was born in, if known. */
 export function fatherOf(animal: Animal, insemination: Insemination | null): string | null {
@@ -17,10 +18,8 @@ export function suggestFatherNames(
   const names = new Map<string, string>();
   for (const { fatherName } of latestFirst) {
     if (fatherName === null) continue;
-    const key = withoutAccents(fatherName);
+    const key = plainText(fatherName);
     if (!names.has(key)) names.set(key, fatherName);
   }
   return [...names.values()];
 }
-
-const withoutAccents = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
