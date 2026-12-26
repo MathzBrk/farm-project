@@ -26,12 +26,20 @@ export function HomeScreen() {
       </div>
       <div className="flex flex-col gap-5 px-5 pt-5 pb-7">
         <DueSoonCard />
-        <Button asChild>
-          <Link to="/animals/pick-mother">
-            <Plus aria-hidden />
-            Parto
-          </Link>
-        </Button>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2.5">
+          <Button asChild>
+            <Link to="/animals/pick-mother">
+              <Plus aria-hidden />
+              Parto
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/animals/new">
+              <Plus aria-hidden />
+              Novo animal
+            </Link>
+          </Button>
+        </div>
         <section>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Vistos por último</h2>

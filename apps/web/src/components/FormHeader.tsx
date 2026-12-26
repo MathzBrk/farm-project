@@ -6,7 +6,7 @@ import { AnimalAvatar } from './AnimalAvatar';
 import { Button } from './ui/button';
 
 interface FormHeaderProps {
-  readonly animal: AnimalView;
+  readonly animal?: AnimalView | undefined;
   /** Small, above the title. A screen reader says it again when it changes, as with the steps. */
   readonly caption: string;
   readonly title: string;
@@ -19,7 +19,7 @@ export function FormHeader(props: FormHeaderProps) {
   const { animal, caption, title, onClose, closeLabel = 'Cancelar' } = props;
   return (
     <header className="flex items-center gap-3">
-      <AnimalAvatar animal={animal} className="size-13" />
+      {animal && <AnimalAvatar animal={animal} className="size-13" />}
       <div className="min-w-0 flex-1">
         <p role="status" className="text-muted-foreground">
           {caption}

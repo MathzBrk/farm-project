@@ -11,6 +11,8 @@ export interface Choice<T extends string> {
 interface ChoiceGroupProps<T extends string> {
   /** The question. */
   readonly legend: string;
+  /** Beside the question, such as "se souber". */
+  readonly hint?: string;
   readonly choices: readonly Choice<T>[];
   /** Null until the person chooses. */
   readonly value: T | null;
@@ -29,7 +31,7 @@ const COLUMNS = {
 
 /** A question answered with one tap on a large button. */
 export function ChoiceGroup<T extends string>(props: ChoiceGroupProps<T>) {
-  const { legend, choices, value, onChange, large, columns } = props;
+  const { legend, hint, choices, value, onChange, large, columns } = props;
   const name = useId();
   return (
     <fieldset>
@@ -40,6 +42,7 @@ export function ChoiceGroup<T extends string>(props: ChoiceGroupProps<T>) {
         )}
       >
         {legend}
+        {hint && <span className="text-lg font-normal text-muted-foreground"> {hint}</span>}
       </legend>
       <div className={cn('grid gap-2', COLUMNS[columns])}>
         {choices.map((choice) => (

@@ -11,6 +11,7 @@ import { CalvingDoneScreen } from './screens/calving/done/CalvingDoneScreen';
 import { ExitForm } from './screens/exit/ExitForm';
 import { FatherForm } from './screens/father/FatherForm';
 import { HomeScreen } from './screens/home/HomeScreen';
+import { NewAnimalForm } from './screens/new-animal/NewAnimalForm';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { NotebookCalving } from './screens/notebook/NotebookCalving';
 import {
@@ -42,6 +43,7 @@ export function App() {
             <Route path="animals/:animalId" element={<ProfileScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
           </Route>
+          <Route path="animals/new" element={<NewAnimalForm />} />
           <Route path="animals/:animalId" element={<AnimalForms />}>
             <Route path="calving" element={<CalvingForm />} />
             <Route path="calving/:calvingId" element={<CalvingDoneScreen />} />

@@ -7,7 +7,8 @@ import { type Step, StepBar } from './StepBar';
 import { Button } from './ui/button';
 
 interface FormScreenProps {
-  readonly animal: AnimalView;
+  /** The animal it is about, unless it is a new one. */
+  readonly animal?: AnimalView;
   /** Small, above the title. Without it, how the animal is called. */
   readonly caption?: string;
   readonly title: string;
@@ -26,7 +27,7 @@ interface FormScreenProps {
 /** A form about one animal, without the tabs: only the questions, "Salvar" and the way out. */
 export function FormScreen(props: FormScreenProps) {
   const { animal, title, onClose, onSave, problem, step, onBack, children } = props;
-  const { submitLabel = 'Salvar', caption = animal.label } = props;
+  const { submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
       <form

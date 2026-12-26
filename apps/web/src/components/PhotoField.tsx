@@ -1,8 +1,10 @@
+import { cn } from 'cn';
 import { Camera, Images, type LucideIcon } from 'lucide-react';
 import { useCallback } from 'react';
 
 import { newId } from '@/lib/new-id';
 
+import { CowDrawing } from './CowDrawing';
 import { Button } from './ui/button';
 
 /** A photo not saved yet. */
@@ -15,19 +17,36 @@ export interface ChosenPhoto {
 
 interface PhotoFieldProps {
   readonly legend: string;
+  /** The only question of a step: a drawing holds the place of the photo. */
+  readonly large?: boolean;
   readonly value: ChosenPhoto | null;
   readonly onChange: (photo: ChosenPhoto) => void;
 }
 
 /** Takes a photo now or picks one that is already on the phone, and shows it before saving. */
-export function PhotoField({ legend, value, onChange }: PhotoFieldProps) {
+export function PhotoField({ legend, large = false, value, onChange }: PhotoFieldProps) {
   const choose = (file: File, isFromCamera: boolean) => {
     onChange({ id: newId(), file, isFromCamera });
   };
   return (
     <fieldset>
-      <legend className="mb-3.5 text-xl font-semibold">{legend}</legend>
+      <legend
+        className={cn(
+          'mb-3.5',
+          large ? 'pt-2 text-6xl font-bold tracking-tight' : 'text-xl font-semibold',
+        )}
+      >
+        {legend}
+      </legend>
       <div className="flex flex-col gap-2.5">
+        {large && (
+          <p className="-mt-2 pb-1 text-lg text-muted-foreground">
+            Tire na hora ou escolha uma que já está no celular.
+          </p>
+        )}
+        {large && !value && (
+          <CowDrawing aria-hidden className="h-62.5 w-full rounded-xl object-cover" />
+        )}
         {value && <Preview file={value.file} />}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2.5">
           <PhotoButton
@@ -61,16 +80,22 @@ function Preview({ file }: { readonly file: File }) {
 interface PhotoButtonProps {
   readonly label: string;
   readonly icon: LucideIcon;
+  /** The main action of a step. */
+  readonly filled?: boolean;
   readonly fromCamera: boolean;
   readonly onChoose: (file: File, isFromCamera: boolean) => void;
 }
 
-function PhotoButton({ label, icon: Icon, fromCamera, onChoose }: PhotoButtonProps) {
+function PhotoButton(props: PhotoButtonProps) {
+  const { label, icon: Icon, filled = false, fromCamera, onChoose } = props;
   return (
     <Button
       asChild
-      variant="outline"
-      className="relative min-h-15 border-dashed border-primary bg-[#fafafa] text-soft-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+      variant={filled ? 'default' : 'outline'}
+      className={cn(
+        'relative min-h-15 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+        !filled && 'border-dashed border-primary bg-[#fafafa] text-soft-foreground',
+      )}
     >
       <label>
         <Icon aria-hidden />
