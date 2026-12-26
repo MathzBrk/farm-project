@@ -21,6 +21,7 @@ apps/api/src/
       ports/           interfaces to external systems other than the database
     infrastructure/    adapters that implement ports (object storage, e-mail)
     http/              Express routers
+    cli/               commands the developer runs in a terminal
 ```
 
 No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platform/`; shared business logic goes in `packages/domain`.
