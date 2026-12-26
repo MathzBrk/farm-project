@@ -7,4 +7,10 @@ export type * from './errors';
 export { registerExit, undoExit } from './exit';
 export { hasBreedingEvents } from './history';
 export type * from './inputs';
+export {
+  correctInseminationFather,
+  registerInsemination,
+  registerPregnancy,
+  registerPregnancyLoss,
+} from './pregnancy';
 export type * from './records';
