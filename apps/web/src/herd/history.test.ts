@@ -37,6 +37,22 @@ describe('historyOf', () => {
     ]);
   });
 
+  it('has no details for a calving without the calves written down', () => {
+    const calving = {
+      ...by,
+      id: 'calving',
+      cowId: 'animal',
+      inseminationId: null,
+      occurredOn: '2020-05-10',
+      stillbornCount: 0,
+    };
+    const [cow] = withRecords(aCow({ calvings: [calving] }));
+
+    const history = cow ? historyOf(cow) : [];
+
+    expect(history).toMatchObject([{ title: 'Pariu', details: null }]);
+  });
+
   it('tells twins, a stillborn calf, a loss and an exit', () => {
     const calving = { id: 'c', cowId: 'animal', inseminationId: null, stillbornCount: 1, ...by };
     const cow = aCow({
