@@ -3,6 +3,7 @@ import { pinoHttp } from 'pino-http';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { cancelInvitations } from '../src/modules/access/application/queries/cancel-invitations';
 import { CheckSession } from '../src/modules/access/application/use-cases/check-session';
 import { EndAccess } from '../src/modules/access/application/use-cases/end-access';
 import { Invite } from '../src/modules/access/application/use-cases/invite';
@@ -129,6 +130,33 @@ describe('EndAccess (integration)', () => {
     });
     mayCommit.resolve(undefined);
     await signingIn;
+    expect(await ending).toEqual({ ok: true });
+    expect(await accessesOf(member)).toEqual({ sessions: 0, invitations: 0 });
+  });
+
+  it('waits for an invitation being created and cancels it too', async () => {
+    const member = await insertMember(database);
+    const saved = Promise.withResolvers<undefined>();
+    const mayCommit = Promise.withResolvers<undefined>();
+    // What Invite does, stopped before it commits.
+    const inviting = database.transaction(async (tx) => {
+      await cancelInvitations(tx, member);
+      await tx.query(
+        `INSERT INTO invitations (id, farm_id, user_id, link_hash, code_hash, expires_at)
+         VALUES (uuidv7(), $1, $2, $3, $4, now() + interval '7 days')`,
+        [member.farmId, member.userId, Buffer.from('link'), Buffer.from('code')],
+      );
+      saved.resolve(undefined);
+      await mayCommit.promise;
+    });
+    await saved.promise;
+
+    const ending = endAccess.execute(member);
+
+    // Gives the other transaction time to run into the lock, or to finish if there is none.
+    await Promise.race([ending, database.query('SELECT pg_sleep(0.3)')]);
+    mayCommit.resolve(undefined);
+    await inviting;
     expect(await ending).toEqual({ ok: true });
     expect(await accessesOf(member)).toEqual({ sessions: 0, invitations: 0 });
   });
