@@ -60,15 +60,17 @@ const RECORDERS: Recorders = {
     if (data.calvingId !== null && !calving) return NOT_FOUND;
     return withRecord(registerAnimal(data, { mother, calving }, recording), (animal) => ({
       ...herd,
-      animals: [...herd.animals, animal],
+      animals: [...herd.animals, withFreeTag(herd, animal)],
     }));
   },
   updateAnimal: (herd, { animalId, changes }, { today }) =>
     withAnimal(herd, animalId, (records) => {
+      const { earTag } = records.animal;
       const motherId = changes.motherId === undefined ? records.animal.motherId : changes.motherId;
       const mother = findById(herd.animals, motherId);
+      if (motherId !== null && !mother) return NOT_FOUND;
       return withRecord(updateAnimal(records, changes, { mother, today }), (animal) =>
-        replaceAnimal(herd, animal),
+        replaceAnimal(herd, withFreeTag(herd, animal, earTag)),
       );
     }),
   registerExit: (herd, data, recording) =>
@@ -76,11 +78,9 @@ const RECORDERS: Recorders = {
       withRecord(registerExit(records, data, recording), (animal) => replaceAnimal(herd, animal)),
     ),
   undoExit: (herd, { animalId }) =>
-    withAnimal(herd, animalId, ({ animal }) => {
-      const tagIsTaken = animal.earTag !== null && ownerOfTag(herd.animals, animal.earTag) !== null;
-      const back = undoExit(animal);
-      return done(replaceAnimal(herd, tagIsTaken ? { ...back, earTag: null } : back));
-    }),
+    withAnimal(herd, animalId, ({ animal }) =>
+      done(replaceAnimal(herd, withFreeTag(herd, undoExit(animal)))),
+    ),
   registerInsemination: (herd, data, recording) =>
     withAnimal(herd, data.cowId, (cow) =>
       withRecord(registerInsemination(cow, data, recording), (insemination) => ({
@@ -112,11 +112,11 @@ const RECORDERS: Recorders = {
       if (data.inseminationId !== null && !insemination) return NOT_FOUND;
       return withRecord(
         registerCalving(cow, insemination, data, recording),
-        ({ calving, calves }) => ({
-          ...herd,
-          calvings: [...herd.calvings, calving],
-          animals: [...herd.animals, ...calves],
-        }),
+        ({ calving, calves }) =>
+          calves.reduce<PullResponse>(
+            (after, calf) => ({ ...after, animals: [...after.animals, withFreeTag(after, calf)] }),
+            { ...herd, calvings: [...herd.calvings, calving] },
+          ),
       );
     }),
   registerWeaning: (herd, data, recording) =>
@@ -172,6 +172,13 @@ function withAnimal(
 
 const findById = <T extends { readonly id: string }>(records: readonly T[], id: string | null) =>
   records.find((record) => record.id === id) ?? null;
+
+/** A tag that another animal on the farm uses is not saved. The animal keeps the one it had. */
+function withFreeTag(herd: PullResponse, animal: Animal, before: string | null = null): Animal {
+  const others = herd.animals.filter(({ id }) => id !== animal.id);
+  const isTaken = animal.earTag !== null && ownerOfTag(others, animal.earTag) !== null;
+  return isTaken ? { ...animal, earTag: before } : animal;
+}
 
 const replaceAnimal = (herd: PullResponse, animal: Animal): PullResponse => ({
   ...herd,

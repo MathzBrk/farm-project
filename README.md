@@ -61,13 +61,13 @@ The goal is an app that:
 
 ## Tech stack
 
-| Layer      | Technology                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| App        | Progressive Web App (PWA), installable on Android and iPhone, offline-first                 |
-| Backend    | Node.js with TypeScript                                                                     |
-| Database   | PostgreSQL, accessed directly with the [`pg`](https://node-postgres.com/) driver (no ORM)   |
-| Migrations | Plain SQL, forward-only, with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/) |
-| Tests      | [Vitest](https://vitest.dev/)                                                               |
+| Layer      | Technology                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| App        | Progressive Web App (PWA), installable on Android and iPhone, offline-first; needs iOS 16.4 or Chrome 111 |
+| Backend    | Node.js with TypeScript                                                                                   |
+| Database   | PostgreSQL, accessed directly with the [`pg`](https://node-postgres.com/) driver (no ORM)                 |
+| Migrations | Plain SQL, forward-only, with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/)               |
+| Tests      | [Vitest](https://vitest.dev/)                                                                             |
 
 ## Local database
 

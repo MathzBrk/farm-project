@@ -51,6 +51,20 @@ describe('HerdProvider', () => {
     expect(screen.getByText('2026-12-14, Fazenda Boa Vista, Rosana, 12')).toBeInTheDocument();
   });
 
+  it('moves to the new day when the phone shows the app again', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 22) });
+    render(
+      <HerdProvider>
+        <Reader />
+      </HerdProvider>,
+    );
+    vi.setSystemTime(new Date(2026, 11, 15, 7));
+
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(screen.getByText(/^2026-12-15/)).toBeInTheDocument();
+  });
+
   it('checks without saving', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
 
