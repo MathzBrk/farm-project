@@ -400,4 +400,66 @@ describe('UpdateAnimal (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'AFTER_EXIT' });
   });
+
+  it('waits for a change of the mother without a deadlock', async () => {
+    const mother = await insertAnimal(database, member);
+    const id = await insertAnimal(database, member);
+    const giveMother = await holdOpen(
+      database,
+      'UPDATE animals SET mother_id = $3 WHERE farm_id = $1 AND id = $2',
+      [member.farmId, id, mother],
+    );
+    const rename = anOperation('updateAnimal', { animalId: id, changes: { name: 'Estrela' } });
+    const sentAgain = anOperation('updateAnimal', { animalId: id, changes: { motherId: mother } });
+
+    const renaming = useCase.execute(rename, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    const givingAgain = useCase.execute(sentAgain, contextOf(member));
+    await waitUntilBlocked(database, 2);
+    await giveMother();
+    const results = await Promise.all([renaming, givingAgain]);
+
+    const applied = { status: 'applied', warnings: [] };
+    expect(results).toEqual([applied, applied]);
+    expect(await rowOf(database, 'animals', id)).toMatchObject({
+      name: 'Estrela',
+      mother_id: mother,
+    });
+  });
+
+  it('gives up without saving when the mother changes at every attempt', async () => {
+    const id = await insertAnimal(database, member, { name: 'Mimosa' });
+    const giveNewMother = async () => {
+      const mother = await insertAnimal(database, member);
+      const give = await holdOpen(
+        database,
+        'UPDATE animals SET mother_id = $3 WHERE farm_id = $1 AND id = $2',
+        [member.farmId, id, mother],
+      );
+      const release = await holdOpen(
+        database,
+        'SELECT id FROM animals WHERE farm_id = $1 AND id = $2 FOR NO KEY UPDATE',
+        [member.farmId, mother],
+      );
+      return { give, release };
+    };
+    const operation = anOperation('updateAnimal', { animalId: id, changes: { name: 'Estrela' } });
+    const first = await giveNewMother();
+
+    const pending = useCase.execute(operation, contextOf(member));
+    const refused = expect(pending).rejects.toThrow('kept changing');
+    await waitUntilBlocked(database, 1);
+    await first.give();
+    const second = await giveNewMother();
+    await first.release();
+    await waitUntilBlocked(database, 1);
+    await second.give();
+    const third = await giveNewMother();
+    await second.release();
+    await waitUntilBlocked(database, 1);
+    await third.give();
+
+    await refused;
+    expect(await rowOf(database, 'animals', id)).toMatchObject({ name: 'Mimosa' });
+  });
 });
