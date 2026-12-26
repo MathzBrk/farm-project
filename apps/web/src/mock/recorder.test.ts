@@ -119,6 +119,63 @@ describe('recordAll', () => {
     expect(animalIn(herdOf(outcome), ANIMAL.malhada)).toMatchObject({ exit: null, earTag: null });
   });
 
+  it('changes nothing when the exit of an animal on the farm is undone', () => {
+    const undo: HerdOperation = { type: 'undoExit', data: { animalId: ANIMAL.mimosa } };
+
+    const outcome = recordAll(herd, [undo], recording);
+
+    expect(herdOf(outcome)).toEqual(herd);
+  });
+
+  it('registers an animal without a tag that another one uses', () => {
+    const operation: HerdOperation = {
+      type: 'registerAnimal',
+      data: { ...newAnimal, earTag: '12' },
+    };
+
+    const outcome = recordAll(herd, [operation], recording);
+
+    expect(animalIn(herdOf(outcome), 'new')).toMatchObject({ name: 'Lua', earTag: null });
+  });
+
+  it('keeps the tag of an animal when the new one is in use', () => {
+    const update: HerdOperation = {
+      type: 'updateAnimal',
+      data: { animalId: ANIMAL.estrela31, changes: { earTag: '12', breed: 'Gir' } },
+    };
+
+    const outcome = recordAll(herd, [update], recording);
+
+    expect(animalIn(herdOf(outcome), ANIMAL.estrela31)).toMatchObject({
+      earTag: '031',
+      breed: 'Gir',
+    });
+  });
+
+  it('gives a tag to only one of two calves', () => {
+    const twin = { name: null, earTag: '90', sex: 'F', breed: null } as const;
+    const operation: HerdOperation = {
+      type: 'registerCalving',
+      data: {
+        calvingId: 'c',
+        cowId: ANIMAL.estrela,
+        inseminationId: null,
+        occurredOn: TODAY,
+        stillbornCount: 0,
+        fatherName: null,
+        calves: [
+          { ...twin, animalId: 'one' },
+          { ...twin, animalId: 'other' },
+        ],
+      },
+    };
+
+    const outcome = recordAll(herd, [operation], recording);
+
+    const tags = herdOf(outcome).animals.slice(-2);
+    expect(tags).toMatchObject([{ earTag: '90' }, { earTag: null }]);
+  });
+
   it('records an insemination', () => {
     const outcome = recordAll(herd, [insemination], recording);
 
@@ -224,6 +281,13 @@ describe('recordAll', () => {
   it.each<[string, HerdOperation]>([
     ['cow', { type: 'registerInsemination', data: { ...insemination.data, cowId: 'nobody' } }],
     ['mother', { type: 'registerAnimal', data: { ...newAnimal, motherId: 'nobody' } }],
+    [
+      'mother of an animal already registered',
+      {
+        type: 'updateAnimal',
+        data: { animalId: ANIMAL.mimosa, changes: { motherId: 'nobody' } },
+      },
+    ],
     ['calving', { type: 'registerAnimal', data: { ...newAnimal, calvingId: 'none' } }],
     ['insemination of a pregnancy', pregnancyOfBoneca],
     ['insemination of a calving', calving({ inseminationId: 'none' })],
