@@ -1,6 +1,7 @@
 import { onTestFinished, vi } from 'vitest';
 
 import type { Database } from '../../src/platform/database';
+import type { Member } from './records';
 
 /**
  * Runs a statement in a transaction that stays open, so whatever needs the same rows waits.
@@ -27,6 +28,14 @@ export async function holdOpen(
   onTestFinished(release);
   return release;
 }
+
+/** Undoes an animal in a transaction that stays open; returns the function that commits it. */
+export const holdUndo = (database: Database, member: Member, animalId: string) =>
+  holdOpen(
+    database,
+    'UPDATE animals SET voided_at = now(), voided_by = $3 WHERE farm_id = $1 AND id = $2',
+    [member.farmId, animalId, member.userId],
+  );
 
 /** Waits until that many connections are stopped by a lock, so they really run at once. */
 export async function waitUntilBlocked(database: Database, connections: number): Promise<void> {

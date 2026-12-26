@@ -3,7 +3,7 @@ import { registerNote } from '@family-herd/domain/herd';
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
-import { findRecord } from '../queries/find-record';
+import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { lockAnimal } from '../queries/lock-animal';
 
 export class RegisterNote {
@@ -41,8 +41,7 @@ export class RegisterNote {
           note.value.registeredAt,
         ],
       );
-      const saved = rowCount === 1 || (await findRecord(tx, farmId, 'note', data.noteId));
-      return saved ? applied() : rejected('INVALID_OPERATION');
+      return rowCount === 1 ? applied() : unsavedOutcome(tx, farmId, 'note', data.noteId);
     });
   }
 }

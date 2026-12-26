@@ -350,4 +350,13 @@ describe('RegisterCalving (integration)', () => {
       expect(await rowsOf(database, 'animals')).toHaveLength(3);
     });
   });
+
+  it('does not find a cow that was undone', async () => {
+    const undone = await insertAnimal(database, member, voidedBy(member));
+    const operation = anOperation('registerCalving', aNewCalving({ cowId: undone }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
 });

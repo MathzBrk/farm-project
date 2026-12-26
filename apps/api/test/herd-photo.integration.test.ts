@@ -18,6 +18,7 @@ import {
   TODAY,
   voidedBy,
 } from './helpers/herd';
+import { holdUndo, waitUntilBlocked } from './helpers/locks';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -126,6 +127,18 @@ describe('RegisterPhoto (integration)', () => {
     expect(result).toEqual({ status: 'rejected', code: 'INVALID_OPERATION' });
     expect(await rowsOf(database, 'animal_photos')).toEqual(before);
   });
+
+  it('waits for the animal to be undone by someone else and does not find it', async () => {
+    const release = await holdUndo(database, member, animal);
+    const operation = anOperation('registerPhoto', aNewPhoto());
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
+  });
 });
 
 describe('SetCoverPhoto (integration)', () => {
@@ -185,5 +198,17 @@ describe('SetCoverPhoto (integration)', () => {
 
     expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
     expect(await rowOf(database, 'animals', strange)).toMatchObject({ cover_photo_id: null });
+  });
+
+  it('waits for the animal to be undone by someone else and does not find it', async () => {
+    const release = await holdUndo(database, member, animal);
+    const operation = anOperation('setCoverPhoto', { animalId: animal, photoId: null });
+
+    const pending = useCase.execute(operation, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await release();
+    const result = await pending;
+
+    expect(result).toEqual({ status: 'rejected', code: 'RECORD_NOT_FOUND' });
   });
 });

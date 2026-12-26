@@ -3,7 +3,7 @@ import { registerPhoto } from '@family-herd/domain/herd';
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
-import { findRecord } from '../queries/find-record';
+import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { lockAnimal } from '../queries/lock-animal';
 
 export class RegisterPhoto {
@@ -43,8 +43,7 @@ export class RegisterPhoto {
           photo.value.registeredAt,
         ],
       );
-      const saved = rowCount === 1 || (await findRecord(tx, farmId, 'photo', data.photoId));
-      return saved ? applied() : rejected('INVALID_OPERATION');
+      return rowCount === 1 ? applied() : unsavedOutcome(tx, farmId, 'photo', data.photoId);
     });
   }
 }
