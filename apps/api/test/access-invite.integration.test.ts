@@ -93,6 +93,11 @@ describe('Invite (integration)', () => {
 
   it('leaves one invitation when two are created at the same time', async () => {
     const member = await insertMember(database);
+    // Two connections already open: otherwise one invitation ends while the other connects.
+    await Promise.all([
+      database.query('SELECT pg_sleep(0.1)'),
+      database.query('SELECT pg_sleep(0.1)'),
+    ]);
 
     await Promise.all([invite.execute(member), invite.execute(member)]);
 
