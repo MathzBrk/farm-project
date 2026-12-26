@@ -15,6 +15,9 @@ import { createTestServer } from './helpers/test-server';
 
 const session: Session = { userId: randomUUID(), farmId: randomUUID() };
 
+/** Only the pull reads the farm. */
+const unused = () => Promise.reject(new Error('The push must not read the farm'));
+
 /** The router as `routes.ts` mounts it, for someone who is already signed in. */
 function appWith(herd: FakeHerd, signedIn: Session = session) {
   const { logger, lines } = createMemoryLogger();
@@ -23,7 +26,9 @@ function appWith(herd: FakeHerd, signedIn: Session = session) {
     setSession(res, signedIn);
     next();
   });
-  app.use('/api', createSyncModule({ operations: herd.operations, logger }).router);
+  const { operations } = herd;
+  const sync = createSyncModule({ operations, readHerd: unused, readFarm: unused, logger });
+  app.use('/api', sync.router);
   app.use(createErrorHandler({ exposeDetails: true }));
   return { app, lines };
 }
