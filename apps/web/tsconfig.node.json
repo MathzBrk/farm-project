@@ -3,5 +3,5 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "e2e"]
+  "include": ["*.ts", "src/app-name.ts", "e2e"]
 }
