@@ -37,6 +37,31 @@ describe('InseminationForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha o sêmen' })).toBeDisabled();
   });
 
+  it('does not take spaces as a name', () => {
+    startAt(`/animals/${ANIMAL.boneca}/record/insemination`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro' }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome do sêmen' }), {
+      target: { value: '  ' },
+    });
+
+    expect(screen.getByRole('button', { name: 'Escolha o sêmen' })).toBeDisabled();
+  });
+
+  it('records once when the button is tapped twice', async () => {
+    startAt(`/animals/${ANIMAL.boneca}`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Inseminou' }));
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    fireEvent.click(save);
+
+    fireEvent.click(save);
+
+    expect(await screen.findByRole('heading', { name: 'Boneca' })).toBeInTheDocument();
+    expect(screen.getAllByText('Sêmen Jaguar')).toHaveLength(1);
+  });
+
   it('accepts another name, and confirms with a message', async () => {
     startAt(`/animals/${ANIMAL.boneca}/record/insemination`);
     render(<App />);
@@ -100,6 +125,7 @@ describe('ExistingPregnancyForm', () => {
     fireEvent.change(screen.getByLabelText('Quando foi inseminada? Data'), {
       target: { value: '2026-10-01' },
     });
+    fireEvent.click(screen.getByRole('radio', { name: 'Não sei' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -114,6 +140,7 @@ describe('ExistingPregnancyForm', () => {
     fireEvent.change(screen.getByLabelText('Quando foi inseminada? Data'), {
       target: { value: '2026-12-14' },
     });
+    fireEvent.click(screen.getByRole('radio', { name: 'Radar' }));
     const noticed = screen.getByRole('group', { name: 'Quando viu que está prenhe?' });
 
     fireEvent.click(within(noticed).getByRole('radio', { name: 'Ontem' }));

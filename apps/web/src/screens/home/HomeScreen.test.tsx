@@ -4,28 +4,16 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
-import { type AnimalView, animalViews } from '@/herd/animal-view';
-import { type Herd, HerdContext } from '@/herd/herd-context';
+import { animalViews } from '@/herd/animal-view';
+import { HerdContext } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 
+import { aHerd } from '../../../test/a-herd';
 import { startAt } from '../../../test/start-at';
 import { HomeScreen } from './HomeScreen';
 
 const TODAY: LocalDate = '2026-12-14';
-
-const herdOf = (animals: readonly AnimalView[]): Herd => ({
-  today: TODAY,
-  farm: { name: 'Fazenda Boa Vista', photo: '/farm.jpg' },
-  animals,
-  recent: [],
-  semenNames: [],
-  markOpened: () => undefined,
-  member: { id: 'rosana', name: 'Rosana' },
-  memberName: () => 'Rosana',
-  check: () => null,
-  record: () => null,
-});
 
 describe('HomeScreen', () => {
   it('greets the person, with the day and the farm', () => {
@@ -49,7 +37,7 @@ describe('HomeScreen', () => {
 
   it('shows by name the only cow about to calve', () => {
     const animals = animalViews(sampleHerd(TODAY), new Map(), TODAY);
-    const herd = herdOf(animals.filter(({ id }) => id === ANIMAL.estrela));
+    const herd = aHerd({ animals: animals.filter(({ id }) => id === ANIMAL.estrela) });
 
     render(
       <HerdContext value={herd}>
@@ -65,7 +53,7 @@ describe('HomeScreen', () => {
 
   it('shows no card when no cow is about to calve', () => {
     render(
-      <HerdContext value={herdOf([])}>
+      <HerdContext value={aHerd()}>
         <HomeScreen />
       </HerdContext>,
       { wrapper: MemoryRouter },

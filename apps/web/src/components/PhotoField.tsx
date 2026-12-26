@@ -1,11 +1,14 @@
 import { Camera, Images, type LucideIcon } from 'lucide-react';
+import { useCallback } from 'react';
+
+import { newId } from '@/lib/new-id';
 
 import { Button } from './ui/button';
 
 /** A photo not saved yet. */
 export interface ChosenPhoto {
+  readonly id: string;
   readonly file: File;
-  readonly previewUrl: string;
 }
 
 interface PhotoFieldProps {
@@ -17,20 +20,13 @@ interface PhotoFieldProps {
 /** Takes a photo now or picks one that is already on the phone, and shows it before saving. */
 export function PhotoField({ legend, value, onChange }: PhotoFieldProps) {
   const choose = (file: File) => {
-    if (value) URL.revokeObjectURL(value.previewUrl);
-    onChange({ file, previewUrl: URL.createObjectURL(file) });
+    onChange({ id: newId(), file });
   };
   return (
     <fieldset>
       <legend className="mb-3.5 text-xl font-semibold">{legend}</legend>
       <div className="flex flex-col gap-2.5">
-        {value && (
-          <img
-            src={value.previewUrl}
-            alt="Foto escolhida"
-            className="h-62.5 w-full rounded-xl object-cover"
-          />
-        )}
+        {value && <Preview file={value.file} />}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2.5">
           <PhotoButton
             label={value ? 'Tirar outra' : 'Tirar foto'}
@@ -43,6 +39,21 @@ export function PhotoField({ legend, value, onChange }: PhotoFieldProps) {
       </div>
     </fieldset>
   );
+}
+
+function Preview({ file }: { readonly file: File }) {
+  // The browser keeps the file in memory until its address is released.
+  const show = useCallback(
+    (image: HTMLImageElement) => {
+      const url = URL.createObjectURL(file);
+      image.src = url;
+      return () => {
+        URL.revokeObjectURL(url);
+      };
+    },
+    [file],
+  );
+  return <img ref={show} alt="Foto escolhida" className="h-62.5 w-full rounded-xl object-cover" />;
 }
 
 interface PhotoButtonProps {
