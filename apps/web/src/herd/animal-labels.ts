@@ -13,6 +13,10 @@ export const tagLabel = ({ earTag }: Animal): string =>
 export const breedAndTag = (animal: Animal): string =>
   [tagLabel(animal), animal.breed].filter((part) => part !== null).join(' · ');
 
+/** "Sêmen Jaguar": the family knows a father by the name on the semen. */
+export const semenLabel = (fatherName: string | null): string =>
+  fatherName === null ? 'Sêmen não anotado' : `Sêmen ${fatherName}`;
+
 /** "1 animal" or "3 animais" */
 export const animalCount = (count: number): string =>
   count === 1 ? '1 animal' : `${String(count)} animais`;
