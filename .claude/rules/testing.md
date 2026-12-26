@@ -3,6 +3,7 @@ paths:
   - '**/*.test.{ts,tsx}'
   - 'apps/api/test/**'
   - '**/vitest.config.ts'
+  - 'apps/web/e2e/**'
 ---
 
 # Testing
@@ -53,6 +54,7 @@ Some older tests still wrap the tested method. Do not copy them.
 | Routers                                                          | integration over HTTP with `supertest`                                         | `apps/api/test/`                                   |
 | Platform pure code (env, errors, logger)                         | unit                                                                           | `apps/api/src/platform/`                           |
 | Web components                                                   | unit with jsdom and Testing Library                                            | next to the component                              |
+| Main actions of the web app                                      | Playwright                                                                     | `apps/web/e2e/`                                    |
 | Root scripts, hooks, ESLint rules                                | unit (rules with inline fixtures)                                              | next to the code                                   |
 
 ## Fakes, not mocks
@@ -73,6 +75,15 @@ If two test files need the same fake, move it to `<port-name>.fake.ts` next to t
 ## Web tests
 
 jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and label as a user would (`getByRole('button', { name: 'Salvar' })`), which also checks accessibility. Environment files are not read in tests; set values with `vi.stubEnv` (unstubbed after each test).
+
+## Playwright tests
+
+`apps/web/e2e/*.spec.ts` run the built app in Chromium (Android) and WebKit (iPhone) at 390 × 844: `pnpm e2e`, and its own job in CI. Import `test` and `expect` from `./test`, which fixes the date.
+
+- **Arrange, Act, Assert.** Three blocks in that order, each under its comment, and one behavior per test. An Act may have several taps when together they are one action of the person.
+- **No wrappers.** Call Playwright directly in the test body (`page.getByRole('button', { name: 'Salvar' }).click()`). No page objects, no helpers such as `recordPregnancy(page)`, not even for the repeated taps of Arrange. Why: whoever reads a failing test sees exactly what the person did.
+- **Start from the right animal.** The sample herd has an animal in every state, so a test does not repeat the whole cycle to get there.
+- **Open an address only in Arrange**, then move by tapping: opening an address again starts the sample over.
 
 ## Enforced by
 
