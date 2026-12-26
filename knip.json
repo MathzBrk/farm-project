@@ -6,9 +6,6 @@
     },
     "apps/api": {
       "ignoreDependencies": ["pino-pretty"]
-    },
-    "apps/web": {
-      "ignoreDependencies": ["@family-herd/domain"]
     }
   }
 }
