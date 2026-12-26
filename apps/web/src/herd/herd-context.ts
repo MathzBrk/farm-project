@@ -1,0 +1,38 @@
+import type { HerdErrorCode, LocalDate } from '@family-herd/domain/herd';
+import { createContext, use } from 'react';
+
+import type { AnimalView } from './animal-view';
+import type { HerdOperation } from './operations';
+
+interface Member {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Everything a screen reads and records. The sample herd provides it for now; the store on the
+ * phone replaces it later, and no screen changes.
+ */
+export interface Herd {
+  readonly today: LocalDate;
+  readonly farm: { readonly name: string };
+  readonly animals: readonly AnimalView[];
+  /** Who is on this phone: the author of the next records. */
+  readonly member: Member;
+
+  /** Why these operations would be refused, or null. Saves nothing. */
+  readonly check: (operations: readonly HerdOperation[]) => HerdErrorCode | null;
+  /** Saves all of them or, when one is refused, none. `photos` has the file of each photo id. */
+  readonly record: (
+    operations: readonly HerdOperation[],
+    photos?: ReadonlyMap<string, File>,
+  ) => HerdErrorCode | null;
+}
+
+export const HerdContext = createContext<Herd | null>(null);
+
+export function useHerd(): Herd {
+  const herd = use(HerdContext);
+  if (!herd) throw new Error('useHerd needs a provider above it');
+  return herd;
+}
