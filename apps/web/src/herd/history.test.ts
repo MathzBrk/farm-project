@@ -74,4 +74,15 @@ describe('historyOf', () => {
 
     expect(history.map(({ id }) => id)).toEqual(['a', 'z']);
   });
+
+  it('puts a pregnancy after its insemination when one save recorded both', () => {
+    const event = { cowId: 'animal', ...by };
+    const insemination = { ...event, id: 'z', fatherName: null, occurredOn: '2026-12-01' };
+    const pregnancy = { ...event, id: 'a', inseminationId: 'z', confirmedOn: '2026-12-01' };
+    const [view] = withRecords(aCow({ inseminations: [insemination], pregnancies: [pregnancy] }));
+
+    const history = view ? historyOf(view) : [];
+
+    expect(history.map(({ title }) => title)).toEqual(['Ficou prenhe', 'Inseminação']);
+  });
 });

@@ -22,16 +22,21 @@ type RecordedBirth = Omit<Birth, 'position' | 'inseminationCount'>;
 /** Every birth of the cow, latest first: its calvings, and the calves without a calving recorded. */
 export function birthsOf({ calvings, offspring, inseminations }: AnimalRecords): Birth[] {
   const calves = offspring.map(({ animal }) => animal);
+  // A calf without its calving joins the one of the day it was born.
+  const calvingOf = ({ calvingId, bornOn }: Animal) =>
+    calvings.find(({ id, occurredOn }) =>
+      calvingId === null ? occurredOn === bornOn : id === calvingId,
+    );
   const births = [
     ...calvings.map((calving): RecordedBirth => ({
       id: calving.id,
       date: calving.occurredOn,
-      calves: calves.filter(({ calvingId }) => calvingId === calving.id),
+      calves: calves.filter((calf) => calvingOf(calf) === calving),
       stillbornCount: calving.stillbornCount,
       registeredBy: calving.registeredBy,
       order: eventOrder(calving.occurredOn, calving),
     })),
-    ...birthsWithoutCalving(calves.filter(({ calvingId }) => calvingId === null)),
+    ...birthsWithoutCalving(calves.filter((calf) => !calvingOf(calf))),
   ].toSorted(latestFirst);
   const datedCount = births.filter(({ date }) => date !== null).length;
   return births.map((birth, index) => {

@@ -5,6 +5,7 @@ import type {
   LocalDate,
 } from '@family-herd/domain/herd';
 
+import { birthsOf } from './births';
 import { aroundDate, fullDate, shortDate } from './dates';
 import { eventOrder, latestFirst } from './event-order';
 
@@ -12,24 +13,27 @@ interface InseminationView {
   readonly insemination: Insemination;
   /** 1 for the first one of the cow. */
   readonly position: number;
-  /** Unknown when a calving after it does not say which insemination it came from. */
+  /** Unknown when nobody wrote down which insemination the birth after it came from. */
   readonly result: 'took' | 'didNotTake' | 'waiting' | 'unknown';
 }
 
 /** Every insemination of the cow and whether she got pregnant from it, latest first. */
 export function inseminationResults(
-  { animal, inseminations, pregnancies, calvings }: AnimalRecords,
+  records: AnimalRecords,
   breeding: BreedingState,
 ): InseminationView[] {
-  const byDate = calvings.toSorted((one, other) => one.occurredOn.localeCompare(other.occurredOn));
+  const { animal, inseminations, pregnancies, calvings } = records;
+  const births = birthsOf(records);
   const resultOf = ({ id, occurredOn }: Insemination): InseminationView['result'] => {
     // A pregnancy that was lost still started here.
     if ([...pregnancies, ...calvings].some((event) => event.inseminationId === id)) return 'took';
     const isCurrent = breeding.type === 'inseminated' && breeding.insemination.id === id;
     // Nobody waits for a cow that left the farm.
     if (isCurrent) return animal.exit === null ? 'waiting' : 'unknown';
-    const nextCalving = byDate.find((calving) => calving.occurredOn >= occurredOn);
-    return nextCalving?.inseminationId === null ? 'unknown' : 'didNotTake';
+    const nextBirth = births.findLast(({ date }) => date !== null && date >= occurredOn);
+    if (!nextBirth) return 'didNotTake';
+    const calving = calvings.find((other) => other.id === nextBirth.id);
+    return calving?.inseminationId ? 'didNotTake' : 'unknown';
   };
   return inseminations
     .map((insemination) => ({
@@ -85,9 +89,12 @@ function inseminatedWhen(
 ): string {
   const current = currentInsemination(records, breeding);
   if (!current) return 'ainda não';
-  const { calvings, pregnancyLosses, inseminations } = records;
-  const lastEnd = [...calvings, ...pregnancyLosses].map(({ occurredOn }) => occurredOn).toSorted();
-  const since = lastEnd.at(-1) ?? '';
+  const { pregnancyLosses, inseminations } = records;
+  const ends = [
+    ...birthsOf(records).map(({ date }) => date ?? ''),
+    ...pregnancyLosses.map(({ occurredOn }) => occurredOn),
+  ].toSorted();
+  const since = ends.at(-1) ?? '';
   const times = inseminations.filter(
     ({ occurredOn }) => occurredOn > since && occurredOn <= current.occurredOn,
   ).length;

@@ -30,19 +30,19 @@ function BirthRows({ birth }: { readonly birth: Birth }) {
   const { position, date, calves, stillbornCount } = birth;
   const caption =
     date === null ? 'Sem data anotada' : `${String(position)}ª cria · ${fullDate(date)}`;
-  const registeredBy = `anotado por ${memberName(birth.registeredBy)}`;
+  const registeredBy = `registrado por ${memberName(birth.registeredBy)}`;
   if (calves.length === 0) {
     return (
       <PictureRow
         picture={<AnimalAvatar animal={{ cover: null }} />}
         caption={caption}
-        title={stillbornCount === 1 ? 'Nasceu morto' : stillbornLabel(stillbornCount)}
+        title={titleWithoutCalves(stillbornCount)}
         details={registeredBy}
       />
     );
   }
   const details = [
-    inseminationsLabel(birth.inseminationCount),
+    ...(date === null ? [] : [inseminationsLabel(birth.inseminationCount)]),
     ...(stillbornCount > 0 ? [stillbornLabel(stillbornCount)] : []),
     registeredBy,
   ].join(' · ');
@@ -58,6 +58,11 @@ function BirthRows({ birth }: { readonly birth: Birth }) {
         details={details}
       />
     ));
+}
+
+function titleWithoutCalves(stillbornCount: number): string {
+  if (stillbornCount === 0) return 'Cria não anotada';
+  return stillbornCount === 1 ? 'Nasceu morto' : stillbornLabel(stillbornCount);
 }
 
 function inseminationsLabel(count: number): string {
