@@ -88,6 +88,18 @@ export async function insertPregnancyLoss(
   });
 }
 
+/** One of the calves of `registerCalving` when only the sex is known. */
+export const aNewCalf = (
+  data: Partial<OperationOf<'registerCalving'>['data']['calves'][number]> = {},
+) => ({
+  animalId: randomUUID(),
+  name: null,
+  earTag: null,
+  sex: 'F' as const,
+  breed: null,
+  ...data,
+});
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,
