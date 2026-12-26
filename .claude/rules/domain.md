@@ -37,6 +37,7 @@ Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date()`, `
 ## Style
 
 - Name types and functions in the ubiquitous language (see the glossary in `AGENTS.md`): `Heifer`, `Insemination`, `expectedCalving`, not `Item`, `Record`, `processData`.
+- Describe data with `type`, not `interface`, as in the API (enforced by lint).
 - Prefer discriminated unions for states and events, with an exhaustive `switch` and a `never` check.
 - Small functions; the size limits apply (**[ARCH-08]**).
 

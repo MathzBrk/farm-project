@@ -98,6 +98,17 @@ describe('ARCH-02 domain purity', () => {
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-01')).toHaveLength(1);
   });
 
+  it.each([
+    ['export type Cow = { name: string };', 0],
+    ['export interface Cow { name: string }', 1],
+  ])('describes data with types, not interfaces: %s', async (code, errors) => {
+    const messages = await lintDomain(`${code}\n`);
+
+    expect(
+      messages.filter((m) => m.ruleId === '@typescript-eslint/consistent-type-definitions'),
+    ).toHaveLength(errors);
+  });
+
   it('allows a date built from an input', async () => {
     const messages = await lintDomain('export const at = (ms: number) => new Date(ms);\n');
 

@@ -105,6 +105,8 @@ export function domainConfig({ root }) {
           },
         ],
         'no-restricted-syntax': ['error', ...domainSyntax()],
+        // Plain types, as in the API: an interface is only a port, and the domain has none.
+        '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
         'family-herd/no-restricted-globals': [
           'error',
           {
