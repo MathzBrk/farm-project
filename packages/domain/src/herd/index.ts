@@ -1,5 +1,5 @@
 /** Public surface of the herd context: the API and the PWA import only from here. */
-export type { LocalDate } from '../local-date';
+export { addDays, daysBetween, type LocalDate } from '../local-date';
 export type { Result } from '../result';
 export { availableActions, nursingCalves } from './actions';
 export { type Parents, registerAnimal, updateAnimal } from './animal';
