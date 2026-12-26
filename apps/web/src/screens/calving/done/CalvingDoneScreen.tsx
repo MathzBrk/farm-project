@@ -62,10 +62,12 @@ export function CalvingDoneScreen() {
 
 /** Nobody celebrates a calving without a live calf. */
 function titleOf(calves: readonly AnimalView[]): string {
-  const [first] = calves;
-  if (!first) return 'Parto anotado';
-  if (calves.length > 1) return `Nasceram ${String(calves.length)} bezerros!`;
-  return first.records.animal.sex === 'F' ? 'Nasceu uma bezerra!' : 'Nasceu um bezerro!';
+  if (calves.length === 0) return 'Parto anotado';
+  const areFemale = calves.every(({ records }) => records.animal.sex === 'F');
+  if (calves.length > 1) {
+    return `Nasceram ${String(calves.length)} ${areFemale ? 'bezerras' : 'bezerros'}!`;
+  }
+  return areFemale ? 'Nasceu uma bezerra!' : 'Nasceu um bezerro!';
 }
 
 interface ParentProps {

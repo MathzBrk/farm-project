@@ -28,13 +28,13 @@ export function birthOperation(
     const birth = { bornOn: day, motherId, calvingId: calving.id, fatherName: null };
     return { type: 'registerAnimal', data: { ...calf, ...birth } };
   }
-  return calvingWith(mother, [calf], day, newCalvingId);
+  return calvingWith(mother, { calves: [calf], stillbornCount: 0 }, day, newCalvingId);
 }
 
 /** A calving nobody recorded at the time. Without calves, nobody knows more about it. */
 export const calvingWith = (
   mother: AnimalRecords,
-  calves: readonly Calf[],
+  { calves, stillbornCount }: { calves: readonly Calf[]; stillbornCount: number },
   day: LocalDate,
   calvingId: string,
 ): HerdOperation => ({
@@ -44,7 +44,7 @@ export const calvingWith = (
     cowId: mother.animal.id,
     inseminationId: inseminationOfCalving(mother, day)?.id ?? null,
     occurredOn: day,
-    stillbornCount: 0,
+    stillbornCount,
     fatherName: null,
     calves: [...calves],
   },

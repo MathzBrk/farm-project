@@ -10,16 +10,21 @@ const EVENTS = [
   { event: 'insemination', label: 'Inseminação' },
   { event: 'pregnancy', label: 'Ficou prenhe' },
   { event: 'calving', label: 'Deu cria' },
-  { event: 'weaning', label: 'Desmamou' },
 ] as const;
 
 /** What to copy from the old notebook. Each one asks for the date written there. */
 export function NotebookMenu() {
   const animal = useFormAnimal();
   const close = useGoBack(`/animals/${animal.id}`);
-  const events = EVENTS.filter(
-    ({ event }) => event !== 'weaning' || animal.records.weaning === null,
-  );
+  const isFemale = animal.records.animal.sex === 'F';
+  // Said in full: after "Deu cria" it would read as the weaning of the calf.
+  const weaning = isFemale
+    ? 'Ela desmamou, quando era bezerra'
+    : 'Ele desmamou, quando era bezerro';
+  const events = [
+    ...(isFemale ? EVENTS : []),
+    ...(animal.records.weaning === null ? [{ event: 'weaning', label: weaning }] : []),
+  ];
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-3.5 px-5 pt-5 pb-6">
       <FormHeader

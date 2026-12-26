@@ -20,9 +20,18 @@ export function FatherForm() {
     if (!semen) return 'Escolha o sêmen';
     // The father lives in the insemination, so the calves born together get it too.
     const inseminationId = calving?.inseminationId;
-    return inseminationId
-      ? [{ type: 'correctInseminationFather', data: { inseminationId, fatherName: semen } }]
-      : [{ type: 'updateAnimal', data: { animalId: animal.id, changes: { fatherName: semen } } }];
+    if (inseminationId) {
+      return [{ type: 'correctInseminationFather', data: { inseminationId, fatherName: semen } }];
+    }
+    const born = calving ? (motherView?.records.offspring ?? []) : [];
+    const twins = born.filter(
+      ({ animal: calf }) =>
+        calf.id !== animal.id && calf.calvingId === calving?.id && calf.fatherName === null,
+    );
+    return [animal.id, ...twins.map((twin) => twin.animal.id)].map((animalId) => ({
+      type: 'updateAnimal' as const,
+      data: { animalId, changes: { fatherName: semen } },
+    }));
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),

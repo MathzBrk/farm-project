@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
@@ -17,8 +17,16 @@ describe('NotebookMenu', () => {
       'Inseminação',
       'Ficou prenhe',
       'Deu cria',
-      'Desmamou',
+      'Ela desmamou, quando era bezerra',
     ]);
+  });
+
+  it('has only the weaning for a male', () => {
+    startAt(`/animals/${ANIMAL.fumaca}/notebook`);
+
+    render(<App />);
+
+    expect(screen.queryByRole('link', { name: 'Deu cria' })).not.toBeInTheDocument();
   });
 
   it('is not offered for a nursing calf', () => {
@@ -108,15 +116,40 @@ describe('NotebookCalving', () => {
     expect(screen.queryByRole('group', { name: 'Nasceu fêmea ou macho?' })).not.toBeInTheDocument();
   });
 
-  it('records the calving of a calf that left', async () => {
-    startAt(`/animals/${ANIMAL.boneca}/notebook/calving`);
+  it.each([
+    ['Não, foi vendida ou morreu', 'Cria não anotada'],
+    ['Nasceu morto', 'Nasceu morto'],
+  ])('records the calving without a calf: "%s"', async (answer, title) => {
+    startAt(`/animals/${ANIMAL.boneca}?tab=offspring`);
     render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Passar do caderno' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Deu cria' }));
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2020-05-10' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'Não, foi vendida ou morreu' }));
+    fireEvent.click(screen.getByRole('radio', { name: answer }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Boneca' })).toBeInTheDocument();
+    expect(await screen.findByText(/10\/05\/2020/)).toBeInTheDocument();
+    expect(screen.getByText(title)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Sim, é outro', 'Salvar', false],
+    ['Não, é o mesmo', 'Esse parto já foi anotado', true],
+  ])('asks if it is another calf of the same day: "%s"', (answer, button, isDisabled) => {
+    startAt(`/animals/${ANIMAL.mimosa}/notebook/calving`);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2026-01-20' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
+    const question = screen.getByRole('group', {
+      name: 'Nesse dia já nasceu a Pintada. É outro bezerro?',
+    });
+
+    fireEvent.click(within(question).getByRole('radio', { name: answer }));
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: button }).disabled).toBe(
+      isDisabled,
+    );
   });
 
   it('refuses a calving that is already there', () => {
@@ -139,6 +172,6 @@ describe('NotebookWeaning', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: 'Passar do caderno' }));
 
-    expect(screen.queryByRole('link', { name: 'Desmamou' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /desmamou/ })).not.toBeInTheDocument();
   });
 });

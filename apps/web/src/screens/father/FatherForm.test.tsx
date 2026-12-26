@@ -32,6 +32,32 @@ describe('FatherForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha o sêmen' })).toBeDisabled();
   });
 
+  it('gives the father to the twin too, without an insemination', async () => {
+    startAt(`/animals/${ANIMAL.boneca}/calving`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
+    screen.getAllByRole('radio', { name: 'Macho' }).forEach((choice) => {
+      fireEvent.click(choice);
+    });
+    screen.getAllByLabelText('Nome (se já tiver)').forEach((field, index) => {
+      fireEvent.change(field, { target: { value: ['Sol', 'Trovão'][index] } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Não sei/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
+    fireEvent.click(screen.getByRole('link', { name: /Sol/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Adicionar pai/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Apolo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Mãe/ }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Crias' }));
+
+    fireEvent.click(screen.getByRole('link', { name: /cria.*Trovão/ }));
+
+    expect(screen.getByText('Sêmen Apolo')).toBeInTheDocument();
+  });
+
   it('gives the father to the twin too, when an insemination led to them', async () => {
     startAt(`/animals/${ANIMAL.estrela31}/calving`);
     render(<App />);
