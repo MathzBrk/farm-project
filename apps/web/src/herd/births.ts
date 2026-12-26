@@ -1,11 +1,11 @@
-import type { Animal, AnimalRecords, LocalDate, Registration } from '@family-herd/domain/herd';
+import type { Animal, AnimalRecords, LocalDate } from '@family-herd/domain/herd';
 
 import { eventOrder, latestFirst } from './event-order';
 
-interface Birth {
+export interface Birth {
   readonly id: string;
-  /** 1 for the first time the cow calved. */
-  readonly position: number;
+  /** 1 for the first time the cow calved; null without a date, which could be any of them. */
+  readonly position: number | null;
   /** Null when only the mother of the calf is known. */
   readonly date: LocalDate | null;
   readonly calves: readonly Animal[];
@@ -22,39 +22,49 @@ type RecordedBirth = Omit<Birth, 'position' | 'inseminationCount'>;
 /** Every birth of the cow, latest first: its calvings, and the calves without a calving recorded. */
 export function birthsOf({ calvings, offspring, inseminations }: AnimalRecords): Birth[] {
   const calves = offspring.map(({ animal }) => animal);
-  const recorded = calvings.map((calving): RecordedBirth => ({
-    id: calving.id,
-    date: calving.occurredOn,
-    calves: calves.filter(({ calvingId }) => calvingId === calving.id),
-    stillbornCount: calving.stillbornCount,
-    registeredBy: calving.registeredBy,
-    order: eventOrder(calving.occurredOn, calving),
-  }));
   const births = [
-    ...recorded,
-    ...calves.filter(({ calvingId }) => calvingId === null).map(birthOf),
+    ...calvings.map((calving): RecordedBirth => ({
+      id: calving.id,
+      date: calving.occurredOn,
+      calves: calves.filter(({ calvingId }) => calvingId === calving.id),
+      stillbornCount: calving.stillbornCount,
+      registeredBy: calving.registeredBy,
+      order: eventOrder(calving.occurredOn, calving),
+    })),
+    ...birthsWithoutCalving(calves.filter(({ calvingId }) => calvingId === null)),
   ].toSorted(latestFirst);
+  const datedCount = births.filter(({ date }) => date !== null).length;
   return births.map((birth, index) => {
+    const { date } = birth;
     const previous = births[index + 1]?.date ?? '';
     return {
       ...birth,
-      position: births.length - index,
+      // The ones without a date are always the last.
+      position: date === null ? null : datedCount - index,
       inseminationCount: inseminations.filter(
-        ({ occurredOn }) =>
-          birth.date !== null && occurredOn > previous && occurredOn <= birth.date,
+        ({ occurredOn }) => date !== null && occurredOn > previous && occurredOn <= date,
       ).length,
     };
   });
 }
 
-const birthOf = (calf: Animal & Registration): RecordedBirth => ({
-  id: calf.id,
-  date: calf.bornOn,
-  calves: [calf],
-  stillbornCount: 0,
-  registeredBy: calf.registeredBy,
-  order: eventOrder(calf.bornOn ?? '', calf),
-});
+/** Calves born on the same day are twins. Without a date, nobody can tell. */
+function birthsWithoutCalving(calves: readonly Animal[]): RecordedBirth[] {
+  return calves.flatMap((calf, index) => {
+    const isTwin = ({ bornOn }: Animal) => bornOn !== null && bornOn === calf.bornOn;
+    if (calves.findIndex(isTwin) < index && calf.bornOn !== null) return [];
+    return [
+      {
+        id: calf.id,
+        date: calf.bornOn,
+        calves: calf.bornOn === null ? [calf] : calves.filter(isTwin),
+        stillbornCount: 0,
+        registeredBy: calf.registeredBy,
+        order: eventOrder(calf.bornOn ?? '', calf),
+      },
+    ];
+  });
+}
 
 /** "1 nasceu morto" or "2 nasceram mortos" */
 export const stillbornLabel = (count: number): string =>

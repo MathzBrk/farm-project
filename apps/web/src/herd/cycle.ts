@@ -12,19 +12,24 @@ interface InseminationView {
   readonly insemination: Insemination;
   /** 1 for the first one of the cow. */
   readonly position: number;
-  readonly result: 'took' | 'didNotTake' | 'waiting';
+  /** Unknown when a calving after it does not say which insemination it came from. */
+  readonly result: 'took' | 'didNotTake' | 'waiting' | 'unknown';
 }
 
 /** Every insemination of the cow and whether she got pregnant from it, latest first. */
 export function inseminationResults(
-  { inseminations, pregnancies, calvings }: AnimalRecords,
+  { animal, inseminations, pregnancies, calvings }: AnimalRecords,
   breeding: BreedingState,
 ): InseminationView[] {
-  const resultOf = ({ id }: Insemination): InseminationView['result'] => {
+  const byDate = calvings.toSorted((one, other) => one.occurredOn.localeCompare(other.occurredOn));
+  const resultOf = ({ id, occurredOn }: Insemination): InseminationView['result'] => {
     // A pregnancy that was lost still started here.
     if ([...pregnancies, ...calvings].some((event) => event.inseminationId === id)) return 'took';
     const isCurrent = breeding.type === 'inseminated' && breeding.insemination.id === id;
-    return isCurrent ? 'waiting' : 'didNotTake';
+    // Nobody waits for a cow that left the farm.
+    if (isCurrent) return animal.exit === null ? 'waiting' : 'unknown';
+    const nextCalving = byDate.find((calving) => calving.occurredOn >= occurredOn);
+    return nextCalving?.inseminationId === null ? 'unknown' : 'didNotTake';
   };
   return inseminations
     .map((insemination) => ({

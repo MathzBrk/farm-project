@@ -69,9 +69,11 @@ function Inseminations({ animal: { records, breeding } }: { readonly animal: Ani
                 {memberName(insemination.registeredBy)}
               </p>
             </div>
-            <Badge variant="outline" className={RESULTS[result].look}>
-              {RESULTS[result].label}
-            </Badge>
+            {result !== 'unknown' && (
+              <Badge variant="outline" className={RESULTS[result].look}>
+                {RESULTS[result].label}
+              </Badge>
+            )}
           </li>
         ))}
       </ul>
