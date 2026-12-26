@@ -107,6 +107,7 @@ describe('session check (integration)', () => {
     const response = await request(app).post('/api/records').set(headers);
 
     expect(response.status).toBe(401);
+    expect(response.headers['www-authenticate']).toBe('Bearer');
     expect(response.body).toMatchObject({ code: 'UNAUTHENTICATED' });
     expect(reached).toEqual([]);
   });
