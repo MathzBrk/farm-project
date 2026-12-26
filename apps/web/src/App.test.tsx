@@ -10,7 +10,7 @@ describe('App', () => {
 
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Roça' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bom dia, Rosana' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
   });
 

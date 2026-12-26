@@ -3,7 +3,7 @@ import { expect, test } from './test';
 test('the app opens with its name', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Roça' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Rosana/ })).toBeVisible();
   await expect(page).toHaveTitle('Roça');
 });
 

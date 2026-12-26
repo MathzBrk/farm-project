@@ -25,6 +25,13 @@ export function weekdayAndDay(date: LocalDate): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${dayAndMonth(date)}`;
 }
 
+/** "Bom dia", "Boa tarde" or "Boa noite" */
+export function greetingAt(now: Date): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return 'Bom dia';
+  return hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
 /** "05/03/2026", for what already happened. */
 export const fullDate = formatter({ day: '2-digit', month: '2-digit', year: 'numeric' });
 

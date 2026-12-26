@@ -5,6 +5,7 @@ import { localDateOf } from '@/herd/dates';
 import { type Herd, HerdContext } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 
+import farmPhoto from './photos/herd.jpg';
 import { recordAll } from './recorder';
 import { sampleHerd } from './sample-herd';
 import { ANIMAL, MEMBER } from './sample-ids';
@@ -51,7 +52,7 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
     const animals = animalViews(data, photoUrls, today);
     return {
       today,
-      farm: data.farm,
+      farm: { name: data.farm.name, photo: farmPhoto },
       animals,
       recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
       markOpened,
