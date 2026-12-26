@@ -1,9 +1,8 @@
-import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { AnimalView } from '@/herd/animal-view';
 
-import { AnimalAvatar } from './AnimalAvatar';
+import { FormHeader } from './FormHeader';
 import { type Step, StepBar } from './StepBar';
 import { Button } from './ui/button';
 
@@ -38,24 +37,12 @@ export function FormScreen(props: FormScreenProps) {
         }}
         className="flex min-h-dvh flex-col gap-3.5 px-5 pt-5 pb-6"
       >
-        <header className="flex items-center gap-3">
-          <AnimalAvatar animal={animal} className="size-13" />
-          <div className="min-w-0 flex-1">
-            <p role={step && 'status'} className="text-muted-foreground">
-              {step ? `Passo ${String(step.current)} de ${String(step.count)}` : caption}
-            </p>
-            <h1 className="text-4xl font-semibold">{title}</h1>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Cancelar"
-            onClick={onClose}
-            className="bg-muted text-foreground"
-          >
-            <X aria-hidden className="size-6.5" />
-          </Button>
-        </header>
+        <FormHeader
+          animal={animal}
+          caption={step ? `Passo ${String(step.current)} de ${String(step.count)}` : caption}
+          title={title}
+          onClose={onClose}
+        />
         {step && <StepBar {...step} />}
         {children}
         <div className="mt-auto flex gap-2.5">

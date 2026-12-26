@@ -1,5 +1,5 @@
 import { type Action, nursingCalves } from '@family-herd/domain/herd';
-import { Camera, LogOut, Plus } from 'lucide-react';
+import { Book, Camera, LogOut, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -18,30 +18,12 @@ interface ActionsProps {
  * is not an action of the domain: it can be taken while the animal is on the farm.
  */
 export function ProfileActions({ animal }: ActionsProps) {
-  const { id, actions, breeding } = animal;
+  const { id, actions } = animal;
   const offers = (action: Action) => actions.includes(action);
   return (
     <div className="flex flex-col gap-2">
       <MainAction animal={animal} />
-      <Pair>
-        {offers('registerInsemination') && breeding.type === 'inseminated' && (
-          <ActionLink to={recordPath(id, 'insemination')}>Inseminou de novo</ActionLink>
-        )}
-        {offers('registerExistingPregnancy') && (
-          <ActionLink to={recordPath(id, 'existing-pregnancy')}>Já está prenhe</ActionLink>
-        )}
-        {animal.records.animal.exit === null && (
-          <ActionLink to={recordPath(id, 'photo')}>
-            <Camera aria-hidden />
-            Foto
-          </ActionLink>
-        )}
-      </Pair>
-      {offers('registerPregnancy') && (
-        <ActionLink to={`/animals/${id}/calving`} variant="ghost">
-          Já pariu?
-        </ActionLink>
-      )}
+      <OtherActions animal={animal} />
       {offers('registerPregnancyLoss') && (
         <ActionLink to={recordPath(id, 'pregnancy-loss')}>Perdeu a cria</ActionLink>
       )}
@@ -54,6 +36,60 @@ export function ProfileActions({ animal }: ActionsProps) {
         </ActionLink>
       )}
     </div>
+  );
+}
+
+/** Less common than the main action, two by two. An old event can come at any time. */
+function OtherActions({ animal: { id, actions, breeding, records } }: ActionsProps) {
+  if (records.animal.exit !== null) return null;
+  const photo = (
+    <ActionLink to={recordPath(id, 'photo')}>
+      <Camera aria-hidden />
+      Foto
+    </ActionLink>
+  );
+  const notebook = `/animals/${id}/notebook`;
+  if (actions.includes('registerPregnancy')) {
+    return (
+      <>
+        <Pair>
+          <ActionLink to={recordPath(id, 'insemination')}>Inseminou de novo</ActionLink>
+          {photo}
+        </Pair>
+        <Pair>
+          <ActionLink to={`/animals/${id}/calving`} variant="ghost">
+            Já pariu?
+          </ActionLink>
+          <ActionLink to={notebook} variant="ghost">
+            Do caderno
+          </ActionLink>
+        </Pair>
+      </>
+    );
+  }
+  if (actions.includes('registerExistingPregnancy')) {
+    return (
+      <>
+        <Pair>
+          <ActionLink to={recordPath(id, 'existing-pregnancy')}>Já está prenhe</ActionLink>
+          {photo}
+        </Pair>
+        <ActionLink to={notebook} variant="ghost">
+          Passar do caderno
+        </ActionLink>
+      </>
+    );
+  }
+  return (
+    <Pair>
+      {photo}
+      {breeding.type === 'pregnant' && (
+        <ActionLink to={notebook}>
+          <Book aria-hidden />
+          Do caderno
+        </ActionLink>
+      )}
+    </Pair>
   );
 }
 
