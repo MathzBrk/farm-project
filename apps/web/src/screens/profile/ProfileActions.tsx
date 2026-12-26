@@ -1,42 +1,85 @@
-import type { Action } from '@family-herd/domain/herd';
+import { type Action, nursingCalves } from '@family-herd/domain/herd';
 import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { animalLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
+import { fullDate } from '@/herd/dates';
+import { useHerd } from '@/herd/herd-context';
+
+interface ActionsProps {
+  readonly animal: AnimalView;
+}
 
 /** What can be recorded now. The domain decides it, from the history of the animal. */
-export function ProfileActions({ animal }: { readonly animal: AnimalView }) {
+export function ProfileActions({ animal }: ActionsProps) {
   const { id, actions, breeding } = animal;
   const offers = (action: Action) => actions.includes(action);
-  const record = (event: string) => `/animals/${id}/record/${event}`;
   return (
     <div className="flex flex-col gap-2">
-      {offers('registerPregnancy') && (
-        <ActionLink to={record('pregnancy')} variant="default">
-          <Plus aria-hidden />
-          Ficou prenhe
-        </ActionLink>
-      )}
-      {offers('registerInsemination') && breeding.type === 'open' && (
-        <ActionLink to={record('insemination')} variant="default">
-          <Plus aria-hidden />
-          Inseminou
-        </ActionLink>
-      )}
+      <MainAction animal={animal} />
       <Pair>
         {offers('registerInsemination') && breeding.type === 'inseminated' && (
-          <ActionLink to={record('insemination')}>Inseminou de novo</ActionLink>
+          <ActionLink to={recordPath(id, 'insemination')}>Inseminou de novo</ActionLink>
         )}
         {offers('registerExistingPregnancy') && (
-          <ActionLink to={record('existing-pregnancy')}>Já está prenhe</ActionLink>
+          <ActionLink to={recordPath(id, 'existing-pregnancy')}>Já está prenhe</ActionLink>
         )}
       </Pair>
       {offers('registerPregnancyLoss') && (
-        <ActionLink to={record('pregnancy-loss')}>Perdeu a cria</ActionLink>
+        <ActionLink to={recordPath(id, 'pregnancy-loss')}>Perdeu a cria</ActionLink>
       )}
+      <NursingCalves animal={animal} />
+      <NursingNote animal={animal} />
     </div>
+  );
+}
+
+const recordPath = (animalId: string, event: string) => `/animals/${animalId}/record/${event}`;
+
+/** The next thing expected to happen to the animal. */
+function MainAction({ animal: { id, actions, breeding, isNursing } }: ActionsProps) {
+  if (actions.includes('registerPregnancy')) {
+    return (
+      <ActionLink to={recordPath(id, 'pregnancy')} variant="default">
+        <Plus aria-hidden />
+        Ficou prenhe
+      </ActionLink>
+    );
+  }
+  if (actions.includes('registerInsemination') && breeding.type === 'open') {
+    return (
+      <ActionLink to={recordPath(id, 'insemination')} variant="default">
+        <Plus aria-hidden />
+        Inseminou
+      </ActionLink>
+    );
+  }
+  if (!isNursing) return null;
+  return (
+    <ActionLink to={recordPath(id, 'weaning')} variant="default">
+      Desmamou
+    </ActionLink>
+  );
+}
+
+/** The weaning of each calf, for who opened the mother and not the calf. */
+function NursingCalves({ animal: { records } }: ActionsProps) {
+  const { today } = useHerd();
+  return nursingCalves(records, today).map((calf) => (
+    <ActionLink key={calf.id} to={recordPath(calf.id, 'weaning')}>
+      {animalLabel(calf, records.animal)} desmamou
+    </ActionLink>
+  ));
+}
+
+function NursingNote({ animal: { isNursing, records } }: ActionsProps) {
+  const { bornOn } = records.animal;
+  if (!isNursing || bornOn === null) return null;
+  return (
+    <p className="text-md text-muted-foreground">Ainda mamando. Nasceu em {fullDate(bornOn)}.</p>
   );
 }
 

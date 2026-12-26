@@ -54,7 +54,7 @@ describe('OffspringTab', () => {
     expect(screen.getByText('2 crias')).toBeInTheDocument();
     expect(screen.getByText('2ª cria · 20/01/2026')).toBeInTheDocument();
     expect(screen.getByText('2 inseminações · registrado por Rosana')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Pintada/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /2ª cria.*Pintada/ })).toHaveAttribute(
       'href',
       `/animals/${ANIMAL.pintada}`,
     );
