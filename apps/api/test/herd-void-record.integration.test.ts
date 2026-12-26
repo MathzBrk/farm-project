@@ -144,9 +144,10 @@ describe('VoidRecord (integration)', () => {
     it('frees the ear tag of the animal', async () => {
       const id = await insertAnimal(database, author, { ear_tag: '42' });
 
-      await useCase.execute(voidOf('animal', id), contextOf(member));
+      const result = await useCase.execute(voidOf('animal', id), contextOf(member));
 
       const heir = insertAnimal(database, author, { ear_tag: '42' });
+      expect(result).toEqual({ status: 'applied', warnings: [] });
       await expect(heir).resolves.toBeTypeOf('string');
     });
 
