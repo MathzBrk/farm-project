@@ -14,7 +14,10 @@ export function createRequireSession({
   return async (req, res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
     const session = token === undefined ? undefined : await checkSession.execute({ token });
-    if (!session) throw new HttpError(401, ErrorCode.UNAUTHENTICATED, 'Sign in to continue');
+    if (!session) {
+      res.set('WWW-Authenticate', 'Bearer');
+      throw new HttpError(401, ErrorCode.UNAUTHENTICATED, 'Sign in to continue');
+    }
     setSession(res, session);
     next();
   };
