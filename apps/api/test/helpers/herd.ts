@@ -116,6 +116,14 @@ export const insertPhoto = (database: Database, member: Member, animalId: string
     ...row,
   });
 
+export const insertNote = (database: Database, member: Member, animalId: string, row: Row = {}) =>
+  insertRecord(database, 'notes', member, {
+    animal_id: animalId,
+    body: 'Vacinada',
+    noted_on: '2026-07-12',
+    ...row,
+  });
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,
