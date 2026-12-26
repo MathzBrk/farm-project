@@ -15,7 +15,8 @@ describe('ProfileScreen', () => {
     expect(screen.getByRole('heading', { name: 'Estrela' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Foto de Estrela' })).toBeInTheDocument();
     expect(screen.getByText('nº 031')).toBeInTheDocument();
-    expect(screen.getByText('Inseminada')).toBeInTheDocument();
+    // Once as the state, once as a step of the cycle.
+    expect(screen.getAllByText('Inseminada')).toHaveLength(2);
     expect(screen.getByText('Fêmea · Gir · 5 anos')).toBeInTheDocument();
   });
 
