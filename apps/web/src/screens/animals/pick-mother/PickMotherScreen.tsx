@@ -1,9 +1,9 @@
 import { AnimalRow } from '@/components/AnimalRow';
 import { SearchField } from '@/components/SearchField';
 import { Button } from '@/components/ui/button';
-import { byLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
 import { useHerd } from '@/herd/herd-context';
+import { possibleMothers } from '@/herd/mothers';
 import { matchesNameOrTag } from '@/herd/search';
 import { useAddressParam } from '@/lib/use-address-param';
 import { useGoBack } from '@/lib/use-go-back';
@@ -13,9 +13,9 @@ export function PickMotherScreen() {
   const { animals } = useHerd();
   const [query, setQuery] = useAddressParam('q');
   const cancel = useGoBack('/');
-  const found = animals
-    .filter((animal) => canCalve(animal) && matchesNameOrTag(animal, query))
-    .toSorted((one, other) => pregnantFirst(one, other) || byLabel(one, other));
+  const found = possibleMothers(animals)
+    .filter((animal) => matchesNameOrTag(animal, query))
+    .toSorted(pregnantFirst);
   return (
     <div className="flex flex-col gap-3.5 px-5 pt-5.5 pb-7">
       <div className="flex items-center gap-2.5 rounded-lg border border-[#b7d3be] bg-soft px-3.5 py-3">
@@ -51,9 +51,6 @@ export function PickMotherScreen() {
     </div>
   );
 }
-
-const canCalve = ({ records: { animal }, isNursing }: AnimalView) =>
-  animal.sex === 'F' && animal.exit === null && !isNursing;
 
 const pregnantFirst = (one: AnimalView, other: AnimalView) =>
   Number(other.breeding.type === 'pregnant') - Number(one.breeding.type === 'pregnant');
