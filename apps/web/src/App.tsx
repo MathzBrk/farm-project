@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { AppLayout } from './components/AppLayout';
 import { ScrollToTop } from './components/ScrollToTop';
 import { HerdProvider } from './mock/HerdProvider';
+import { AnimalsScreen } from './screens/animals/AnimalsScreen';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
@@ -10,11 +11,13 @@ import { ProfileScreen } from './screens/profile/ProfileScreen';
 export function App() {
   return (
     <HerdProvider>
-      <BrowserRouter>
+      {/* Searches live in the address: a transition would make the field lag behind the typing. */}
+      <BrowserRouter useTransitions={false}>
         <ScrollToTop />
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<HomeScreen />} />
+            <Route path="animals" element={<AnimalsScreen />} />
             <Route path="animals/:animalId" element={<ProfileScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
           </Route>

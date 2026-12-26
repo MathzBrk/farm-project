@@ -26,7 +26,7 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
   return (
     <div className="flex flex-col gap-4.5 px-5 pt-2.5 pb-7">
       <div className="flex items-center justify-between">
-        <BackButton fallback="/">Voltar</BackButton>
+        <BackButton fallback="/animals">Voltar</BackButton>
         <Badge variant="outline">{tagLabel(records.animal)}</Badge>
       </div>
       {cover ? (

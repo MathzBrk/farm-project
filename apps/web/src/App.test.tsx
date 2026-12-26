@@ -27,8 +27,8 @@ describe('App', () => {
     startAt('/nada');
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Voltar ao início' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ver os animais' }));
 
-    expect(screen.getByRole('heading', { name: 'Roça' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Animais' })).toBeInTheDocument();
   });
 });

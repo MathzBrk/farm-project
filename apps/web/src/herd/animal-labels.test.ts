@@ -6,6 +6,7 @@ import {
   animalDescription,
   animalLabel,
   animalMention,
+  breedAndTag,
   stateLabel,
   tagLabel,
 } from './animal-labels';
@@ -49,6 +50,17 @@ describe('animalDescription', () => {
     const result = animalDescription(animal, '2026-12-14');
 
     expect(result).toBe(description);
+  });
+});
+
+describe('breedAndTag', () => {
+  it.each([
+    [anAnimal({ earTag: '031', breed: 'Gir' }), 'nº 031 · Gir'],
+    [anAnimal(), 'sem brinco'],
+  ])('leaves out a breed that is not known', (animal, label) => {
+    const result = breedAndTag(animal);
+
+    expect(result).toBe(label);
   });
 });
 

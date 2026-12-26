@@ -6,6 +6,8 @@ const readTag = (tag: string) => {
   return /^\d+$/.test(text) ? String(Number(text)) : text;
 };
 
+export const isSameTag = (one: string, other: string): boolean => readTag(one) === readTag(other);
+
 /** The animal on the farm that uses this tag. One that left no longer does. */
 export function ownerOfTag(animals: readonly Animal[], tag: string): Animal | null {
   const wanted = readTag(tag);

@@ -9,6 +9,18 @@ const sexLabel = (sex: Sex): string => (sex === 'F' ? 'Fêmea' : 'Macho');
 export const tagLabel = ({ earTag }: Animal): string =>
   earTag === null ? 'sem brinco' : `nº ${earTag}`;
 
+/** "nº 031 · Gir", without the breed when it is not known. */
+export const breedAndTag = (animal: Animal): string =>
+  [tagLabel(animal), animal.breed].filter((part) => part !== null).join(' · ');
+
+/** "1 animal" or "3 animais" */
+export const animalCount = (count: number): string =>
+  count === 1 ? '1 animal' : `${String(count)} animais`;
+
+/** Alphabetical order for `toSorted`. */
+export const byLabel = (one: { label: string }, other: { label: string }): number =>
+  one.label.localeCompare(other.label, 'pt-BR', { numeric: true });
+
 /** Its name; without one, its tag, its mother or its sex, so there is always something to read. */
 export function animalLabel(animal: Animal, mother: Animal | null): string {
   if (animal.name !== null) return animal.name;

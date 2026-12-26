@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { House, type LucideIcon } from 'lucide-react';
+import { House, List, type LucideIcon } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router';
 
 interface Tab {
@@ -10,7 +10,10 @@ interface Tab {
   readonly sections: readonly string[];
 }
 
-const TABS: readonly Tab[] = [{ label: 'Início', to: '/', icon: House, sections: ['', 'search'] }];
+const TABS: readonly Tab[] = [
+  { label: 'Início', to: '/', icon: House, sections: ['', 'search'] },
+  { label: 'Animais', to: '/animals', icon: List, sections: ['animals'] },
+];
 
 /** The screens with the tabs at the bottom. Forms stay out of it, so nothing distracts from them. */
 export function AppLayout() {

@@ -44,6 +44,6 @@ describe('ProfileScreen', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Não achamos este animal.' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar ao início' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver os animais' })).toBeInTheDocument();
   });
 });
