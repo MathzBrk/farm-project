@@ -54,6 +54,36 @@ describe('schema: breeding cycle (integration)', () => {
       expect(await refusal(inseminate(strange))).toBe('inseminations_animal_id_fkey');
     });
 
+    it('refuses a calving of a cow from another farm', async () => {
+      const other = await insertMember(database);
+      const strange = await insertAnimal(database, other);
+
+      expect(await refusal(calve({ animal_id: strange }))).toBe('calvings_animal_id_fkey');
+    });
+
+    it('refuses a weaning of a calf from another farm', async () => {
+      const other = await insertMember(database);
+      const strange = await insertAnimal(database, other);
+
+      expect(await refusal(wean(strange))).toBe('weanings_calf_id_fkey');
+    });
+
+    it('refuses an event registered by someone who is not a member of the farm', async () => {
+      const other = await insertMember(database);
+
+      expect(await refusal(inseminate(cow, { registered_by: other.userId }))).toBe(
+        'inseminations_registered_by_fkey',
+      );
+    });
+
+    it('refuses an event voided by someone who is not a member of the farm', async () => {
+      const other = await insertMember(database);
+
+      expect(
+        await refusal(inseminate(cow, { voided_at: new Date(), voided_by: other.userId })),
+      ).toBe('inseminations_voided_by_fkey');
+    });
+
     it("refuses a pregnancy that points to another cow's insemination", async () => {
       const otherCow = await insertAnimal(database, member);
       const insemination = await inseminate(otherCow);

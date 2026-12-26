@@ -5,7 +5,10 @@ import { truncateAll } from './helpers/db';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, insertRecord, type Member, refusal } from './helpers/records';
 
-/** The diary search from the data model document. */
+/**
+ * The diary search. It runs both configurations of create-notes.sql: the Portuguese stemmer
+ * needs accents ("vacinação" and "vacina" share a stem), and people type without them.
+ */
 const SEARCH = `
 SELECT id, noted_on, ts_headline('portuguese', body, query) AS snippet
   FROM notes
