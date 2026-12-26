@@ -2,6 +2,7 @@ import { cn } from 'cn';
 
 import { AnimalRow } from '@/components/AnimalRow';
 import { SearchField } from '@/components/SearchField';
+import { Button } from '@/components/ui/button';
 import { animalCount, byLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
 import { useHerd } from '@/herd/herd-context';
@@ -27,9 +28,8 @@ export function AnimalsScreen() {
   const [query, setQuery] = useAddressParam('q');
   const [filter, setFilter] = useAddressParam('filter');
   const { includes } = FILTERS.find(({ value }) => value === filter) ?? { includes: () => true };
-  const found = animals
-    .filter((animal) => includes(animal.records.animal) && matchesNameOrTag(animal, query))
-    .toSorted(byLabel);
+  const matches = animals.filter((animal) => matchesNameOrTag(animal, query)).toSorted(byLabel);
+  const found = matches.filter((animal) => includes(animal.records.animal));
 
   return (
     <div className="flex flex-col gap-3.5 px-5 pt-5.5 pb-7">
@@ -53,10 +53,41 @@ export function AnimalsScreen() {
           ))}
         </ul>
       ) : (
-        <p className="py-6 text-center text-lg text-muted-foreground">
-          {query ? 'Nenhum animal com esse nome ou número.' : 'Nenhum animal por enquanto.'}
-        </p>
+        <NothingFound query={query} elsewhere={matches} onChange={setFilter} />
       )}
+    </div>
+  );
+}
+
+interface NothingFoundProps {
+  readonly query: string;
+  /** What the search finds without the filter. */
+  readonly elsewhere: readonly AnimalView[];
+  readonly onChange: (filter: string) => void;
+}
+
+function NothingFound({ query, elsewhere, onChange }: NothingFoundProps) {
+  const other = FILTERS.find(({ includes }) =>
+    elsewhere.some(({ records }) => includes(records.animal)),
+  );
+  if (!query || !other) {
+    return (
+      <p className="py-6 text-center text-lg text-muted-foreground">
+        {query ? 'Nenhum animal com esse nome ou número.' : 'Nenhum animal por enquanto.'}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3.5 py-6 text-center text-lg text-muted-foreground">
+      <p>Não está nesta lista, mas achamos em “{other.label}”.</p>
+      <Button
+        variant="outline"
+        onClick={() => {
+          onChange(other.value);
+        }}
+      >
+        Ver em “{other.label}”
+      </Button>
     </div>
   );
 }

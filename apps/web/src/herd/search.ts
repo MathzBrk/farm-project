@@ -2,18 +2,21 @@ import { plainText } from '@family-herd/domain/herd';
 
 import { byLabel } from './animal-labels';
 import type { AnimalView } from './animal-view';
-import { isSameTag } from './ear-tag';
+import { readTag } from './ear-tag';
 
 /** A number is always a tag. Text can be one too, such as "A5". */
 const isTagNumber = (query: string) => /^\d+$/.test(query);
 
-/** "31" finds "031" as well as "310". */
+/** "3" finds "031" as well as "310". So does "03", the way the number is on the tag. */
 const matchesTag = (tag: string | null, query: string) =>
-  tag !== null && (tag.toLowerCase().startsWith(query) || isSameTag(tag, query));
+  tag !== null && (tag.toLowerCase().startsWith(query) || readTag(tag).startsWith(readTag(query)));
+
+/** What was typed, without the "nº" that the rows show before a tag. */
+const readQuery = (text: string) => plainText(text.trim()).replace(/^n[º°o.]*\s*(?=\d)/, '');
 
 /** The search inside the list of animals. */
 export function matchesNameOrTag({ label, records }: AnimalView, text: string): boolean {
-  const query = plainText(text.trim());
+  const query = readQuery(text);
   if (query === '' || matchesTag(records.animal.earTag, query)) return true;
   return !isTagNumber(query) && plainText(label).includes(query);
 }
@@ -34,7 +37,7 @@ type RankedMatch = AnimalMatch & { readonly rank: number };
 
 /** "Procurar": by name, tag or breed. When nothing matches, by a name or a breed that is close. */
 export function searchAnimals(animals: readonly AnimalView[], text: string): AnimalSearch {
-  const query = plainText(text.trim());
+  const query = readQuery(text);
   if (query === '') return { matches: [], suggestion: null };
   const exact = animals.flatMap((animal) => exactMatch(animal, query) ?? []);
   if (exact.length > 0 || isTagNumber(query) || query.length < 3) {
@@ -77,8 +80,11 @@ const typosAllowed = (query: string) => (query.length >= 6 ? 2 : 1);
 
 function closeName(animal: AnimalView, query: string): RankedMatch | null {
   const name = plainText(animal.label);
-  // Also against the start of the name, for who has not finished typing it.
-  const rank = Math.min(typos(query, name), typos(query, name.slice(0, query.length)));
+  // Each word, and also the start of it, for who has not finished typing.
+  const words = [name, ...name.split(' ')].filter((word) => word.length >= 3);
+  const rank = Math.min(
+    ...words.flatMap((word) => [typos(query, word), typos(query, word.slice(0, query.length))]),
+  );
   return rank <= typosAllowed(query) ? { animal, reason: null, rank } : null;
 }
 

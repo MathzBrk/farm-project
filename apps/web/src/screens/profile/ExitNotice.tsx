@@ -22,7 +22,7 @@ export function ExitNotice({ exit, sex }: ExitNoticeProps) {
         {exitLabel(exit, sex)} em {fullDate(exit.leftOn)}
       </p>
       {details && <p className="text-base text-[#3f3f46]">{details}</p>}
-      <p>anotado por {memberName(exit.registeredBy)}</p>
+      <p>registrado por {memberName(exit.registeredBy)}</p>
       <p>Não está mais no rebanho. A história fica guardada.</p>
     </section>
   );

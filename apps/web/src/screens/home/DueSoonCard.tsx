@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { AnimalAvatar } from '@/components/AnimalAvatar';
 import { Badge } from '@/components/ui/badge';
+import { animalCount } from '@/herd/animal-labels';
 import { type DueCow, dueSoon, estimateLabel, firstGroupLabel } from '@/herd/due-soon';
 import { useHerd } from '@/herd/herd-context';
 
@@ -50,7 +51,7 @@ function SeveralCows({ cows }: { readonly cows: readonly DueCow[] }) {
           ))}
         </div>
         <div className="flex-1">
-          <p className="text-5xl font-bold tracking-tight">{cows.length} vacas</p>
+          <p className="text-5xl font-bold tracking-tight">{animalCount(cows.length)}</p>
           <p className="text-md text-muted-foreground">{firstGroupLabel(cows)}</p>
         </div>
       </div>
