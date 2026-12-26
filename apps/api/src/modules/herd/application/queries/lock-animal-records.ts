@@ -1,7 +1,7 @@
 import { type AnimalRecords, hasBreedingEvents } from '@family-herd/domain/herd';
 
 import type { Database } from '../../../../platform/database';
-import { lockAnimals } from './lock-animals';
+import { lockAnimal } from './lock-animal';
 import {
   readAnimals,
   readCalvings,
@@ -22,8 +22,7 @@ export async function lockAnimalRecords(
   farmId: string,
   animalId: string,
 ): Promise<AnimalRecords | null> {
-  await lockAnimals(tx, farmId, [animalId]);
-  const [animal] = await readAnimals(tx, farmId, { ids: [animalId] });
+  const animal = await lockAnimal(tx, farmId, animalId);
   if (!animal) return null;
   const calves = await readAnimals(tx, farmId, { motherIds: [animalId] });
 
