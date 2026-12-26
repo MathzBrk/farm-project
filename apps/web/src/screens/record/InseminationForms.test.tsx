@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
@@ -81,5 +81,45 @@ describe('InseminationForm', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Não achamos este animal.' })).toBeInTheDocument();
+  });
+});
+
+describe('ExistingPregnancyForm', () => {
+  it('asks first when she was inseminated', () => {
+    startAt(`/animals/${ANIMAL.boneca}/record/existing-pregnancy`);
+
+    render(<App />);
+
+    expect(screen.getByRole('button', { name: 'Escolha o dia da inseminação' })).toBeDisabled();
+  });
+
+  it('records the insemination and the pregnancy', async () => {
+    startAt(`/animals/${ANIMAL.boneca}`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Já está prenhe' }));
+    fireEvent.change(screen.getByLabelText('Quando foi inseminada? Data'), {
+      target: { value: '2026-10-01' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('em 01/10/2026')).toBeInTheDocument();
+    expect(screen.getByText('desde 14/12')).toBeInTheDocument();
+    expect(screen.getByText('Pegou')).toBeInTheDocument();
+  });
+
+  it('records neither when the pregnancy is before the insemination', () => {
+    startAt(`/animals/${ANIMAL.boneca}/record/existing-pregnancy`);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Quando foi inseminada? Data'), {
+      target: { value: '2026-12-14' },
+    });
+    const noticed = screen.getByRole('group', { name: 'Quando viu que está prenhe?' });
+
+    fireEvent.click(within(noticed).getByRole('radio', { name: 'Ontem' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Esse dia não combina com o que já foi anotado.' }),
+    ).toBeDisabled();
   });
 });
