@@ -34,22 +34,8 @@ function Recorder({ takenOn }: { readonly takenOn: string }) {
   );
 }
 
-function openRecorder(takenOn: string) {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
-  vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:cow' });
-  render(
-    <HerdProvider>
-      <Recorder takenOn={takenOn} />
-    </HerdProvider>,
-  );
-}
-
 afterEach(() => {
   vi.unstubAllGlobals();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('HerdProvider', () => {
@@ -65,9 +51,26 @@ describe('HerdProvider', () => {
     expect(screen.getByText('2026-12-14, Fazenda Boa Vista, Rosana, 12')).toBeInTheDocument();
   });
 
-  it('checks without saving, then saves with the photo', () => {
-    openRecorder('2026-12-14');
-    expect(screen.getByText('pode, sem foto')).toBeInTheDocument();
+  it('checks without saving', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
+
+    render(
+      <HerdProvider>
+        <Recorder takenOn="2026-12-15" />
+      </HerdProvider>,
+    );
+
+    expect(screen.getByText('DATE_IN_FUTURE, sem foto')).toBeInTheDocument();
+  });
+
+  it('saves with the photo', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:cow' });
+    render(
+      <HerdProvider>
+        <Recorder takenOn="2026-12-14" />
+      </HerdProvider>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -75,7 +78,12 @@ describe('HerdProvider', () => {
   });
 
   it('saves nothing when the domain refuses it', () => {
-    openRecorder('2026-12-15');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
+    render(
+      <HerdProvider>
+        <Recorder takenOn="2026-12-15" />
+      </HerdProvider>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

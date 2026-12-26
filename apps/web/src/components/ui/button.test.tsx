@@ -13,9 +13,8 @@ describe('Button', () => {
   it.each(['default', 'lg', 'text', 'icon'] as const)('is at least 48 px high as %s', (size) => {
     render(<Button size={size}>Salvar</Button>);
 
-    expect(heightInPixels(screen.getByRole('button', { name: 'Salvar' }))).toBeGreaterThanOrEqual(
-      48,
-    );
+    const button = screen.getByRole('button', { name: 'Salvar' });
+    expect(heightInPixels(button)).toBeGreaterThanOrEqual(48);
   });
 
   it('does not submit a form unless asked', () => {

@@ -80,8 +80,8 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 
 `apps/web/e2e/*.spec.ts` run the built app in Chromium (Android) and WebKit (iPhone) at 390 × 844: `pnpm e2e`, and its own job in CI. Import `test` and `expect` from `./test`, which fixes the date.
 
-- **Arrange, Act, Assert.** Three blocks in that order, each under its comment, and one behavior per test. An Act may have several taps when together they are one action of the person.
-- **No wrappers.** Call Playwright directly in the test body (`page.getByRole('button', { name: 'Salvar' }).click()`). No page objects, no helpers such as `recordPregnancy(page)`, not even for the repeated taps of Arrange. Why: whoever reads a failing test sees exactly what the person did.
+- **Arrange, Act, Assert**, as in every test. An Act may have several taps when together they are one action of the person.
+- **No wrappers.** Call Playwright directly in the test body (`page.getByRole('button', { name: 'Salvar' }).click()`). No page objects, no helpers such as `recordPregnancy(page)`, not even for the repeated taps of the arrange block. Why: whoever reads a failing test sees exactly what the person did.
 - **Start from the right animal.** The sample herd has an animal in every state, so a test does not repeat the whole cycle to get there.
 - **Open an address only in Arrange**, then move by tapping: opening an address again starts the sample over.
 

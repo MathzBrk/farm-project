@@ -16,17 +16,26 @@ const sold = anAnimal({
   },
 });
 
-describe('ownerOfTag', () => {
-  it('ignores the zeros on the left, spaces and case', () => {
-    const cow = anAnimal({ id: 'a5', earTag: 'A5' });
+const cow = anAnimal({ id: 'cow', earTag: 'A5' });
+const untagged = anAnimal({ id: 'untagged' });
 
-    expect(ownerOfTag([estrela, cow], ' 31 ')).toBe(estrela);
-    expect(ownerOfTag([estrela, cow], 'a5')).toBe(cow);
+describe('ownerOfTag', () => {
+  it.each([
+    [' 31 ', estrela],
+    ['a5', cow],
+  ])('finds "%s" whatever the zeros on the left, spaces and case', (tag, owner) => {
+    const result = ownerOfTag([estrela, cow], tag);
+
+    expect(result).toBe(owner);
   });
 
-  it('is nobody for a free tag, a blank one, or one of an animal that left', () => {
-    expect(ownerOfTag([estrela, sold], '32')).toBeNull();
-    expect(ownerOfTag([estrela, anAnimal()], ' ')).toBeNull();
-    expect(ownerOfTag([estrela, sold], '27')).toBeNull();
+  it.each([
+    ['free', '32'],
+    ['blank', ' '],
+    ['of an animal that left', '27'],
+  ])('is nobody for a tag that is %s', (_, tag) => {
+    const result = ownerOfTag([estrela, sold, untagged], tag);
+
+    expect(result).toBeNull();
   });
 });
