@@ -17,10 +17,14 @@ export interface Herd {
   readonly today: LocalDate;
   readonly farm: { readonly name: string };
   readonly animals: readonly AnimalView[];
+  /** The last three animals opened on this phone, latest first. */
+  readonly recent: readonly AnimalView[];
   /** Who is on this phone: the author of the next records. */
   readonly member: Member;
   /** Who registered something, from the id in the record. */
   readonly memberName: (memberId: string) => string;
+
+  readonly markOpened: (animalId: string) => void;
 
   /** Why these operations would be refused, or null. Saves nothing. */
   readonly check: (operations: readonly HerdOperation[]) => HerdErrorCode | null;

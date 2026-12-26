@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useParams } from 'react-router';
 
 import { BackButton } from '@/components/BackButton';
@@ -19,10 +20,15 @@ export function ProfileScreen() {
 }
 
 function Profile({ animal }: { readonly animal: AnimalView }) {
-  const { today } = useHerd();
-  const { records, label, stateLabel, cover } = animal;
+  const { today, markOpened } = useHerd();
+  const { id, records, label, stateLabel, cover } = animal;
   const { exit } = records.animal;
   const photoLook = 'h-52.5 w-full rounded-2xl object-cover';
+
+  useEffect(() => {
+    markOpened(id);
+  }, [id, markOpened]);
+
   return (
     <div className="flex flex-col gap-4.5 px-5 pt-2.5 pb-7">
       <div className="flex items-center justify-between">

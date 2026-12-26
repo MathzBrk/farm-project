@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { animalViews, type PhotoUrls } from '@/herd/animal-view';
 import { localDateOf } from '@/herd/dates';
@@ -7,7 +7,7 @@ import type { HerdOperation } from '@/herd/operations';
 
 import { recordAll } from './recorder';
 import { sampleHerd } from './sample-herd';
-import { MEMBER } from './sample-ids';
+import { ANIMAL, MEMBER } from './sample-ids';
 import { SAMPLE_PHOTOS } from './sample-photos';
 
 const SAMPLE_URLS = new Map(SAMPLE_PHOTOS.map(({ id, urls }) => [id, urls]));
@@ -29,6 +29,16 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
     };
   }, []);
 
+  const [recentIds, setRecentIds] = useState<readonly string[]>([
+    ANIMAL.estrela,
+    ANIMAL.mimosa,
+    ANIMAL.pintada,
+  ]);
+
+  const markOpened = useCallback((animalId: string) => {
+    setRecentIds((ids) => [animalId, ...ids.filter((id) => id !== animalId)].slice(0, 3));
+  }, []);
+
   const herd = useMemo<Herd>(() => {
     const member = data.members.find(({ id }) => id === MEMBER.rosana);
     if (!member) throw new Error('The person on this phone is not in the farm');
@@ -38,10 +48,13 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
         registeredBy: member.id,
         registeredAt: new Date().toISOString(),
       });
+    const animals = animalViews(data, photoUrls, today);
     return {
       today,
       farm: data.farm,
-      animals: animalViews(data, photoUrls, today),
+      animals,
+      recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
+      markOpened,
       member,
       memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
       check: (operations) => {
@@ -57,7 +70,7 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
         return null;
       },
     };
-  }, [data, photoUrls, today]);
+  }, [data, photoUrls, today, recentIds, markOpened]);
 
   return <HerdContext value={herd}>{children}</HerdContext>;
 }

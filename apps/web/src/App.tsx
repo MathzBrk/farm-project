@@ -7,6 +7,7 @@ import { AnimalsScreen } from './screens/animals/AnimalsScreen';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
+import { SearchScreen } from './screens/search/SearchScreen';
 
 export function App() {
   return (
@@ -17,6 +18,7 @@ export function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<HomeScreen />} />
+            <Route path="search" element={<SearchScreen />} />
             <Route path="animals" element={<AnimalsScreen />} />
             <Route path="animals/:animalId" element={<ProfileScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />

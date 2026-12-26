@@ -9,6 +9,8 @@ import { Badge } from './ui/badge';
 
 interface AnimalRowProps {
   readonly animal: AnimalView;
+  /** The name with something more, such as the searched letters marked. */
+  readonly name?: ReactNode;
   /** Under the name. Without it, the tag and the breed. */
   readonly details?: string;
   /** One more line, such as why a search found the animal. */
@@ -16,7 +18,7 @@ interface AnimalRowProps {
 }
 
 /** An animal in a list: opens its profile. */
-export function AnimalRow({ animal, details, children }: AnimalRowProps) {
+export function AnimalRow({ animal, name, details, children }: AnimalRowProps) {
   return (
     <li className="border-b">
       <Link
@@ -25,7 +27,7 @@ export function AnimalRow({ animal, details, children }: AnimalRowProps) {
       >
         <AnimalAvatar animal={animal} />
         <div className="min-w-0 flex-1">
-          <p className="text-xl font-semibold">{animal.label}</p>
+          <p className="text-xl font-semibold">{name ?? animal.label}</p>
           <p className="text-md text-muted-foreground">
             {details ?? breedAndTag(animal.records.animal)}
           </p>
