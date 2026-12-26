@@ -34,12 +34,16 @@ export const pushRequestSchema = z.object({
 
 export type PushRequest = z.infer<typeof pushRequestSchema>;
 
+const warning = z.object({ code: z.enum(WarningCode), animalId: id });
+
 const operationResult = z.discriminatedUnion('status', [
   z.object({
     operationId: id,
     status: z.literal('applied'),
-    /** A phone with an older app may not know a newer warning: it ignores the list. */
-    warnings: z.array(z.object({ code: z.enum(WarningCode), animalId: id })).catch([]),
+    /** A phone with an older app may not know a newer warning: it skips only that one. */
+    warnings: z
+      .array(warning.nullable().catch(null))
+      .transform((warnings) => warnings.filter((known) => known !== null)),
   }),
   z.object({
     operationId: id,

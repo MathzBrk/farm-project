@@ -82,6 +82,15 @@ it('sends operation data the domain takes as it is', () => {
   expect(Object.values(fits)).not.toContain(false);
 });
 
+it('can send every change to an animal', () => {
+  // Every change is optional, so `Fits` does not notice when the contract lacks one.
+  type Sent = keyof DataOf<'updateAnimal'>['changes'];
+  const missing: Exclude<keyof AnimalChanges, Sent>[] = [];
+  const none: never[] = missing;
+
+  expect(none).toEqual([]);
+});
+
 it('can send every domain error as a rejection', () => {
   const missing: Exclude<HerdErrorCode, RejectionCode>[] = [];
   const none: never[] = missing;

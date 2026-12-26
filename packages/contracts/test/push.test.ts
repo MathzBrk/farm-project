@@ -64,15 +64,16 @@ describe('pushResponseSchema', () => {
   });
 
   it('still reads the answer of a newer server', () => {
+    const known = { code: WarningCode.EAR_TAG_TAKEN, animalId: uuid(10) };
     const response = {
       results: [
-        { operationId: uuid(1), status: 'applied', warnings: [{ code: 'NEW_WARNING' }] },
+        { operationId: uuid(1), status: 'applied', warnings: [known, { code: 'NEW_WARNING' }] },
         { operationId: uuid(2), status: 'rejected', code: 'NEW_CODE' },
       ],
     };
 
     expect(pushResponseSchema.parse(response).results).toEqual([
-      { operationId: uuid(1), status: 'applied', warnings: [] },
+      { operationId: uuid(1), status: 'applied', warnings: [known] },
       { operationId: uuid(2), status: 'rejected', code: RejectionCode.INVALID_OPERATION },
     ]);
   });
