@@ -102,7 +102,7 @@ pnpm db:migrate    # applies apps/api/migrations to the app database
 Milestones and what each one delivers are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Visual direction and main flows prototyped and approved
-- [ ] Data model in PostgreSQL
+- [x] Data model in PostgreSQL
 - [ ] API and offline sync
 - [ ] PWA with the approved screens
 - [ ] First version in use on the farm

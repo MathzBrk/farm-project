@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current milestone:** M1 — Domain and data model
-**Status:** Not started
+**Current milestone:** M2 — API and offline sync
+**Status:** Contracts done; modules not started
 
 Each milestone ends with `pnpm check` green on `main` and CI passing. Product milestones follow the order in the README.
 
@@ -53,12 +53,12 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Domain model** — PLANNED
+**Domain model** — DONE
 
-- Entities, value objects and domain events in `packages/domain`
+- Entities and rules in `packages/domain`, shared by the API and the PWA
 - Breeding cycle derived from recorded events
 
-**Relational model** — PLANNED
+**Relational model** — DONE
 
 - First migrations; every table scoped by farm
 
@@ -70,8 +70,13 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Herd use cases over HTTP** — PLANNED
-**Sync protocol (outbox push, cursor pull, idempotent)** — PLANNED
+**Herd use cases, reached through the sync** — PLANNED
+
+**Sync protocol (outbox push, full pull, idempotent)** — IN PROGRESS
+
+- Contracts in `packages/contracts` done; decisions in `docs/adr/0011-sync-by-operations.md`
+- A cursor pull comes later, if the farm's data grows too large to send whole
+
 **Passwordless access (one-time link, long-lived session)** — PLANNED
 
 ---

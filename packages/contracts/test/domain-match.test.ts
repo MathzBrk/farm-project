@@ -1,24 +1,27 @@
-import type {
-  Animal,
-  AnimalChanges,
-  AnimalPhoto,
-  Calving,
-  HerdErrorCode,
-  Insemination,
-  NewAnimal,
-  NewCalving,
-  NewExit,
-  NewInsemination,
-  NewNote,
-  NewPhoto,
-  NewPregnancy,
-  NewPregnancyLoss,
-  NewWeaning,
-  Note,
-  NoteChanges,
-  Pregnancy,
-  PregnancyLoss,
-  Weaning,
+import {
+  type Animal,
+  type AnimalChanges,
+  type AnimalPhoto,
+  type AnimalRecords,
+  availableActions,
+  breedingState,
+  type Calving,
+  type HerdErrorCode,
+  type Insemination,
+  type NewAnimal,
+  type NewCalving,
+  type NewExit,
+  type NewInsemination,
+  type NewNote,
+  type NewPhoto,
+  type NewPregnancy,
+  type NewPregnancyLoss,
+  type NewWeaning,
+  type Note,
+  type NoteChanges,
+  type Pregnancy,
+  type PregnancyLoss,
+  type Weaning,
 } from '@family-herd/domain/herd';
 import { expect, it } from 'vitest';
 
@@ -97,4 +100,26 @@ it('can send every domain error as a rejection', () => {
 
   expect(none).toEqual([]);
   expect(RejectionCode).toHaveProperty('INVALID_OPERATION');
+});
+
+it("works out a cow's state and actions from a pulled farm", () => {
+  const { animals, weanings, ...pulled } = pullResponseSchema.parse(farm);
+  const [cow, calf] = animals;
+  if (!cow || !calf) throw new Error('The farm fixture has a cow and her calf');
+  const records: AnimalRecords = {
+    ...pulled,
+    animal: cow,
+    weaning: null,
+    offspring: [{ animal: calf, weaning: weanings[0] ?? null, hasBreedingEvents: false }],
+  };
+
+  expect(breedingState(records, '2026-12-26')).toMatchObject({
+    type: 'pregnant',
+    expectedCalving: { around: '2026-12-30', group: 'nextDays' },
+  });
+  expect(availableActions(records, '2026-12-26')).toEqual([
+    'registerCalving',
+    'registerPregnancyLoss',
+    'registerExit',
+  ]);
 });
