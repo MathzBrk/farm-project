@@ -44,6 +44,18 @@ export const insertCalving = (database: Database, member: Member, cowId: string,
     ...row,
   });
 
+export const insertInsemination = (
+  database: Database,
+  member: Member,
+  cowId: string,
+  row: Row = {},
+) =>
+  insertRecord(database, 'inseminations', member, {
+    animal_id: cowId,
+    occurred_on: '2026-01-10',
+    ...row,
+  });
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,
