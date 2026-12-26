@@ -27,7 +27,7 @@ The goal is an app that:
 
 - **Animal list with photos.** Every animal is shown with a real photo, so the herd can be browsed visually instead of by ear tag number.
 - **Animal profile.** Each animal has its own page with a large photo and tabs for its **breeding cycle**, **offspring**, **family** (mother, father, calves) and **history**.
-- **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and the mother, chosen by photo (or "I don't know" for animals that were already on the farm). Animals are born on the farm; the family does not buy them.
+- **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and how it came to be here: born here, with the mother chosen by photo (or "I don't know") and the day, or already on the farm when the app started. Animals are born on the farm; the family does not buy them.
 
 ### Breeding cycle
 
