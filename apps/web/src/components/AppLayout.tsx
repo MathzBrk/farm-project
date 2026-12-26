@@ -1,0 +1,47 @@
+import { cn } from 'cn';
+import { House, type LucideIcon } from 'lucide-react';
+import { Link, Outlet, useLocation } from 'react-router';
+
+interface Tab {
+  readonly label: string;
+  readonly to: string;
+  readonly icon: LucideIcon;
+  /** The start of every address that belongs to this tab. */
+  readonly sections: readonly string[];
+}
+
+const TABS: readonly Tab[] = [{ label: 'Início', to: '/', icon: House, sections: ['', 'search'] }];
+
+/** The screens with the tabs at the bottom. Forms stay out of it, so nothing distracts from them. */
+export function AppLayout() {
+  const section = useLocation().pathname.split('/')[1] ?? '';
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
+      <main className="flex flex-1 flex-col">
+        <Outlet />
+      </main>
+      <nav
+        aria-label="Principal"
+        className="sticky bottom-0 z-10 flex border-t bg-background px-2 pt-2 pb-5"
+      >
+        {TABS.map(({ label, to, icon: Icon, sections }) => {
+          const isCurrent = sections.includes(section);
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-current={isCurrent ? 'page' : undefined}
+              className={cn(
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                isCurrent && 'text-soft-foreground',
+              )}
+            >
+              <Icon aria-hidden className="size-5.5" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

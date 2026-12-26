@@ -11,7 +11,13 @@ if (!container) throw new Error('Missing #root element in index.html');
 
 createRoot(container).render(
   <StrictMode>
-    <ErrorBoundary>
+    <ErrorBoundary
+      fallback={
+        <p role="alert" className="p-5 text-xl">
+          Alguma coisa deu errado. Feche o aplicativo e abra de novo.
+        </p>
+      }
+    >
       <App />
     </ErrorBoundary>
   </StrictMode>,
