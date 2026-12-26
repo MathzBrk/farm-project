@@ -53,7 +53,12 @@ const operationResult = z.discriminatedUnion('status', [
   }),
 ]);
 
-/** One result per operation, in the order of the request. */
+/**
+ * One result per operation, in the order of the request. There may be fewer results than
+ * operations: when something unexpected fails, the server stops there and answers for the ones
+ * before it. The phone keeps the operations without a result and sends them again. When the first
+ * one fails there is nothing to answer, and the request is a 500.
+ */
 export const pushResponseSchema = z.object({ results: z.array(operationResult) });
 
 export type PushResponse = z.infer<typeof pushResponseSchema>;

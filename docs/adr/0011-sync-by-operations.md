@@ -11,7 +11,7 @@ The app is offline-first: the phone saves first and sends later. Several family 
 
 - **The PWA writes only through `POST /api/sync/push`.** It sends operations (`registerCalving`, `voidRecord`), not table rows and not one HTTP request per record. One operation is one use case and one transaction, so a calving and its calves are saved together or not at all.
 - The outbox is a store on the phone. The server has no `events` table: the event tables (`inseminations`, `calvings`, …) already are the events.
-- Operations are applied one at a time, in order. Each gets its own result, `applied` or `rejected`, so one bad operation does not hold back the queue.
+- Operations are applied one at a time, in order. Each gets its own result, `applied` or `rejected`, so one bad operation does not hold back the queue. An unexpected failure stops the batch: the answer has the results of the operations before it, and the phone keeps the others and sends them again. It is a 500 only when the first operation fails. A 500 later in the batch would lose the warnings of what was already saved, because a retry does not validate it again.
 - **`GET /api/sync/pull` returns the whole farm**, without the undone records. A record missing from the answer no longer exists, unless it is still waiting in the phone's outbox: after a pull, the phone applies its pending operations again on top of the answer.
 - **Last write wins**, and "last" is the last to reach the server. An edit never brings back an undone record.
 - Sending again is safe:
