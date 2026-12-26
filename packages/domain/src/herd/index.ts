@@ -2,6 +2,7 @@
 export type { LocalDate } from '../local-date';
 export type { Result } from '../result';
 export { type Parents, registerAnimal, updateAnimal } from './animal';
+export { breedingState, calvingEstimate, femaleKind } from './breeding-state';
 export { type CalvingWithCalves, registerCalving, registerWeaning } from './calving';
 export { type CorrectedEvent, correctEventDate, type DatedTarget } from './correct-date';
 export type * from './derived';
