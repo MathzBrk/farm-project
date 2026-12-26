@@ -4,7 +4,7 @@ import { AnimalAvatar } from '@/components/AnimalAvatar';
 import { tagLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
 import { useHerd } from '@/herd/herd-context';
-import { possibleMothers } from '@/herd/mothers';
+import { mothersEver } from '@/herd/mothers';
 
 import { UNKNOWN_MOTHER } from './new-animal';
 
@@ -18,11 +18,11 @@ export function MotherField({ value, onChange }: MotherFieldProps) {
   const { animals } = useHerd();
   const name = useId();
   const choices: readonly (Pick<AnimalView, 'id' | 'label' | 'cover'> & { details: string })[] = [
-    ...possibleMothers(animals).map(({ id, label, cover, records }) => ({
+    ...mothersEver(animals).map(({ id, label, cover, records, stateLabel }) => ({
       id,
       label,
       cover,
-      details: tagLabel(records.animal),
+      details: records.animal.exit ? stateLabel : tagLabel(records.animal),
     })),
     { id: UNKNOWN_MOTHER, label: 'Não sei', cover: null, details: 'deixar em branco' },
   ];

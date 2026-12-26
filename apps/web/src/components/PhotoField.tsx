@@ -52,6 +52,7 @@ export function PhotoField({ legend, large = false, value, onChange }: PhotoFiel
           <PhotoButton
             label={value ? 'Tirar outra' : 'Tirar foto'}
             icon={Camera}
+            filled={large && !value}
             fromCamera
             onChoose={choose}
           />

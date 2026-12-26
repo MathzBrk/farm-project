@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type MouseEvent, type ReactNode, useRef } from 'react';
 
 import type { AnimalView } from '@/herd/animal-view';
 
@@ -28,6 +28,7 @@ interface FormScreenProps {
 export function FormScreen(props: FormScreenProps) {
   const { animal, title, onClose, onSave, problem, step, onBack, children } = props;
   const { submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
+  const { ignoreDoubleTap, forgetTap } = useDoubleTapGuard();
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
       <form
@@ -36,6 +37,7 @@ export function FormScreen(props: FormScreenProps) {
           event.preventDefault();
           if (problem === null) onSave();
         }}
+        onChange={forgetTap}
         className="flex min-h-dvh flex-col gap-3.5 px-5 pt-5 pb-6"
       >
         <FormHeader
@@ -52,11 +54,36 @@ export function FormScreen(props: FormScreenProps) {
               Voltar
             </Button>
           )}
-          <Button type="submit" size="lg" disabled={problem !== null} className="flex-1">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={problem !== null}
+            onClick={ignoreDoubleTap}
+            className="flex-1"
+          >
             {problem ?? submitLabel}
           </Button>
         </div>
       </form>
     </main>
   );
+}
+
+const DOUBLE_TAP_MS = 400;
+
+/** The next step has its button in the same place: a double tap would answer it unread. */
+function useDoubleTapGuard() {
+  const lastTap = useRef(-Infinity);
+  return {
+    ignoreDoubleTap: (event: MouseEvent) => {
+      // Without a finger or a mouse, as from a keyboard, there is no double tap.
+      if (event.detail === 0) return;
+      if (event.timeStamp - lastTap.current < DOUBLE_TAP_MS) event.preventDefault();
+      else lastTap.current = event.timeStamp;
+    },
+    /** An answer in between means that the person saw the step. */
+    forgetTap: () => {
+      lastTap.current = -Infinity;
+    },
+  };
 }

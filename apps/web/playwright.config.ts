@@ -15,7 +15,8 @@ export default defineConfig({
     { name: 'iphone', use: { ...devices['iPhone 14'], ...phone } },
   ],
   webServer: {
-    command: 'pnpm build && pnpm preview --port 4174 --strictPort',
+    // Vite refuses a second preview of the project, and the developer may have one open on a phone.
+    command: 'pnpm build && pnpm preview --port 4174 --strictPort --bypass-lock',
     url: URL,
     reuseExistingServer: false,
   },
