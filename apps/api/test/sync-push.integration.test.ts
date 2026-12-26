@@ -4,13 +4,14 @@ import { pushResponseSchema, type SyncOperation } from '@family-herd/contracts/s
 import express, { json } from 'express';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { HerdModule, OperationOutcome } from '../src/modules/herd/herd.module';
 import { createSyncModule } from '../src/modules/sync/sync.module';
 import { createErrorHandler } from '../src/platform/errors';
 import { type Session, setSession } from '../src/platform/session';
 import { createMemoryLogger } from './helpers/memory-logger';
+import { createTestServer } from './helpers/test-server';
 
 type Operations = HerdModule['operations'];
 type Context = Parameters<Operations['registerAnimal']>[1];
@@ -71,7 +72,7 @@ function appWith(herd: FakeHerd, signedIn: Session = session) {
     setSession(res, signedIn);
     next();
   });
-  app.use('/api', createSyncModule({ operations: herd.operations }).router);
+  app.use('/api', createSyncModule({ operations: herd.operations, logger }).router);
   app.use(createErrorHandler({ exposeDetails: true }));
   return { app, lines };
 }
@@ -283,5 +284,139 @@ describe('POST /api/sync/push (integration)', () => {
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED' });
     expect(herd.received).toEqual([]);
+  });
+});
+
+/** What PostgreSQL throws: the message and the detail can quote the record. */
+class DatabaseFailure extends Error {
+  readonly code = '23514';
+  readonly constraint = 'notes_body_check';
+  readonly detail: string;
+
+  constructor(values: string) {
+    super(`invalid value: "${values}"`);
+    this.detail = `Failing row contains (${values}).`;
+  }
+}
+
+describe('unexpected failure in a push (integration)', () => {
+  /** The second line looks like a line of the stack. */
+  const SECRET_LINES = ['Vendida por 3 mil', '    at the fair (João:1:2)'];
+  const SECRET = SECRET_LINES.join('\n');
+
+  const herdFailingOn = (failingId: string) =>
+    new FakeHerd(({ id }) => {
+      if (id === failingId) throw new DatabaseFailure(SECRET);
+      return APPLIED;
+    });
+
+  it('answers 500, keeps the earlier operations and does not try the later ones', async () => {
+    const [first, failing, last] = [aNote(), aNote(SECRET), aNote()];
+    const herd = herdFailingOn(failing.id);
+    const { app } = appWith(herd);
+
+    const response = await request(app)
+      .post('/api/sync/push')
+      .send({ operations: [first, failing, last] });
+
+    expect(response.status).toBe(500);
+    expect(response.body).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+    expect(herd.received.map(({ operation }) => operation)).toEqual([first]);
+  });
+
+  it('logs the id and the type of the operation, and why it failed', async () => {
+    const failing = aNote(SECRET);
+    const { app, lines } = appWith(herdFailingOn(failing.id));
+
+    await request(app)
+      .post('/api/sync/push')
+      .send({ operations: [failing] });
+
+    expect(lines.find(({ msg }) => msg === 'operation failed')).toMatchObject({
+      operationId: failing.id,
+      operationType: 'registerNote',
+      err: {
+        code: '23514',
+        constraint: 'notes_body_check',
+        stack: expect.stringContaining('sync-push.integration.test.ts') as unknown,
+      },
+    });
+  });
+
+  it('never logs or answers the data of the operation', async () => {
+    const failing = aNote(SECRET);
+    const { app, lines } = appWith(herdFailingOn(failing.id));
+
+    const response = await request(app)
+      .post('/api/sync/push')
+      .send({ operations: [failing] });
+
+    expect(JSON.stringify(lines)).toContain('operation failed');
+    for (const secret of SECRET_LINES) {
+      expect(JSON.stringify(lines)).not.toContain(secret);
+      expect(response.text).not.toContain(secret);
+    }
+    expect(JSON.stringify(lines)).not.toContain(failing.data.noteId);
+  });
+});
+
+describe('size of a push (integration)', () => {
+  /** A control character takes the most bytes: JSON writes it as a 6-byte escape. */
+  const WIDEST = String.fromCharCode(1);
+  const largestBatch = (character: string) => ({
+    operations: Array.from({ length: 50 }, () => aNote(character.repeat(5_000))),
+  });
+
+  let server: ReturnType<typeof createTestServer>;
+
+  beforeAll(() => {
+    server = createTestServer();
+  });
+
+  afterAll(async () => {
+    await server.stop();
+  });
+
+  it.each([
+    ['plain letters', 'a'],
+    ['accents', 'ã'],
+    ['the widest characters', WIDEST],
+  ])('applies 50 operations with the longest notes, in %s', async (_case, character) => {
+    const herd = new FakeHerd();
+    const { app } = appWith(herd);
+    const batch = largestBatch(character);
+
+    const response = await request(app).post('/api/sync/push').send(batch);
+
+    expect(response.status).toBe(200);
+    expect(herd.received.map(({ operation }) => operation)).toEqual(batch.operations);
+  });
+
+  // Whatever the app answers without a session, it must have accepted the size.
+  it('fits the largest batch in the limit of the app', async () => {
+    const batch = largestBatch(WIDEST);
+
+    const response = await request(server.app).post('/api/sync/push').send(batch);
+
+    expect(JSON.stringify(batch).length).toBeGreaterThan(1_500_000);
+    expect(response.status).not.toBe(413);
+    expect(response.status).toBeLessThan(500);
+  });
+
+  it('refuses a push above 2 MB with a 413 problem', async () => {
+    const response = await request(server.app)
+      .post('/api/sync/push')
+      .send({ operations: [aNote('a'.repeat(2 * 1024 * 1024))] });
+
+    expect(response.status).toBe(413);
+    expect(response.body).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+  });
+
+  it('keeps the smaller limit on the other routes', async () => {
+    const batch = largestBatch('a');
+
+    const response = await request(server.app).post('/api/sync/pull').send(batch);
+
+    expect(response.status).toBe(413);
   });
 });
