@@ -8,6 +8,8 @@ export type * from './errors';
 export { registerExit, undoExit } from './exit';
 export { hasBreedingEvents } from './history';
 export type * from './inputs';
+export { registerNote, updateNote } from './note';
+export { coverPhoto, registerPhoto, setCoverPhoto } from './photo';
 export {
   correctInseminationFather,
   registerInsemination,
