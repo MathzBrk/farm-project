@@ -25,7 +25,7 @@ interface Saving {
 }
 
 /** Why the answers of a form cannot be saved yet, and how to save them with their photos. */
-function useSaving({ operations, photos, onSaved }: Saving) {
+export function useSaving({ operations, photos, onSaved }: Saving) {
   const { check, record } = useHerd();
   const [isSaved, setIsSaved] = useState(false);
   // Until the screen changes, a second tap must not record it again.
