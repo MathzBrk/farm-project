@@ -1,0 +1,63 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { App } from '@/App';
+import { ANIMAL } from '@/mock/sample-ids';
+
+import { startAt } from '../../../test/start-at';
+
+const listed = () => screen.queryAllByRole('listitem').map((row) => row.textContent);
+
+describe('SearchScreen', () => {
+  it('starts with the last animals opened', () => {
+    startAt(`/animals/${ANIMAL.fumaca}`);
+    render(<App />);
+
+    window.history.pushState(null, '', '/search');
+    fireEvent.popState(window);
+
+    expect(listed()).toHaveLength(3);
+    expect(listed()[0]).toContain('Fumaça');
+  });
+
+  it('shows the results while the person types, with the reason', () => {
+    startAt('/search');
+    render(<App />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Procurar' }), {
+      target: { value: '31' },
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent('1 animal');
+    expect(screen.getByText('achou pelo brinco 031')).toBeInTheDocument();
+    expect(window.location.search).toBe('?q=31');
+  });
+
+  it('uses the name it suggested', () => {
+    startAt('/search?q=estrla');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Você quis dizer Estrela?' }));
+
+    expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveValue('Estrela');
+    expect(listed()).toHaveLength(2);
+  });
+
+  it('says what else to try when nothing was found', () => {
+    startAt('/search?q=trator');
+
+    render(<App />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum animal encontrado.');
+  });
+
+  it('clears the text and is ready to type again', () => {
+    startAt('/search?q=trator');
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+
+    expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveFocus();
+  });
+});
