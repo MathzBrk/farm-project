@@ -51,7 +51,7 @@ describe('TopicScreen', () => {
 
     render(<App />);
 
-    expect(screen.getByText('12 registros · tudo o que foi anotado')).toBeInTheDocument();
+    expect(screen.getByText('12 registros · o que aconteceu por último')).toBeInTheDocument();
     expect(screen.getByText('01/12/2026 · Inseminação: Sêmen não anotado')).toBeInTheDocument();
     expect(screen.queryByText(/20\/01\/2026 · Nasceu/)).not.toBeInTheDocument();
   });

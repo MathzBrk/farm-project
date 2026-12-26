@@ -19,8 +19,19 @@ describe('EventsScreen', () => {
       '1Pariram em 2026crias deste ano',
       '1Mamandobezerros ainda com a mãe',
       '1Saídasvendas e mortes',
-      '›Últimos registrostudo o que foi anotado',
+      '›Últimos registroso que aconteceu por último',
     ]);
+  });
+
+  it('still counts who calved this year after she leaves', () => {
+    startAt(`/animals/${ANIMAL.mimosa}/exit`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('radio', { name: /Morreu/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
+
+    fireEvent.click(screen.getByRole('link', { name: 'Eventos' }));
+
+    expect(screen.getByRole('link', { name: /Pariram em 2026/ })).toHaveTextContent('1');
   });
 
   it('counts an exit right after it is recorded', () => {

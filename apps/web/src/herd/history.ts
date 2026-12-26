@@ -60,17 +60,19 @@ function exitEntry({ id, sex, exit }: Animal): HistoryEntry[] {
   return [entryOf(event, exit.leftOn, exitLabel(exit, sex), exitDetails(exit))];
 }
 
-/** "Nasceu a Pintada", "Nasceram a Lua e o Sol" or "1 nasceu morto" */
+/** "Nasceu a Pintada", "Nasceram a Lua e o Sol" or "1 nasceu morto"; null when nobody wrote down the calves. */
 function calvesLabel(
   { calves, stillbornCount }: Pick<Birth, 'calves' | 'stillbornCount'>,
   mother: Animal,
-): string {
+): string | null {
   const mentions = calves.map((calf) => animalMention(calf, mother));
   const born = `${mentions.length === 1 ? 'Nasceu' : 'Nasceram'} ${listFormat.format(mentions)}`;
-  return [
-    ...(mentions.length > 0 ? [born] : []),
-    ...(stillbornCount > 0 ? [stillbornLabel(stillbornCount)] : []),
-  ].join(' · ');
+  return (
+    [
+      ...(mentions.length > 0 ? [born] : []),
+      ...(stillbornCount > 0 ? [stillbornLabel(stillbornCount)] : []),
+    ].join(' · ') || null
+  );
 }
 
 /** "a Lua, o Sol e a Flor" */

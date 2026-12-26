@@ -20,7 +20,7 @@ export function TopicScreen() {
   const groups = [...new Set(items.map(({ group }) => group))];
   return (
     <div className="flex flex-col px-5 pt-2.5 pb-7">
-      <BackButton fallback="/events">Eventos</BackButton>
+      <BackButton fallback="/events">Voltar</BackButton>
       <h1 className="mt-2 text-7xl font-bold tracking-tight">{label}</h1>
       <p className="pt-1 text-md text-muted-foreground">
         {count} · {details}

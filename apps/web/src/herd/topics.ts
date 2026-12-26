@@ -34,7 +34,6 @@ const LATEST_COUNT = 12;
 
 export function topicsOf(animals: readonly AnimalView[], today: LocalDate): Topic[] {
   const onFarm = animals.filter(({ records }) => records.animal.exit === null);
-  const exits = exitItems(animals);
   const latest = latestItems(animals);
   return [
     animalTopic('due', 'Vão parir', 'deve parir logo', dueItems(onFarm)),
@@ -43,14 +42,14 @@ export function topicsOf(animals: readonly AnimalView[], today: LocalDate): Topi
       'calved',
       `Pariram em ${yearOf(today)}`,
       'crias deste ano',
-      calvedItems(onFarm, yearOf(today)),
+      calvedItems(animals, yearOf(today)),
     ),
     animalTopic('nursing', 'Mamando', 'bezerros ainda com a mãe', nursingItems(onFarm)),
-    animalTopic('exits', 'Saídas', 'vendas e mortes', exits),
+    animalTopic('exits', 'Saídas', 'vendas e mortes', exitItems(animals)),
     {
       slug: 'latest',
       label: 'Últimos registros',
-      details: 'tudo o que foi anotado',
+      details: 'o que aconteceu por último',
       count: latest.length === 1 ? '1 registro' : `${String(latest.length)} registros`,
       items: latest,
     },
