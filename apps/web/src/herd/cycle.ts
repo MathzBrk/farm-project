@@ -1,8 +1,9 @@
-import type {
-  AnimalRecords,
-  BreedingState,
-  Insemination,
-  LocalDate,
+import {
+  type AnimalRecords,
+  type BreedingState,
+  breedingState,
+  type Insemination,
+  type LocalDate,
 } from '@family-herd/domain/herd';
 
 import { birthsOf } from './births';
@@ -110,4 +111,27 @@ function currentInsemination(
   if (breeding.type === 'open') return null;
   if (breeding.type === 'inseminated') return breeding.insemination;
   return inseminations.find(({ id }) => id === breeding.pregnancy.inseminationId) ?? null;
+}
+
+interface NoticedPregnancy {
+  readonly inseminatedOn: LocalDate;
+  readonly confirmedOn: LocalDate;
+}
+
+/** Whether a pregnancy written down now is the one of today, and not one that already ended. */
+export function isStillPregnant(
+  records: AnimalRecords,
+  { inseminatedOn, confirmedOn }: NoticedPregnancy,
+  today: LocalDate,
+): boolean {
+  // After everything else recorded on the same day.
+  const event = { cowId: records.animal.id, registeredBy: '', registeredAt: `${today}Z` };
+  const insemination = { ...event, id: 'new', fatherName: null, occurredOn: inseminatedOn };
+  const pregnancy = { ...event, id: 'new', inseminationId: 'new', confirmedOn };
+  const after = {
+    ...records,
+    inseminations: [...records.inseminations, insemination],
+    pregnancies: [...records.pregnancies, pregnancy],
+  };
+  return breedingState(after, today).type === 'pregnant';
 }

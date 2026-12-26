@@ -56,4 +56,21 @@ describe('PhotoForm', () => {
     expect(await screen.findByText('Pegou')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Foto de Estrela' })).toHaveAttribute('src', 'blob:cow');
   });
+
+  it.each([
+    ['Tirar foto', 'today', '14/12/2026'],
+    ['Da galeria', 'the day of the event', '13/12/2026'],
+  ])('dates the photo of "%s" as of %s', async (source, _, date) => {
+    startAt(`/animals/${ANIMAL.estrela31}?tab=history`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Ficou prenhe' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Ontem' }));
+    fireEvent.change(screen.getByLabelText(source), { target: { files: [photo] } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(
+      await screen.findByRole('img', { name: `Foto de Estrela em ${date}` }),
+    ).toBeInTheDocument();
+  });
 });

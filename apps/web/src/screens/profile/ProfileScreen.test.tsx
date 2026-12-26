@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
@@ -46,5 +46,19 @@ describe('ProfileScreen', () => {
 
     expect(screen.getByRole('heading', { name: 'Não achamos este animal.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver os animais' })).toBeInTheDocument();
+  });
+
+  it('goes back again from an animal reached with the forward button of the browser', async () => {
+    startAt(`/animals/${ANIMAL.pintada}?tab=family`);
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: /Mimosa/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    await screen.findByRole('heading', { name: 'Pintada' });
+    window.history.forward();
+    await screen.findByRole('heading', { name: 'Mimosa' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Pintada' })).toBeInTheDocument();
   });
 });

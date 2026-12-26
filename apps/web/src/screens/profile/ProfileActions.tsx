@@ -13,7 +13,10 @@ interface ActionsProps {
   readonly animal: AnimalView;
 }
 
-/** What can be recorded now. The domain decides it, from the history of the animal. */
+/**
+ * What can be recorded now. The domain decides it, from the history of the animal. Only the photo
+ * is not an action of the domain: it can be taken while the animal is on the farm.
+ */
 export function ProfileActions({ animal }: ActionsProps) {
   const { id, actions, breeding } = animal;
   const offers = (action: Action) => actions.includes(action);

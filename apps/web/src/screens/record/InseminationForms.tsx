@@ -5,6 +5,7 @@ import { DayField } from '@/components/DayField';
 import { FormScreen } from '@/components/FormScreen';
 import { type ChosenPhoto, PhotoField } from '@/components/PhotoField';
 import { SemenField } from '@/components/SemenField';
+import { isStillPregnant } from '@/herd/cycle';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
@@ -27,7 +28,7 @@ export function InseminationForm() {
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),
-    photo: photo && day !== null ? { photo, takenOn: day } : null,
+    photo: photo && day !== null ? { photo, takenOn: photo.isFromCamera ? today : day } : null,
     message: 'Salvo: inseminação',
   });
 
@@ -63,8 +64,13 @@ export function ExistingPregnancyForm() {
       { type: 'registerPregnancy', data: { ...cow, pregnancyId: ids.pregnancyId, confirmedOn } },
     ];
   };
+  const hasEnded =
+    inseminatedOn !== null &&
+    confirmedOn !== null &&
+    inseminatedOn <= confirmedOn &&
+    !isStillPregnant(animal.records, { inseminatedOn, confirmedOn }, today);
   const recording = useRecording(animal, {
-    operations: operationsOrMissing(),
+    operations: hasEnded ? 'Ela já pariu ou perdeu a cria depois desse dia' : operationsOrMissing(),
     message: 'Salvo: já está prenhe',
   });
 

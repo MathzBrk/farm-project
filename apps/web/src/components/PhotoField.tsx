@@ -9,6 +9,8 @@ import { Button } from './ui/button';
 export interface ChosenPhoto {
   readonly id: string;
   readonly file: File;
+  /** Taken now, so its day is known. One from the gallery can be of any day. */
+  readonly isFromCamera: boolean;
 }
 
 interface PhotoFieldProps {
@@ -19,8 +21,8 @@ interface PhotoFieldProps {
 
 /** Takes a photo now or picks one that is already on the phone, and shows it before saving. */
 export function PhotoField({ legend, value, onChange }: PhotoFieldProps) {
-  const choose = (file: File) => {
-    onChange({ id: newId(), file });
+  const choose = (file: File, isFromCamera: boolean) => {
+    onChange({ id: newId(), file, isFromCamera });
   };
   return (
     <fieldset>
@@ -60,7 +62,7 @@ interface PhotoButtonProps {
   readonly label: string;
   readonly icon: LucideIcon;
   readonly fromCamera: boolean;
-  readonly onChoose: (file: File) => void;
+  readonly onChoose: (file: File, isFromCamera: boolean) => void;
 }
 
 function PhotoButton({ label, icon: Icon, fromCamera, onChoose }: PhotoButtonProps) {
@@ -79,7 +81,7 @@ function PhotoButton({ label, icon: Icon, fromCamera, onChoose }: PhotoButtonPro
           {...(fromCamera && { capture: 'environment' })}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) onChoose(file);
+            if (file) onChoose(file, fromCamera);
             // Choosing the same photo again must count as a new choice.
             event.target.value = '';
           }}

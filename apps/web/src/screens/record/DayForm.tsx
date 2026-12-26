@@ -23,6 +23,9 @@ export function DayForm({ title, operationOn, photo: asksPhoto }: DayFormProps) 
   const [day, setDay] = useState<LocalDate | null>(today);
   const [photo, setPhoto] = useState<ChosenPhoto | null>(null);
 
+  // When the form is only for a photo, the day asked is the one of the photo.
+  const takenOn = ({ isFromCamera }: ChosenPhoto, answer: LocalDate) =>
+    operationOn && isFromCamera ? today : answer;
   const operationsOrMissing = (): readonly HerdOperation[] | string => {
     if (day === null) return 'Escolha o dia';
     if (asksPhoto === 'required' && photo === null) return 'Escolha a foto';
@@ -30,7 +33,7 @@ export function DayForm({ title, operationOn, photo: asksPhoto }: DayFormProps) 
   };
   const recording = useRecording(animal, {
     operations: operationsOrMissing(),
-    photo: photo && day !== null ? { photo, takenOn: day } : null,
+    photo: photo && day !== null ? { photo, takenOn: takenOn(photo, day) } : null,
     message: `Salvo: ${title.toLowerCase()}`,
   });
 

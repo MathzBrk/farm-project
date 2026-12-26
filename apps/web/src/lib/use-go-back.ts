@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 /**
@@ -9,6 +9,10 @@ export function useGoBack(fallback: string): () => void {
   const navigate = useNavigate();
   const { key } = useLocation();
   const left = useRef<string | null>(null);
+  // Two profiles share this hook, and "forward" gives the same key again.
+  useEffect(() => {
+    left.current = null;
+  }, [key]);
   return () => {
     // A second tap before the screen changes would go back twice.
     if (left.current === key) return;
