@@ -20,6 +20,7 @@ The caller gives you a diff or a list of changed files. If neither is present, s
 6. **Use case and port boundaries.** A use case doing two jobs; a function in `application/queries/` with a single caller; two writes that must succeed together without a transaction; adapters that hold business logic; composition outside `<m>.module.ts`.
 7. **Farm scoping in SQL semantics.** Beyond the text check: joins where only one table is filtered by `farm_id`, subqueries without it, a use case without `farmId` in its input, `farmId` accepted but not used in the `WHERE`, `farm_id` taken from the request body instead of the authenticated context, writes that could cross farms. Also missing "who registered it" on new records.
 8. **Tests that mock instead of fake.** A mocked or faked `Database` (use cases run against `app_test`); `vi.mock` or `vi.fn()` stand-ins for ports in use case tests; tests that assert calls instead of outcomes; missing failure cases or cross-farm cases; any weakened, skipped or deleted test.
+   Also new or changed tests that do not follow Arrange, Act, Assert, or that call the tested method through a helper (`.claude/rules/testing.md`).
 9. **Developer-owned modeling.** New entities, value objects, tables or business modules the developer did not ask for (M1 is developer-led).
 10. **Contracts.** Wire types redeclared outside `@family-herd/contracts`, `Date` objects on the wire, renamed or removed fields or error codes without a plan.
 

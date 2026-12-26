@@ -21,6 +21,27 @@ Vitest is the only test runner, in every workspace and for the root scripts. Why
 - One behavior per `it`, named as a sentence: `it('refuses an ear tag already used on the farm')`.
 - `mockReset: true` is on. Vitest resets mocks to the original implementation, not to an empty function as Jest did.
 
+## Arrange, Act, Assert
+
+Every test, whether unit, integration or end-to-end, has three blocks in this order, separated by a blank line: prepare, call, check. No `// Arrange` comments: the blank lines are enough. A test with nothing to prepare starts at the call.
+
+- **One act per test**, with its result in a variable that the assert block checks. To test a second call, write a second test, unless the repetition is the behavior (sending the same operation twice): then the first call is part of the arrange.
+- **Call the tested method directly, with its real name and arguments.** No helper around it, not even to fill in defaults: the reader must see what is tested and with what input. Helpers may build inputs and records (`aCow()`, `insertAnimal()`) or read the state afterwards, never call the tested method.
+- For a promise that must reject, keep the promise: `const result = database.transaction(work);`, then `await expect(result).rejects.toThrow()`. Only a synchronous throw needs the call inside `expect(() => parse(input)).toThrow()`.
+
+```ts
+it('refuses a calving before the insemination', () => {
+  const cow = recordsOf({ inseminations: [anInsemination({ occurredOn: '2026-01-10' })] });
+  const calving = aNewCalving({ occurredOn: '2026-01-09' });
+
+  const result = registerCalving(cow, anInsemination(), calving, aRecording);
+
+  expect(result).toEqual({ ok: false, error: 'DATE_OUT_OF_ORDER' });
+});
+```
+
+Some older tests still wrap the tested method. Do not copy them.
+
 ## What each layer needs
 
 | Code                                                             | Test                                                                           | Where                                              |
@@ -55,4 +76,4 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 
 ## Enforced by
 
-Coverage thresholds in each `vitest.config.ts` (`pnpm test:coverage`, CI); the database name guard in `apps/api/test/setup/test-env.ts`; `pnpm check` runs every test. `architecture-reviewer` flags mocks used where a fake belongs.
+Coverage thresholds in each `vitest.config.ts` (`pnpm test:coverage`, CI); the database name guard in `apps/api/test/setup/test-env.ts`; `pnpm check` runs every test. `architecture-reviewer` flags mocks used where a fake belongs, and tests that do not follow Arrange, Act, Assert or wrap the tested method.

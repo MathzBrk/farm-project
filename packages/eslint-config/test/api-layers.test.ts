@@ -142,3 +142,33 @@ describe('class members', () => {
     );
   });
 });
+
+describe('transactions', () => {
+  it.each([
+    ["this.database.transaction(async (tx) => { await this.database.query('SELECT 1'); });"],
+    ["database.transaction(async (tx) => { await database.query('SELECT 1'); });"],
+    ['this.database.transaction(async (tx) => { await loadCow(this.database); });'],
+  ])('rejects the database inside a transaction: %s', async (statement) => {
+    const code = `export class X {\n  async execute() {\n    await ${statement}\n  }\n}\n`;
+
+    const messages = await lintApi(code, USE_CASE);
+
+    const found = messages.filter((m) => m.ruleId === 'no-restricted-syntax');
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toMatch(/^Inside a transaction use tx: .+ See \S+/);
+  });
+
+  it('allows tx inside a transaction, and the database outside it', async () => {
+    const code = `export class X {
+  async execute() {
+    await this.database.query('SELECT 1');
+    await this.database.transaction(async (tx) => { await tx.query('SELECT 1'); });
+  }
+}
+`;
+
+    const messages = await lintApi(code, USE_CASE);
+
+    expect(messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toEqual([]);
+  });
+});
