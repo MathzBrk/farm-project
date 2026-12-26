@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const id = z.uuid();
+/** In lower case, as PostgreSQL returns it, so two ids can be compared as text. */
+export const id = z.uuid().toLowerCase();
 
 /** A day, as YYYY-MM-DD. */
 export const date = z.iso.date();

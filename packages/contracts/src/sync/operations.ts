@@ -26,6 +26,11 @@ const recordType = z.enum([...eventType.options, 'animal', 'photo', 'note']);
 
 const newCalf = z.object({ animalId: id, name: text, earTag: text, sex, breed: text });
 
+/** The same id twice would break the primary key. */
+const hasDistinctAnimals = (data: { cowId: string; calves: { animalId: string }[] }) =>
+  new Set([data.cowId, ...data.calves.map(({ animalId }) => animalId)]).size ===
+  data.calves.length + 1;
+
 const animalChanges = z.object({
   name: text.exactOptional(),
   earTag: text.exactOptional(),
@@ -80,15 +85,17 @@ export const operationSchema = z.discriminatedUnion('type', [
   ),
   operation(
     'registerCalving',
-    z.object({
-      calvingId: id,
-      cowId: id,
-      inseminationId: id.nullable(),
-      occurredOn: day,
-      stillbornCount: z.int().min(0).max(MAX_STILLBORN),
-      fatherName: text,
-      calves: z.array(newCalf),
-    }),
+    z
+      .object({
+        calvingId: id,
+        cowId: id,
+        inseminationId: id.nullable(),
+        occurredOn: day,
+        stillbornCount: z.int().min(0).max(MAX_STILLBORN),
+        fatherName: text,
+        calves: z.array(newCalf),
+      })
+      .refine(hasDistinctAnimals, { path: ['calves'] }),
   ),
   operation('registerWeaning', z.object({ weaningId: id, calfId: id, occurredOn: day })),
   operation('correctEventDate', z.object({ recordType: eventType, recordId: id, date: day })),

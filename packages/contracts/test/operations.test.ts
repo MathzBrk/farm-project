@@ -88,8 +88,24 @@ describe('operationSchema', () => {
     ['correctEventDate', { recordType: 'note' }, 'data.recordType'],
     ['registerNote', { body: '   ' }, 'data.body'],
     ['updateAnimal', { changes: { name: undefined } }, 'data.changes.name'],
+    ['registerCalving', { calves: [calf, calf] }, 'data.calves'],
+    ['registerCalving', { calves: [{ ...calf, animalId: COW }] }, 'data.calves'],
   ])('refuses %s with %j', (type, wrong, path) => {
     expect(wrongPaths(parseWith(type, wrong))).toEqual([path]);
+  });
+
+  it('reads ids in lower case, as the database returns them', () => {
+    const id = '01900000-0000-7000-8000-0000000000ab';
+
+    expect(parseWith('undoExit', { animalId: id.toUpperCase() }).data?.data).toEqual({
+      animalId: id,
+    });
+  });
+
+  it('accepts twins', () => {
+    const calves = [calf, { ...calf, animalId: uuid(98) }];
+
+    expect(parseWith('registerCalving', { calves }).success).toBe(true);
   });
 
   it('keeps a field left out of the changes apart from a cleared one', () => {
