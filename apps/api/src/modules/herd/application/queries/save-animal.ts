@@ -13,7 +13,8 @@ export async function saveAnimal(
     `UPDATE animals
      SET name = $3, ear_tag = $4, sex = $5, breed = $6, born_on = $7, mother_id = $8,
        father_name = $9, left_on = $10, exit_reason = $11, sale_price = $12::numeric / 100,
-       buyer = $13, death_cause = $14, exit_registered_by = $15, exit_registered_at = $16
+       buyer = $13, death_cause = $14, exit_registered_by = $15, exit_registered_at = $16,
+       cover_photo_id = $17
      WHERE farm_id = $1 AND id = $2`,
     [
       farmId,
@@ -26,6 +27,7 @@ export async function saveAnimal(
       animal.motherId,
       animal.fatherName,
       ...exitColumns(animal.exit),
+      animal.coverPhotoId,
     ],
   );
 }
@@ -58,7 +60,7 @@ const isEarTagTaken = (error: unknown) =>
   'constraint' in error &&
   error.constraint === 'animals_farm_id_ear_tag_key';
 
-/** In the order of the statement, from `left_on` on. */
+/** In the order of the statement, from `left_on` to `exit_registered_at`. */
 function exitColumns(exit: Exit | null): (string | number | null)[] {
   if (!exit) return [null, null, null, null, null, null, null];
   const [salePriceInCents, buyer, deathCause] =

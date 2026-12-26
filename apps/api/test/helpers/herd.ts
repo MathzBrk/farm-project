@@ -107,6 +107,15 @@ export const insertWeaning = (database: Database, member: Member, calfId: string
     ...row,
   });
 
+/** A photo that is still only on the phone. */
+export const insertPhoto = (database: Database, member: Member, animalId: string, row: Row = {}) =>
+  insertRecord(database, 'animal_photos', member, {
+    animal_id: animalId,
+    storage_key: randomUUID(),
+    taken_on: '2026-07-12',
+    ...row,
+  });
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,
