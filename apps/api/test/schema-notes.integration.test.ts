@@ -27,10 +27,12 @@ const TABLES = [
   'calvings',
   'farms',
   'inseminations',
+  'invitations',
   'memberships',
   'notes',
   'pregnancies',
   'pregnancy_losses',
+  'sessions',
   'users',
   'weanings',
 ];
