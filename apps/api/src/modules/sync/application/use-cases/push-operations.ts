@@ -35,6 +35,8 @@ function withoutData(error: unknown, { id, type }: SyncOperation): Error {
   safe.stack = [`${error.name}: ${safe.message}`, ...frames].join('\n');
   return Object.assign(safe, {
     code: 'code' in error ? error.code : undefined,
+    table: 'table' in error ? error.table : undefined,
+    column: 'column' in error ? error.column : undefined,
     constraint: 'constraint' in error ? error.constraint : undefined,
   });
 }

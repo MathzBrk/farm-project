@@ -253,6 +253,20 @@ describe('unexpected failure in PushOperations', () => {
     ]);
   });
 
+  it('logs the table and the column when PostgreSQL gives no constraint', async () => {
+    const schema = { code: '23502', table: 'animals', column: 'sex' };
+    const herd = new FakeHerd(() => {
+      throw Object.assign(new Error('null value'), schema);
+    });
+    const { logger: memoryLogger, lines } = createMemoryLogger();
+    const pushOperations = new PushOperations(herd.operations, memoryLogger);
+
+    const result = pushOperations.execute(session, [aNote()]);
+
+    await expect(result).rejects.toThrow();
+    expect(lines).toMatchObject([{ err: schema }]);
+  });
+
   it('never logs or throws the data of the operation', async () => {
     const failing = aNote(SECRET);
     const { logger: memoryLogger, lines } = createMemoryLogger();
