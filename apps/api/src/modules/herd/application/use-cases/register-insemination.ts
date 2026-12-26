@@ -4,8 +4,7 @@ import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, recordingOf, rejected } from '../operation';
 import { findRecord } from '../queries/find-record';
-import { lockAnimals } from '../queries/lock-animals';
-import { readAnimalRecords } from '../queries/read-animal-records';
+import { lockAnimalRecords } from '../queries/lock-animal-records';
 
 export class RegisterInsemination {
   private readonly database: Database;
@@ -21,10 +20,9 @@ export class RegisterInsemination {
     const { data } = operation;
     const { farmId } = context;
     return this.database.transaction(async (tx) => {
-      await lockAnimals(tx, farmId, [data.cowId]);
+      const cow = await lockAnimalRecords(tx, farmId, data.cowId);
       if (await findRecord(tx, farmId, 'insemination', data.inseminationId)) return applied();
 
-      const cow = await readAnimalRecords(tx, farmId, data.cowId);
       if (!cow) return rejected('RECORD_NOT_FOUND');
       const insemination = registerInsemination(cow, data, recordingOf(operation, context));
       if (!insemination.ok) return rejected(insemination.error);
