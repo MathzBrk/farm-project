@@ -43,6 +43,7 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
       farm: data.farm,
       animals: animalViews(data, photoUrls, today),
       member,
+      memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
       check: (operations) => {
         const outcome = attempt(operations);
         return outcome.ok ? null : outcome.error;

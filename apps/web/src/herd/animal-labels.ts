@@ -1,6 +1,7 @@
 import type { Animal, BreedingState, LocalDate, Sex } from '@family-herd/domain/herd';
 
 import { ageOf } from './dates';
+import { exitLabel } from './exit-labels';
 
 const sexLabel = (sex: Sex): string => (sex === 'F' ? 'Fêmea' : 'Macho');
 
@@ -44,8 +45,7 @@ interface StateFacts {
 }
 
 export function stateLabel({ animal, isNursing, breeding }: StateFacts): string {
-  if (animal.exit?.reason === 'died') return 'Morreu';
-  if (animal.exit) return animal.sex === 'F' ? 'Vendida' : 'Vendido';
+  if (animal.exit) return exitLabel(animal.exit, animal.sex);
   if (isNursing) return 'Mamando';
   return animal.sex === 'F' ? BREEDING_LABELS[breeding.type] : 'Garrote';
 }

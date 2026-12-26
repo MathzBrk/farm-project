@@ -1,0 +1,47 @@
+import { useParams } from 'react-router';
+
+import { BackButton } from '@/components/BackButton';
+import { CowDrawing } from '@/components/CowDrawing';
+import { Badge } from '@/components/ui/badge';
+import { animalDescription, tagLabel } from '@/herd/animal-labels';
+import type { AnimalView } from '@/herd/animal-view';
+import { useHerd } from '@/herd/herd-context';
+import { NotFoundScreen } from '@/screens/not-found/NotFoundScreen';
+
+import { ExitNotice } from './ExitNotice';
+
+export function ProfileScreen() {
+  const { animalId } = useParams();
+  const { animals } = useHerd();
+  const animal = animals.find(({ id }) => id === animalId);
+  if (!animal) return <NotFoundScreen>Não achamos este animal.</NotFoundScreen>;
+  return <Profile animal={animal} />;
+}
+
+function Profile({ animal }: { readonly animal: AnimalView }) {
+  const { today } = useHerd();
+  const { records, label, stateLabel, cover } = animal;
+  const { exit } = records.animal;
+  const photoLook = 'h-52.5 w-full rounded-2xl object-cover';
+  return (
+    <div className="flex flex-col gap-4.5 px-5 pt-2.5 pb-7">
+      <div className="flex items-center justify-between">
+        <BackButton fallback="/">Voltar</BackButton>
+        <Badge variant="outline">{tagLabel(records.animal)}</Badge>
+      </div>
+      {cover ? (
+        <img src={cover.full} alt={`Foto de ${label}`} className={photoLook} />
+      ) : (
+        <CowDrawing role="img" aria-label="Sem foto ainda" className={photoLook} />
+      )}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-8xl font-bold tracking-tight">{label}</h1>
+          <Badge variant={exit ? 'left' : 'primary'}>{stateLabel}</Badge>
+        </div>
+        <p className="text-muted-foreground">{animalDescription(records.animal, today)}</p>
+      </div>
+      {exit && <ExitNotice exit={exit} sex={records.animal.sex} />}
+    </div>
+  );
+}
