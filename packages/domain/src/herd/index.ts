@@ -9,6 +9,7 @@ export { type CorrectedEvent, correctEventDate, type DatedTarget } from './corre
 export type * from './derived';
 export type * from './errors';
 export { registerExit, undoExit } from './exit';
+export { fatherOf, suggestFatherNames } from './father';
 export { hasBreedingEvents } from './history';
 export type * from './inputs';
 export { registerNote, updateNote } from './note';
