@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { priceLabel } from './money';
+import { centsOf, priceLabel } from './money';
 
 describe('priceLabel', () => {
   it.each([
@@ -11,5 +11,22 @@ describe('priceLabel', () => {
     const result = priceLabel(cents);
 
     expect(result).toBe(label);
+  });
+});
+
+describe('centsOf', () => {
+  it.each([
+    ['4800', 480_000],
+    ['4.800', 480_000],
+    ['4.800,5', 480_050],
+    [' 4800,05 ', 480_005],
+    ['', null],
+    ['cinco mil', undefined],
+    ['48.5', undefined],
+    ['-10', undefined],
+  ])('reads "%s"', (typed, cents) => {
+    const result = centsOf(typed);
+
+    expect(result).toBe(cents);
   });
 });

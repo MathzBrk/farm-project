@@ -9,6 +9,8 @@ import { Button } from './ui/button';
 
 interface FormScreenProps {
   readonly animal: AnimalView;
+  /** Small, above the title. Without it, how the animal is called. */
+  readonly caption?: string;
   readonly title: string;
   readonly onClose: () => void;
   readonly onSave: () => void;
@@ -25,7 +27,7 @@ interface FormScreenProps {
 /** A form about one animal, without the tabs: only the questions, "Salvar" and the way out. */
 export function FormScreen(props: FormScreenProps) {
   const { animal, title, onClose, onSave, problem, step, onBack, children } = props;
-  const { submitLabel = 'Salvar' } = props;
+  const { submitLabel = 'Salvar', caption = animal.label } = props;
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
       <form
@@ -40,7 +42,7 @@ export function FormScreen(props: FormScreenProps) {
           <AnimalAvatar animal={animal} className="size-13" />
           <div className="min-w-0 flex-1">
             <p role={step && 'status'} className="text-muted-foreground">
-              {step ? `Passo ${String(step.current)} de ${String(step.count)}` : animal.label}
+              {step ? `Passo ${String(step.current)} de ${String(step.count)}` : caption}
             </p>
             <h1 className="text-4xl font-semibold">{title}</h1>
           </div>
