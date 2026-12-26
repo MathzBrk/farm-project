@@ -1,10 +1,23 @@
-import { APP_NAME } from './app-name';
+import { BrowserRouter, Route, Routes } from 'react-router';
+
+import { AppLayout } from './components/AppLayout';
+import { ScrollToTop } from './components/ScrollToTop';
+import { HerdProvider } from './mock/HerdProvider';
+import { HomeScreen } from './screens/home/HomeScreen';
+import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
 
 export function App() {
   return (
-    <main>
-      <h1>{APP_NAME}</h1>
-      <p>Controle do rebanho da família.</p>
-    </main>
+    <HerdProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<HomeScreen />} />
+            <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </HerdProvider>
   );
 }
