@@ -15,13 +15,13 @@ One folder per bounded context: `packages/domain/src/<context>/`. Consumers impo
 
 ## Imports
 
-Only relative imports inside the package. No npm packages (not even Zod), no `node:*`, no other workspace package, no app. A relative path that escapes the package (`../../contracts/...`) also fails. **[ARCH-01]**
+Only relative imports inside the package. No npm packages (not even Zod), no `node:*`, no other workspace package, no app. A relative path that escapes the package (`../../contracts/...`) also fails. Test files (`*.test.ts`) may also import `vitest`, and nothing else. **[ARCH-01]**
 
 Why: anything imported here ships to the phone and runs in both apps. Keeping the package dependency-free keeps it portable, small and trivially testable. `packages/domain/package.json` has no `dependencies` (checked by `scripts/architecture.test.ts`).
 
 ## Purity
 
-Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date()`, `Date.now()`, `Math.random()`, dynamic `import()`, and the globals `process`, `fetch`, `console`, `window`, `document`, `localStorage`, `setTimeout`, `setInterval`, `crypto`, `performance`. **[ARCH-02]**
+Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date()`, `Date.now()`, `Math.random()`, `import()` inside the code (types included), and the globals `globalThis`, `process`, `fetch`, `console`, `window`, `document`, `localStorage`, `setTimeout`, `setInterval`, `crypto`, `performance`. **[ARCH-02]**
 
 - **Ids and dates are inputs.** The caller passes `now`, ids and anything random. The same input always gives the same output, so offline and server results match and tests need no fake timers.
 - **No exceptions.** Expected failures return the package's small in-house `Result` type; errors are typed values the UI can explain in plain pt-BR.
@@ -37,12 +37,13 @@ Forbidden: `class`, `this`, `throw`, `new Date()` without arguments, `Date()`, `
 ## Style
 
 - Name types and functions in the ubiquitous language (see the glossary in `AGENTS.md`): `Heifer`, `Insemination`, `expectedCalving`, not `Item`, `Record`, `processData`.
+- Describe data with `type`, not `interface`, as in the API (enforced by lint).
 - Prefer discriminated unions for states and events, with an exhaustive `switch` and a `never` check.
 - Small functions; the size limits apply (**[ARCH-08]**).
 
 ## Tests
 
-100% lines and branches, set in the package's `vitest.config.ts` when M1 creates it. Pure functions need no mocks: build input values, assert output values. See `testing.md`.
+100% lines and branches, set in the package's `vitest.config.ts`. Pure functions need no mocks: build input values, assert output values. See `testing.md`.
 
 ## Enforced by
 

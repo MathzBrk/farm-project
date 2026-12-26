@@ -5,7 +5,10 @@
       "entry": [".claude/hooks/{pre-edit-guard,post-edit,stop-gate,turn-start}.ts"]
     },
     "apps/api": {
-      "ignoreDependencies": ["pino-pretty"]
+      "ignoreDependencies": ["pino-pretty", "@family-herd/domain"]
+    },
+    "apps/web": {
+      "ignoreDependencies": ["@family-herd/domain"]
     }
   }
 }

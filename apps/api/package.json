@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@family-herd/contracts": "workspace:*",
+    "@family-herd/domain": "workspace:*",
     "cors": "catalog:",
     "express": "catalog:",
     "helmet": "catalog:",

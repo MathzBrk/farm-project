@@ -5,11 +5,12 @@ import base from '../base.js';
 import { archMessages, lintAt, lintWithConfigFile, makeTree } from './helpers.ts';
 
 const FILE = 'packages/domain/src/herd/fixture.ts';
+const TEST_FILE = 'packages/domain/src/herd/fixture.test.ts';
 
-async function lintDomain(code: string, root = '/virtual') {
+async function lintDomain(code: string, root = '/virtual', file = FILE) {
   return lintAt(
     code,
-    FILE,
+    file,
     [...base, ...domainConfig({ root })],
     root === '/virtual' ? undefined : root,
   );
@@ -20,11 +21,30 @@ describe('ARCH-01 domain imports', () => {
     ["import { z } from 'zod';", 'an npm package'],
     ["import { readFileSync } from 'node:fs';", 'a node: module'],
     ["import { ErrorCode } from '@family-herd/contracts/errors';", 'a workspace package'],
+    ["import { it } from 'vitest';", 'vitest outside a test'],
   ])('rejects %s (%s)', async (statement) => {
     const messages = await lintDomain(`${statement}\nexport const x = 1;\n`);
 
     expect(archMessages(messages, 'family-herd/no-restricted-imports', 'ARCH-01')).toHaveLength(1);
   });
+
+  it('allows vitest in a test file', async () => {
+    const messages = await lintDomain("export { it } from 'vitest';\n", '/virtual', TEST_FILE);
+
+    expect(messages.filter((m) => m.message.startsWith('[ARCH-0'))).toEqual([]);
+  });
+
+  it.each(["import { z } from 'zod';", "import { x } from 'vitest/config';"])(
+    'rejects %s in a test file',
+    async (statement) => {
+      const code = `${statement}\nexport const x = 1;\n`;
+      const messages = await lintDomain(code, '/virtual', TEST_FILE);
+
+      expect(archMessages(messages, 'family-herd/no-restricted-imports', 'ARCH-01')).toHaveLength(
+        1,
+      );
+    },
+  );
 
   describe('relative imports (real files, because zones only see resolved imports)', () => {
     const { root, remove } = makeTree({
@@ -62,14 +82,36 @@ describe('ARCH-02 domain purity', () => {
     ['export const id = crypto.randomUUID();', 'family-herd/no-restricted-globals'],
     ['export const t = performance.now();', 'family-herd/no-restricted-globals'],
     ['export const today = Date();', 'no-restricted-syntax'],
+    ['export const now = new globalThis.Date();', 'family-herd/no-restricted-globals'],
+    ['export const r = globalThis.Math.random();', 'family-herd/no-restricted-globals'],
   ])('rejects %s', async (code, rule) => {
     expect(archMessages(await lintDomain(`${code}\n`), rule, 'ARCH-02').length).toBeGreaterThan(0);
   });
 
-  it('rejects a dynamic import (ARCH-01)', async () => {
-    const messages = await lintDomain("export const load = () => import('zod');\n");
+  it('applies to test files too', async () => {
+    const messages = await lintDomain('export const now = Date.now();\n', '/virtual', TEST_FILE);
+
+    expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-02')).toHaveLength(1);
+  });
+
+  it.each([
+    "export const load = () => import('zod');",
+    "export type Schema = import('zod').ZodType;",
+  ])('rejects an import inside the code (ARCH-01): %s', async (code) => {
+    const messages = await lintDomain(`${code}\n`);
 
     expect(archMessages(messages, 'no-restricted-syntax', 'ARCH-01')).toHaveLength(1);
+  });
+
+  it.each([
+    ['export type Cow = { name: string };', 0],
+    ['export interface Cow { name: string }', 1],
+  ])('describes data with types, not interfaces: %s', async (code, errors) => {
+    const messages = await lintDomain(`${code}\n`);
+
+    expect(
+      messages.filter((m) => m.ruleId === '@typescript-eslint/consistent-type-definitions'),
+    ).toHaveLength(errors);
   });
 
   it('allows a date built from an input', async () => {

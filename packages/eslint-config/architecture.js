@@ -16,8 +16,11 @@ const DOCS = {
 const msg = (id, text, doc) => `[${id}] ${text}. See ${doc}`;
 
 const DOMAIN_FILES = ['packages/domain/src/**/*.{ts,tsx}'];
+const DOMAIN_TESTS = ['packages/domain/src/**/*.test.ts'];
 
 const DOMAIN_GLOBALS = [
+  // Also closes the way around the `Date` and `Math.random` selectors below.
+  'globalThis',
   'process',
   'fetch',
   'console',
@@ -53,15 +56,32 @@ function domainSyntax() {
       'randomness and ids are inputs, not `Math.random()`',
     ),
     {
-      selector: 'ImportExpression',
+      selector: 'ImportExpression, TSImportType',
       message: msg(
         'ARCH-01',
-        'The domain imports only its own files, statically: no dynamic import()',
+        'The domain imports only its own files, at the top of the file: no import()',
         DOCS.domain,
       ),
     },
   ];
 }
+
+/** Bans every import that is neither relative nor one of the `allowed` packages. */
+const domainImportBan = (allowed = []) => [
+  'error',
+  {
+    patterns: [
+      {
+        regex: `^(?!${['\\.{1,2}/', ...allowed.map((name) => `${name}$`)].join('|')})`,
+        message: msg(
+          'ARCH-01',
+          'The domain imports only its own files: no npm, node: or workspace packages',
+          DOCS.domain,
+        ),
+      },
+    ],
+  },
+];
 
 /** ARCH-01 and ARCH-02 for `packages/domain`, in the root eslint.config.js. */
 export function domainConfig({ root }) {
@@ -69,21 +89,6 @@ export function domainConfig({ root }) {
     {
       files: DOMAIN_FILES,
       rules: {
-        'family-herd/no-restricted-imports': [
-          'error',
-          {
-            patterns: [
-              {
-                regex: '^(?!\\.{1,2}/)',
-                message: msg(
-                  'ARCH-01',
-                  'The domain imports only its own files: no npm, node: or workspace packages',
-                  DOCS.domain,
-                ),
-              },
-            ],
-          },
-        ],
         'family-herd/no-restricted-paths': [
           'error',
           {
@@ -102,6 +107,8 @@ export function domainConfig({ root }) {
           },
         ],
         'no-restricted-syntax': ['error', ...domainSyntax()],
+        // Plain types, as in the API: an interface is only a port, and the domain has none.
+        '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
         'family-herd/no-restricted-globals': [
           'error',
           {
@@ -117,6 +124,16 @@ export function domainConfig({ root }) {
           },
         ],
       },
+    },
+    {
+      files: DOMAIN_FILES,
+      ignores: DOMAIN_TESTS,
+      rules: { 'family-herd/no-restricted-imports': domainImportBan() },
+    },
+    {
+      // Tests sit next to the code and never ship to the phone.
+      files: DOMAIN_TESTS,
+      rules: { 'family-herd/no-restricted-imports': domainImportBan(['vitest']) },
     },
   ];
 }

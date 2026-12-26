@@ -12,7 +12,7 @@ Vitest is the only test runner, in every workspace and for the root scripts. Why
 ## Rules that are not negotiable
 
 - **Never weaken, skip or delete a test to make it pass.** No `.skip`, `.only`, `.todo` on a failing test, no loosened assertion, no lowered threshold, no excluded file. Fix the code. If the test is wrong, say why and ask the developer.
-- Coverage thresholds: `apps/api` and `apps/web` 80% lines; `packages/domain` 100% lines and branches, configured when M1 creates the package (its `vitest.config.ts` and `test:coverage` script). `pnpm test:coverage` fails below them, in CI too.
+- Coverage thresholds: `apps/api` and `apps/web` 80% lines; `packages/domain` 100% lines and branches, set in its `vitest.config.ts`. `pnpm test:coverage` fails below them, in CI too.
 
 ## Style
 
