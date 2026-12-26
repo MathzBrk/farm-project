@@ -15,7 +15,7 @@ interface Member {
  */
 export interface Herd {
   readonly today: LocalDate;
-  readonly farm: { readonly name: string };
+  readonly farm: { readonly name: string; readonly photo: string };
   readonly animals: readonly AnimalView[];
   /** The last three animals opened on this phone, latest first. */
   readonly recent: readonly AnimalView[];

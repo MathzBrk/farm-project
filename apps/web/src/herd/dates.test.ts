@@ -5,6 +5,7 @@ import {
   aroundDate,
   dayAndMonth,
   fullDate,
+  greetingAt,
   localDateOf,
   shortDate,
   weekdayAndDay,
@@ -20,6 +21,20 @@ describe('localDateOf', () => {
     const result = localDateOf(now);
 
     expect(result).toBe(day);
+  });
+});
+
+describe('greetingAt', () => {
+  it.each([
+    [5, 'Bom dia'],
+    [11, 'Bom dia'],
+    [12, 'Boa tarde'],
+    [18, 'Boa noite'],
+    [4, 'Boa noite'],
+  ])('at %i o’clock is "%s"', (hour, greeting) => {
+    const result = greetingAt(new Date(2026, 11, 14, hour));
+
+    expect(result).toBe(greeting);
   });
 });
 
