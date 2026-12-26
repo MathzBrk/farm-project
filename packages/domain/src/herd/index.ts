@@ -1,7 +1,21 @@
 /** Public surface of the herd context: the API and the PWA import only from here. */
 export type { LocalDate } from '../local-date';
 export type { Result } from '../result';
+export { type Parents, registerAnimal, updateAnimal } from './animal';
+export { type CalvingWithCalves, registerCalving, registerWeaning } from './calving';
+export { type CorrectedEvent, correctEventDate, type DatedTarget } from './correct-date';
 export type * from './derived';
 export type * from './errors';
+export { registerExit, undoExit } from './exit';
+export { hasBreedingEvents } from './history';
 export type * from './inputs';
+export { registerNote, updateNote } from './note';
+export { coverPhoto, registerPhoto, setCoverPhoto } from './photo';
+export {
+  correctInseminationFather,
+  registerInsemination,
+  registerPregnancy,
+  registerPregnancyLoss,
+} from './pregnancy';
 export type * from './records';
+export { type UndoneRecord, undoRecord, type UndoTarget } from './undo';
