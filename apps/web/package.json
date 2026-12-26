@@ -17,8 +17,14 @@
   "dependencies": {
     "@family-herd/contracts": "workspace:*",
     "@family-herd/domain": "workspace:*",
+    "@fontsource-variable/geist": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "class-variance-authority": "catalog:",
+    "cn": "catalog:",
+    "radix-ui": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
