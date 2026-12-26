@@ -87,7 +87,25 @@ describe('POST /api/sync/push (integration)', () => {
 describe('unexpected failure in a push (integration)', () => {
   const SECRET = 'Vendida por 3 mil';
 
-  it('answers 500, without the data of the operation in the answer or in any log', async () => {
+  it('answers 200 with the results of what came before the failure', async () => {
+    const [first, failing, last] = [aNote(), aNote(SECRET), aNote()];
+    const herd = new FakeHerd(({ id }) => {
+      if (id === failing.id) throw new Error('connection lost');
+      return { status: 'applied', warnings: [] };
+    });
+    const { app } = appWith(herd);
+
+    const response = await request(app)
+      .post('/api/sync/push')
+      .send({ operations: [first, failing, last] });
+
+    expect(response.status).toBe(200);
+    expect(pushResponseSchema.parse(response.body)).toEqual({
+      results: [{ operationId: first.id, status: 'applied', warnings: [] }],
+    });
+  });
+
+  it('answers 500 when the first operation fails, without its data in the answer or in any log', async () => {
     const failing = aNote(SECRET);
     const herd = new FakeHerd(() => {
       throw new Error(`invalid value: "${SECRET}"`);

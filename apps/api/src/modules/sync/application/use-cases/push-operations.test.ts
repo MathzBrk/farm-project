@@ -190,15 +190,45 @@ describe('unexpected failure in PushOperations', () => {
       return APPLIED;
     });
 
-  it('fails, keeps the earlier operations and does not try the later ones', async () => {
-    const [first, failing, last] = [aNote(), aNote(SECRET), aNote()];
+  it('fails when the first operation fails, and does not try the later ones', async () => {
+    const [failing, last] = [aNote(SECRET), aNote()];
     const herd = herdFailingOn(failing.id);
     const pushOperations = new PushOperations(herd.operations, logger);
 
-    const result = pushOperations.execute(session, [first, failing, last]);
+    const result = pushOperations.execute(session, [failing, last]);
 
     await expect(result).rejects.toThrow(`Operation ${failing.id} (registerNote) failed`);
-    expect(herd.received.map(({ operation }) => operation)).toEqual([first]);
+    expect(herd.received).toEqual([]);
+  });
+
+  it('returns the results, warnings included, of what came before the failure', async () => {
+    const warnings = [{ code: 'EAR_TAG_TAKEN' as const, animalId: randomUUID() }];
+    const [warned, refused, failing, last] = [aNote(), aNote(''), aNote(SECRET), aNote()];
+    const herd = new FakeHerd(({ id }) => {
+      if (id === failing.id) throw new DatabaseFailure(SECRET);
+      return { status: 'applied', warnings };
+    });
+    const pushOperations = new PushOperations(herd.operations, logger);
+
+    const response = await pushOperations.execute(session, [warned, refused, failing, last]);
+
+    expect(response).toEqual({
+      results: [
+        { operationId: warned.id, status: 'applied', warnings },
+        { operationId: refused.id, status: 'rejected', code: 'INVALID_OPERATION' },
+      ],
+    });
+    expect(herd.received.map(({ operation }) => operation)).toEqual([warned]);
+  });
+
+  it('logs a failure that the answer does not show', async () => {
+    const [first, failing] = [aNote(), aNote(SECRET)];
+    const { logger: memoryLogger, lines } = createMemoryLogger();
+    const pushOperations = new PushOperations(herdFailingOn(failing.id).operations, memoryLogger);
+
+    await pushOperations.execute(session, [first, failing]);
+
+    expect(lines).toMatchObject([{ msg: 'operation failed', operationId: failing.id }]);
   });
 
   it('logs the id and the type of the operation, and why it failed', async () => {

@@ -39,7 +39,10 @@ function withoutData(error: unknown, { id, type }: SyncOperation): Error {
   });
 }
 
-/** Applies what a phone recorded: one operation at a time, in order, with one result each. */
+/**
+ * Applies what a phone recorded: one operation at a time, in order, with one result each. It stops
+ * at an unexpected failure, and returns the results of what came before it.
+ */
 export class PushOperations {
   private readonly operations: Operations;
   private readonly logger: Logger;
@@ -55,8 +58,15 @@ export class PushOperations {
     const context: Context = { ...session, today };
     const results: PushResponse['results'] = [];
     for (const candidate of received) {
-      const outcome = await this.applyOne(candidate, context);
-      results.push({ operationId: candidate.id, ...outcome });
+      try {
+        const outcome = await this.applyOne(candidate, context);
+        results.push({ operationId: candidate.id, ...outcome });
+      } catch (error) {
+        // An error now would lose the results so far. Their warnings would never come back: sent
+        // again, an operation already saved is applied without being validated.
+        if (results.length === 0) throw error;
+        break;
+      }
     }
     return { results };
   }
