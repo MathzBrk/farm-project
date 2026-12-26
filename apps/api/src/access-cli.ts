@@ -1,4 +1,5 @@
-// The developer's script to let the family in: `pnpm --filter @family-herd/api access <command>`.
+// The developer's script to let the family in: `pnpm --filter @family-herd/api run access <command>`,
+// with `run`, because pnpm has a command of its own called `access`.
 // It is built with the API, so it also runs on the server: `node dist/access-cli.js <command>`.
 import { createAccessScript } from './modules/access/access.module';
 import { Database } from './platform/database';
@@ -25,8 +26,11 @@ async function main(): Promise<void> {
 try {
   await main();
 } catch (error) {
-  // A refused connection is an AggregateError with an empty message.
-  const reason = error instanceof Error && error.message !== '' ? error.message : String(error);
-  process.stderr.write(`${reason}\n`);
+  // A host with several addresses (IPv4 and IPv6) fails with one error for each, in an
+  // AggregateError that has no message of its own.
+  const causes: unknown[] = error instanceof AggregateError ? error.errors : [error];
+  for (const cause of causes) {
+    process.stderr.write(`${cause instanceof Error ? cause.message : String(cause)}\n`);
+  }
   process.exitCode = 1;
 }
