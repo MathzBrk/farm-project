@@ -56,6 +56,22 @@ export const insertInsemination = (
     ...row,
   });
 
+/** A pregnancy of the inseminated cow. */
+export async function insertPregnancy(
+  database: Database,
+  member: Member,
+  inseminationId: string,
+  row: Row = {},
+): Promise<string> {
+  const { animal_id } = await rowOf(database, 'inseminations', inseminationId);
+  return insertRecord(database, 'pregnancies', member, {
+    animal_id,
+    insemination_id: inseminationId,
+    confirmed_on: '2026-03-10',
+    ...row,
+  });
+}
+
 /** The columns of an animal that was sold. */
 export const soldOn = (member: Member, leftOn: string): Row => ({
   left_on: leftOn,
