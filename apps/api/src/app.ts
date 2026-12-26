@@ -18,6 +18,9 @@ export type AppDeps = {
   database: Database;
 };
 
+/** Fifty notes of 5,000 characters take up to 1.5 MB: JSON may need 6 bytes for one character. */
+const PUSH_BODY_LIMIT = '2mb';
+
 /** Builds the Express app without listening, so tests can drive it directly. */
 export function createApp({ env, logger, database }: AppDeps) {
   const app = express();
@@ -42,12 +45,10 @@ export function createApp({ env, logger, database }: AppDeps) {
     }),
   );
   app.use(createHealthRouter({ database, logger }));
-  app.use(
-    '/api',
-    cors({ origin: env.CORS_ORIGINS }),
-    json({ limit: env.BODY_LIMIT }),
-    createApiRouter(),
-  );
+  app.use('/api', cors({ origin: env.CORS_ORIGINS }));
+  // Before the general parser, which skips a body that was already read.
+  app.use('/api/sync/push', json({ limit: PUSH_BODY_LIMIT }));
+  app.use('/api', json({ limit: env.BODY_LIMIT }), createApiRouter());
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ exposeDetails: env.NODE_ENV !== 'production' }));

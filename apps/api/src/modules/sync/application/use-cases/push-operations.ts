@@ -6,6 +6,7 @@ import {
   type SyncOperation,
 } from '@family-herd/contracts/sync';
 
+import type { Logger } from '../../../../platform/logger';
 import type { Session } from '../../../../platform/session';
 import type { HerdModule, OperationOutcome } from '../../../herd/herd.module';
 
@@ -21,12 +22,31 @@ function apply<T extends SyncOperation['type']>(
   return operations[operation.type](operation, context);
 }
 
+/**
+ * The same failure, safe to log. The message of an unexpected error and PostgreSQL's `detail` can
+ * quote the values of the record, so only where and why it failed is kept.
+ */
+function withoutData(error: unknown, { id, type }: SyncOperation): Error {
+  const safe = new Error(`Operation ${id} (${type}) failed`);
+  if (!(error instanceof Error)) return safe;
+  // The stack starts with the message, which can have lines that look like frames.
+  const stack = error.stack?.replace(error.message, '') ?? '';
+  const frames = stack.split('\n').filter((line) => /^ +at /.test(line));
+  safe.stack = [`${error.name}: ${safe.message}`, ...frames].join('\n');
+  return Object.assign(safe, {
+    code: 'code' in error ? error.code : undefined,
+    constraint: 'constraint' in error ? error.constraint : undefined,
+  });
+}
+
 /** Applies what a phone recorded: one operation at a time, in order, with one result each. */
 export class PushOperations {
   private readonly operations: Operations;
+  private readonly logger: Logger;
 
-  constructor(operations: Operations) {
+  constructor(operations: Operations, logger: Logger) {
     this.operations = operations;
+    this.logger = logger;
   }
 
   async execute(session: Session, received: PushRequest['operations']): Promise<PushResponse> {
@@ -47,6 +67,14 @@ export class PushOperations {
   ): Promise<OperationOutcome> {
     const parsed = operationSchema.safeParse(candidate);
     if (!parsed.success) return { status: 'rejected', code: RejectionCode.INVALID_OPERATION };
-    return apply(this.operations, parsed.data, context);
+    try {
+      return await apply(this.operations, parsed.data, context);
+    } catch (error) {
+      const { id, type } = parsed.data;
+      const failure = withoutData(error, parsed.data);
+      this.logger.error({ operationId: id, operationType: type, err: failure }, 'operation failed');
+      // Not the original: the error handler logs whatever reaches it.
+      throw failure;
+    }
   }
 }
