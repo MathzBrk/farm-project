@@ -10,21 +10,22 @@ The product description is in `README.md`; the milestones are in `docs/ROADMAP.m
 
 Run `nvm use` first: the repo needs the Node version in `.nvmrc`. Use pnpm only.
 
-| Command                                                   | What it does                                                         |
-| --------------------------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm env:init`                                           | Creates the local `.env` files from the examples                     |
-| `pnpm db:up` / `pnpm db:down`                             | Starts / stops the local PostgreSQL (host port 5442)                 |
-| `pnpm db:migrate`                                         | Applies the SQL migrations in `apps/api/migrations`                  |
-| `pnpm --filter @family-herd/api db:migrate:create <name>` | Creates a new, empty SQL migration                                   |
-| `pnpm dev`                                                | Runs the API and the web app in watch mode                           |
-| `pnpm test`                                               | All tests, including API integration tests (needs `pnpm db:up`)      |
-| `pnpm test:coverage`                                      | Tests with coverage thresholds                                       |
-| `pnpm arch`                                               | Architecture fitness function fixtures and layout checks             |
-| `pnpm knip`                                               | Unused files, exports, dependencies and catalog entries              |
-| `pnpm dup`                                                | Duplicated code (10+ lines outside tests)                            |
-| `pnpm check`                                              | Every gate: format, lint, typecheck, tests, build, knip, dup         |
-| `pnpm smoke`                                              | Builds and runs the API against the database (CI also runs it)       |
-| `pnpm check:migrations`                                   | Fails if a migration already on `main` was changed (CI also runs it) |
+| Command                                                   | What it does                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm env:init`                                           | Creates the local `.env` files from the examples                         |
+| `pnpm db:up` / `pnpm db:down`                             | Starts / stops the local PostgreSQL (host port 5442)                     |
+| `pnpm db:migrate`                                         | Applies the SQL migrations in `apps/api/migrations`                      |
+| `pnpm --filter @family-herd/api db:migrate:create <name>` | Creates a new, empty SQL migration                                       |
+| `pnpm dev`                                                | Runs the API and the web app in watch mode                               |
+| `pnpm test`                                               | All tests, including API integration tests (needs `pnpm db:up`)          |
+| `pnpm test:coverage`                                      | Tests with coverage thresholds                                           |
+| `pnpm arch`                                               | Architecture fitness function fixtures and layout checks                 |
+| `pnpm knip`                                               | Unused files, exports, dependencies and catalog entries                  |
+| `pnpm dup`                                                | Duplicated code (10+ lines outside tests)                                |
+| `pnpm check`                                              | Every gate: format, lint, typecheck, tests, build, knip, dup             |
+| `pnpm e2e`                                                | Playwright tests of the web app, as Android and iPhone (CI also runs it) |
+| `pnpm smoke`                                              | Builds and runs the API against the database (CI also runs it)           |
+| `pnpm check:migrations`                                   | Fails if a migration already on `main` was changed (CI also runs it)     |
 
 If another PostgreSQL already uses port 5442, see "Local database" in `README.md` (`POSTGRES_PORT`, `TEST_DATABASE_URL`). Tests refuse any database not named `app_test`.
 
@@ -36,7 +37,9 @@ A change is done when `pnpm check` passes (with `pnpm db:up` running). After eac
 pnpm lint && pnpm typecheck && pnpm exec turbo run test:unit && pnpm test:root
 ```
 
-Run `pnpm check` before you say you are finished. CI runs the same gates plus coverage, migrations on an empty database, `pnpm check:migrations`, the smoke test, commit lint and audit. Do not claim success on a red gate; report the failure.
+A change in a screen also needs `pnpm e2e` and the `check-screens` skill: used and compared with the design in both browsers.
+
+Run `pnpm check` before you say you are finished. CI runs the same gates plus coverage, the Playwright tests, migrations on an empty database, `pnpm check:migrations`, the smoke test, commit lint and audit. Do not claim success on a red gate; report the failure.
 
 ## Language
 

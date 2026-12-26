@@ -18,6 +18,7 @@ Attribution is turned off in `.claude/settings.json`; do not add it back in comm
 
 - `/new-module`, `/new-use-case`, `/new-migration` scaffold code that follows the architecture rules. They are developer-invoked only, because modeling is developer-owned; do not imitate them unprompted.
 - `verify` runs the quick gate, then `pnpm check`, and maps each `[ARCH-xx]` failure to its rule file. Use it any time, and always before you report a task as done.
+- `check-screens` opens the web app in a real browser at phone size and compares a screen with the design. Use it after building or changing a screen.
 
 ### Subagent
 
