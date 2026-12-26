@@ -414,6 +414,9 @@ importers:
       '@family-herd/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@family-herd/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       cors:
         specifier: 'catalog:'
         version: 2.8.6
@@ -493,6 +496,9 @@ importers:
       '@family-herd/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@family-herd/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -553,6 +559,15 @@ importers:
         version: 5.1.2(@types/node@26.6.2)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/contracts: {}
+
+  packages/domain:
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.2)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.0))(vite@8.4.4(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/eslint-config:
     dependencies:
