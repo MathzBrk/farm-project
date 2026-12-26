@@ -1,4 +1,4 @@
-import { Tag } from 'lucide-react';
+import { Plus, Tag } from 'lucide-react';
 
 import { AnimalAvatar } from '@/components/AnimalAvatar';
 import { PictureRow } from '@/components/PictureRow';
@@ -6,7 +6,8 @@ import { semenLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
 import { useHerd } from '@/herd/herd-context';
 
-export function FamilyTab({ animal: { mother, father } }: { readonly animal: AnimalView }) {
+export function FamilyTab({ animal }: { readonly animal: AnimalView }) {
+  const { mother, father } = animal;
   const { animals } = useHerd();
   const motherView = animals.find(({ id }) => id === mother?.id);
   if (!motherView && father === null) {
@@ -24,15 +25,36 @@ export function FamilyTab({ animal: { mother, father } }: { readonly animal: Ani
           title={motherView.label}
         />
       )}
+      <FatherRow animal={animal} />
+    </ul>
+  );
+}
+
+/** Whoever knows the mother may still find out the semen: the row then opens the form. */
+function FatherRow({ animal: { id, father, mother } }: { readonly animal: AnimalView }) {
+  if (father === null && mother) {
+    return (
       <PictureRow
+        to={`/animals/${id}/father`}
         picture={
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <Tag aria-hidden className="size-5.5" />
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-primary text-primary">
+            <Plus aria-hidden className="size-5.5" />
           </span>
         }
-        caption="Pai"
-        title={father === null ? 'Não anotado' : semenLabel(father)}
+        caption="Pai não anotado"
+        title="Adicionar pai"
       />
-    </ul>
+    );
+  }
+  return (
+    <PictureRow
+      picture={
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Tag aria-hidden className="size-5.5" />
+        </span>
+      }
+      caption="Pai"
+      title={semenLabel(father)}
+    />
   );
 }

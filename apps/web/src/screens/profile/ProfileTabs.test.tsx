@@ -85,7 +85,7 @@ describe('FamilyTab', () => {
 
     render(<App />);
 
-    expect(screen.getByText('Não anotado')).toBeInTheDocument();
+    expect(screen.getByText('Pai não anotado')).toBeInTheDocument();
   });
 
   it('says that neither parent is known', () => {
