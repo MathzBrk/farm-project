@@ -33,6 +33,8 @@ describe('POST /api/access/sign-in (integration)', () => {
   beforeEach(async () => {
     await truncateAll(database);
     app = express();
+    // As the real app behind its proxy: the address is the one the proxy saw.
+    app.set('trust proxy', 1);
     app.use(pinoHttp({ logger }));
     app.use('/api', json(), createAccessRouter({ signIn: new SignIn(database) }));
     app.use(createErrorHandler({ exposeDetails: false }));
@@ -179,6 +181,57 @@ describe('POST /api/access/sign-in (integration)', () => {
     const response = await request(app).post(SIGN_IN).send({ code: typed });
 
     expect(response.status).toBe(200);
+  });
+
+  describe('after ten wrong attempts from one address', () => {
+    beforeEach(async () => {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await request(app).post(SIGN_IN).send({ code: 'WRONG' }).expect(401);
+      }
+    });
+
+    it('answers 429 to the next wrong one, saying when to try again', async () => {
+      const response = await request(app).post(SIGN_IN).send({ code: 'WRONG' });
+
+      expect(response.status).toBe(429);
+      expect(response.body).toMatchObject({ status: 429, code: 'TOO_MANY_REQUESTS' });
+      expect(Number(response.headers['retry-after'])).toBeGreaterThan(14 * 60);
+    });
+
+    it('answers 429 to a right one too, without using it up', async () => {
+      const invitation = await anInvitationFor(await insertMember(database));
+
+      const response = await request(app).post(SIGN_IN).send(invitation.byCode);
+
+      expect(response.status).toBe(429);
+      const { rows } = await database.query('SELECT code_used_at FROM invitations');
+      expect(rows).toEqual([{ code_used_at: null }]);
+    });
+
+    it('lets another address in', async () => {
+      const invitation = await anInvitationFor(await insertMember(database));
+
+      const response = await request(app)
+        .post(SIGN_IN)
+        .set('X-Forwarded-For', '203.0.113.7')
+        .send(invitation.byCode);
+
+      expect(response.status).toBe(200);
+    });
+  });
+
+  it('does not count right attempts or malformed requests as wrong ones', async () => {
+    const invitation = await anInvitationFor(await insertMember(database));
+    for (let attempt = 0; attempt < 9; attempt++) {
+      await request(app).post(SIGN_IN).send({ code: 'WRONG' }).expect(401);
+    }
+    await request(app).post(SIGN_IN).send(invitation.byLink).expect(200);
+    await request(app).post(SIGN_IN).send(invitation.byCode).expect(200);
+    await request(app).post(SIGN_IN).send({}).expect(400);
+
+    const response = await request(app).post(SIGN_IN).send({ code: 'WRONG' });
+
+    expect(response.status).toBe(401);
   });
 
   it('answers 400 to a body that is neither a link nor a code', async () => {

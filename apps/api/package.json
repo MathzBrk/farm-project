@@ -21,6 +21,7 @@
     "@family-herd/domain": "workspace:*",
     "cors": "catalog:",
     "express": "catalog:",
+    "express-rate-limit": "catalog:",
     "helmet": "catalog:",
     "node-pg-migrate": "catalog:",
     "pg": "catalog:",
