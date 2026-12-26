@@ -22,6 +22,12 @@ const pregnancyOf = (inseminationId: string, confirmedOn: string) => ({
   ...by,
 });
 
+const calfBornOn = (bornOn: string) => ({
+  animal: anAnimal({ id: 'calf', motherId: 'animal', bornOn }),
+  weaning: null,
+  hasBreedingEvents: false,
+});
+
 describe('inseminationResults', () => {
   it('is waiting only for the current one', () => {
     const cow = aCow({
@@ -92,6 +98,17 @@ describe('inseminationResults, when nobody can tell', () => {
     expect(views.map(({ result }) => result)).toEqual(['unknown']);
   });
 
+  it('is unknown before a calf whose calving was never recorded', () => {
+    const cow = aCow({
+      inseminations: [insemination('before', '2024-01-01'), insemination('after', '2025-03-01')],
+      offspring: [calfBornOn('2024-10-12')],
+    });
+
+    const views = inseminationResults(cow, breedingState(cow, TODAY));
+
+    expect(views.map(({ result }) => result)).toEqual(['waiting', 'unknown']);
+  });
+
   it('is unknown for a cow that left before the answer', () => {
     const cow = aCow({
       animal: anAnimal({
@@ -129,6 +146,17 @@ describe('cycleSteps', () => {
       [false, 'esperando confirmar'],
       [false, ''],
     ]);
+  });
+
+  it('counts again after a calf whose calving was never recorded', () => {
+    const cow = aCow({
+      inseminations: [insemination('before', '2024-01-01'), insemination('after', '2025-03-01')],
+      offspring: [calfBornOn('2024-10-12')],
+    });
+
+    const [inseminated] = cycleSteps(cow, breedingState(cow, TODAY), TODAY);
+
+    expect(inseminated?.details).toBe('em 01/03/2025');
   });
 
   it('counts only the inseminations of this pregnancy, and estimates the calving', () => {

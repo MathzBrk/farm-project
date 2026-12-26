@@ -87,6 +87,20 @@ describe('birthsOf', () => {
     ]);
   });
 
+  it('takes a calf born on the day of a calving as part of it', () => {
+    const cow = aCow({
+      calvings: [aCalving('one', '2020-05-01')],
+      offspring: [
+        aCalf({ id: 'recorded', calvingId: 'one', bornOn: '2020-05-01' }),
+        aCalf({ id: 'twin', bornOn: '2020-05-01' }),
+      ],
+    });
+
+    const births = birthsOf(cow);
+
+    expect(births).toMatchObject([{ id: 'one', calves: [{ id: 'recorded' }, { id: 'twin' }] }]);
+  });
+
   it('does not number a birth without a date', () => {
     const cow = aCow({
       offspring: [aCalf({ id: 'undated' }), aCalf({ id: 'dated', bornOn: '2020-05-01' })],

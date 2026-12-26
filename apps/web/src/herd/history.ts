@@ -20,19 +20,20 @@ export interface HistoryEntry {
 export function historyOf({ records, mother }: AnimalView): HistoryEntry[] {
   const { animal, inseminations, pregnancies, pregnancyLosses, weaning } = records;
   return [
-    ...birthEntry(animal, mother),
-    ...inseminations.map((event) =>
-      entryOf(event, event.occurredOn, 'Inseminação', semenLabel(event.fatherName)),
-    ),
-    ...pregnancies.map((event) => entryOf(event, event.confirmedOn, 'Ficou prenhe')),
-    ...pregnancyLosses.map((event) => entryOf(event, event.occurredOn, 'Perdeu a cria')),
+    // What happens last comes first, for events recorded together.
+    ...exitEntry(animal),
+    ...(weaning ? [entryOf(weaning, weaning.occurredOn, 'Desmamou')] : []),
     ...birthsOf(records).flatMap(({ date, ...birth }) =>
       date === null
         ? []
         : [{ ...birth, date, title: 'Pariu', details: calvesLabel(birth, records.animal) }],
     ),
-    ...(weaning ? [entryOf(weaning, weaning.occurredOn, 'Desmamou')] : []),
-    ...exitEntry(animal),
+    ...pregnancyLosses.map((event) => entryOf(event, event.occurredOn, 'Perdeu a cria')),
+    ...pregnancies.map((event) => entryOf(event, event.confirmedOn, 'Ficou prenhe')),
+    ...inseminations.map((event) =>
+      entryOf(event, event.occurredOn, 'Inseminação', semenLabel(event.fatherName)),
+    ),
+    ...birthEntry(animal, mother),
   ].toSorted(latestFirst);
 }
 
