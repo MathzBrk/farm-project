@@ -2,7 +2,8 @@ import type { Database } from '../../../../platform/database';
 
 /**
  * A second operation on the same animals waits here, then reads what the first one saved.
- * Lock a cow before her calves: with a single order, two operations never wait for each other.
+ * Lock a cow before her calves: with one order, two operations rarely wait for each other. When
+ * they still do, PostgreSQL cancels one, and the phone sends it again.
  */
 export async function lockAnimals(
   tx: Pick<Database, 'query'>,
