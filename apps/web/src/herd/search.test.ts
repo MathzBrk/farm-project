@@ -14,6 +14,7 @@ const found = ({ matches }: ReturnType<typeof searchAnimals>) =>
 describe('searchAnimals', () => {
   it.each([
     ['31', [['Estrela', 'achou pelo brinco 031']]],
+    ['nº 031', [['Estrela', 'achou pelo brinco 031']]],
     ['FUMACA', [['Fumaça', null]]],
     [
       'trel',
@@ -30,6 +31,25 @@ describe('searchAnimals', () => {
 
     expect(found(result)).toEqual(expected);
     expect(result.suggestion).toBeNull();
+  });
+
+  it('finds a tag by its first digit, whatever the zeros on the left', () => {
+    const result = searchAnimals(animals, '3');
+
+    expect(result.matches.map(({ animal }) => animal.records.animal.earTag).toSorted()).toEqual([
+      '031',
+      '033',
+      '036',
+    ]);
+  });
+
+  it('understands a typo in the last word of a name', () => {
+    const [first] = animals;
+    const flor = first && { ...first, label: 'Flor do Campo' };
+
+    const result = searchAnimals(flor ? [flor] : [], 'canpo');
+
+    expect(result.suggestion).toBe('Flor do Campo');
   });
 
   it('finds a tag with letters', () => {

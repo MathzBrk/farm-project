@@ -35,7 +35,7 @@ describe('ProfileScreen', () => {
     const notice = within(screen.getByRole('region', { name: 'Saiu da fazenda' }));
     expect(notice.getByText('Vendida em 30/06/2026')).toBeInTheDocument();
     expect(notice.getByText('R$ 4.800, para o vizinho')).toBeInTheDocument();
-    expect(notice.getByText('anotado por Junior')).toBeInTheDocument();
+    expect(notice.getByText('registrado por Junior')).toBeInTheDocument();
   });
 
   it('says that an animal does not exist, with a way out', () => {

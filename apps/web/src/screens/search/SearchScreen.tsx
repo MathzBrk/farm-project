@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useState } from 'react';
 import { NavigationType, useNavigationType } from 'react-router';
 
 import { AnimalRow } from '@/components/AnimalRow';
@@ -15,7 +16,8 @@ const SECTION_TITLE = 'pt-1 text-xs font-semibold tracking-wider text-muted-fore
 export function SearchScreen() {
   const [query, setQuery] = useAddressParam('q');
   // Who tapped the search wants to type. Who came back wants to see the results, not the keyboard.
-  const isGoingBack = useNavigationType() === NavigationType.Pop;
+  const navigationType = useNavigationType();
+  const [isGoingBack] = useState(navigationType === NavigationType.Pop);
 
   return (
     <div className="flex flex-col gap-3.5 px-5 pt-2.5 pb-7">

@@ -42,7 +42,7 @@ describe('HomeScreen', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Vão parir logo' })).toBeInTheDocument();
-    expect(screen.getByText('6 vacas')).toBeInTheDocument();
+    expect(screen.getByText('6 animais')).toBeInTheDocument();
     expect(screen.getByText('4 podem parir nos próximos dias')).toBeInTheDocument();
   });
 

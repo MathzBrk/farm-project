@@ -66,6 +66,19 @@ describe('AnimalsScreen', () => {
     expect(screen.getByText('Nenhum animal com esse nome ou número.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['q=malhada', 'Ver em “Saíram”', 'Malhada'],
+    ['filter=females&q=fumaca', 'Ver em “No rebanho”', 'Fumaça'],
+  ])('offers the list that has what the filter hides: "%s"', (search, button, name) => {
+    startAt(`/animals?${search}`);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: button }));
+
+    expect(listed()).toHaveLength(1);
+    expect(listed()[0]).toContain(name);
+  });
+
   it('opens the profile of an animal', () => {
     startAt('/animals');
     render(<App />);

@@ -41,6 +41,7 @@ describe('SearchScreen', () => {
 
     expect(screen.getByRole('textbox', { name: 'Procurar' })).toHaveValue('Estrela');
     expect(listed()).toHaveLength(2);
+    expect(screen.getByRole('textbox', { name: 'Procurar' })).not.toHaveFocus();
   });
 
   it('says what else to try when nothing was found', () => {
