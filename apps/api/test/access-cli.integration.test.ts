@@ -7,6 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { Database } from '../src/platform/database';
 import { truncateAll } from './helpers/db';
 import { createMemoryLogger } from './helpers/memory-logger';
+import { insertMember } from './helpers/records';
 
 const exec = promisify(execFile);
 const CLI = join(import.meta.dirname, '..', 'dist', 'access-cli.js');
@@ -46,6 +47,33 @@ describe('access script (integration, built dist/access-cli.js)', () => {
       stdout: '',
       stderr: 'The name is blank\n',
     });
+  });
+
+  it('refuses to invite in production without APP_URL, exiting with an error code', async () => {
+    const { farmId, userId } = await insertMember(database);
+    const production = { ...env, NODE_ENV: 'production' };
+
+    const result = exec(process.execPath, [CLI, 'invite', '--farm', farmId, '--person', userId], {
+      env: production,
+    });
+
+    await expect(result).rejects.toMatchObject({
+      code: 1,
+      stdout: '',
+      stderr: expect.stringContaining('Set APP_URL') as string,
+    });
+    const { rowCount } = await database.query('SELECT id FROM invitations');
+    expect(rowCount).toBe(0);
+  });
+
+  it('creates a farm in production without APP_URL', async () => {
+    const production = { ...env, NODE_ENV: 'production' };
+
+    const { stdout } = await exec(process.execPath, [CLI, 'create-farm', '--name', 'Boa Vista'], {
+      env: production,
+    });
+
+    expect(stdout).toMatch(/^Farm: /);
   });
 
   it('says why when the database does not answer', async () => {

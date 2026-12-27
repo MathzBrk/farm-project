@@ -16,7 +16,10 @@ async function main(): Promise<void> {
   });
   const database = new Database(env.DATABASE_URL, logger);
   try {
-    const run = createAccessScript({ database, appUrl: env.APP_URL });
+    const run = createAccessScript({
+      database,
+      app: { url: env.APP_URL, production: env.NODE_ENV === 'production' },
+    });
     process.stdout.write(`${await run(process.argv.slice(2))}\n`);
   } finally {
     await database.close();

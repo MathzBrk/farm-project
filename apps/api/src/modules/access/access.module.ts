@@ -5,7 +5,7 @@ import type { Database } from '../../platform/database';
 import { AddPerson } from './application/use-cases/add-person';
 import { CreateFarm } from './application/use-cases/create-farm';
 import { Invite } from './application/use-cases/invite';
-import { runCommand } from './cli/run-command';
+import { type AppAddress, runCommand } from './cli/run-command';
 
 /** What the access module offers to `routes.ts` and to the sync. */
 export type AccessModule = {
@@ -18,11 +18,11 @@ export type AccessModule = {
 };
 
 /** The commands of `access-cli.ts`, which only the developer runs. No route reaches them. */
-export function createAccessScript({ database, appUrl }: { database: Database; appUrl: string }) {
+export function createAccessScript({ database, app }: { database: Database; app: AppAddress }) {
   const useCases = {
     createFarm: new CreateFarm(database),
     addPerson: new AddPerson(database),
-    invite: new Invite(database, appUrl),
+    invite: new Invite(database, app.url),
   };
-  return (args: string[]): Promise<string> => runCommand(args, useCases);
+  return (args: string[]): Promise<string> => runCommand(args, useCases, app);
 }
