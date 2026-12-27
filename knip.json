@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["terraform"],
   "workspaces": {
     ".": {
       "entry": [".claude/hooks/{pre-edit-guard,post-edit,stop-gate,turn-start}.ts"]
