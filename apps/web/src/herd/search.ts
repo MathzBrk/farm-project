@@ -114,6 +114,10 @@ interface TextPart {
   readonly isMatch: boolean;
 }
 
+/** The words of a search, without the punctuation that a dictating keyboard adds. */
+export const searchedWords = (query: string): readonly string[] =>
+  plainText(query).match(/[a-z0-9]+/g) ?? [];
+
 /** Splits a text around the words that were searched, to highlight them. */
 export function highlightParts(text: string, query: string): TextPart[] {
   // Letter by letter, so each position is the same in both texts.
@@ -121,7 +125,7 @@ export function highlightParts(text: string, query: string): TextPart[] {
     const bare = plainText(letter);
     return bare.length === letter.length ? bare : letter;
   }).join('');
-  const words = plainText(query).match(/[a-z0-9]{2,}/g) ?? [];
+  const words = searchedWords(query).filter(({ length }) => length > 1);
   if (words.length === 0) return [{ text, isMatch: false }];
   const longestFirst = words.toSorted((one, other) => other.length - one.length);
   // The group keeps the words in the result, always at the odd positions.

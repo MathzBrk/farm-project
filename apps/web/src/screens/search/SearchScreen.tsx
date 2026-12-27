@@ -6,15 +6,20 @@ import { AnimalRow } from '@/components/AnimalRow';
 import { BackButton } from '@/components/BackButton';
 import { Highlight } from '@/components/Highlight';
 import { SearchField } from '@/components/SearchField';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { animalCount } from '@/herd/animal-labels';
 import { useHerd } from '@/herd/herd-context';
 import { type AnimalMatch, searchAnimals } from '@/herd/search';
 import { useAddressParam } from '@/lib/use-address-param';
 
+import { NoteResults } from './notes/NoteResults';
+
 const SECTION_TITLE = 'pt-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase';
 
 export function SearchScreen() {
   const [query, setQuery] = useAddressParam('q');
+  const [place, setPlace] = useAddressParam('in');
+  const inNotes = place === 'notes';
   // Who tapped the search wants to type. Who came back wants to see the results, not the keyboard.
   const navigationType = useNavigationType();
   const [isGoingBack] = useState(navigationType === NavigationType.Pop);
@@ -26,11 +31,28 @@ export function SearchScreen() {
       <SearchField
         focusOnOpen={!isGoingBack}
         label="Procurar"
-        placeholder="Nome, nº do brinco ou raça"
+        placeholder={inNotes ? 'Palavra ou nome do animal' : 'Nome, nº do brinco ou raça'}
         value={query}
         onChange={setQuery}
       />
-      {query.trim() ? <Results query={query} onSearch={setQuery} /> : <LastOpened />}
+      <Tabs
+        value={inNotes ? 'notes' : 'animals'}
+        onValueChange={(chosen) => {
+          setPlace(chosen === 'notes' ? chosen : '');
+        }}
+        className="flex flex-col gap-3.5"
+      >
+        <TabsList aria-label="Onde procurar">
+          <TabsTrigger value="animals">Animais</TabsTrigger>
+          <TabsTrigger value="notes">Anotações</TabsTrigger>
+        </TabsList>
+        <TabsContent value="animals" className="flex flex-col gap-3.5">
+          {query.trim() ? <Results query={query} onSearch={setQuery} /> : <LastOpened />}
+        </TabsContent>
+        <TabsContent value="notes">
+          <NoteResults query={query} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
