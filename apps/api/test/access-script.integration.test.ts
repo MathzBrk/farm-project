@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -11,7 +11,10 @@ import { insertMember } from './helpers/records';
 describe('commands of the access script (integration)', () => {
   const { logger, lines } = createMemoryLogger('debug');
   const database = new Database(process.env.DATABASE_URL ?? '', logger);
-  const script = createAccessScript({ database, appUrl: 'https://app.test' });
+  const script = createAccessScript({
+    database,
+    app: { url: 'https://app.test', production: true },
+  });
 
   beforeEach(() => truncateAll(database));
   afterAll(() => database.close());
@@ -47,6 +50,37 @@ describe('commands of the access script (integration)', () => {
     expect(logged).not.toContain(link.split('#')[1]);
     expect(logged).not.toContain(code.replace('Code: ', ''));
     expect(logged).not.toContain(code.replace('Code: ', '').replace('-', ''));
+  });
+
+  it.each(['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173'])(
+    'refuses to invite in production with a link to %s, and keeps the earlier invitation',
+    async (url) => {
+      const { farmId, userId } = await insertMember(database);
+      const earlier = await script(['invite', '--farm', farmId, '--person', userId]);
+      const code = /^Code: (.+)$/m.exec(earlier)?.[1]?.replace('-', '') ?? '';
+      const misconfigured = createAccessScript({ database, app: { url, production: true } });
+
+      const result = misconfigured(['invite', '--farm', farmId, '--person', userId]);
+
+      await expect(result).rejects.toThrow('Set APP_URL');
+      const { rows } = await database.query(
+        `SELECT code_hash FROM invitations
+          WHERE link_used_at IS NULL AND code_used_at IS NULL AND expires_at > now()`,
+      );
+      expect(rows).toEqual([{ code_hash: createHash('sha256').update(code).digest() }]);
+    },
+  );
+
+  it('invites with a link to localhost outside production', async () => {
+    const { farmId, userId } = await insertMember(database);
+    const local = createAccessScript({
+      database,
+      app: { url: 'http://localhost:5173', production: false },
+    });
+
+    const printed = await local(['invite', '--farm', farmId, '--person', userId]);
+
+    expect(printed).toContain('Link: http://localhost:5173/entrar#');
   });
 
   it.each([
