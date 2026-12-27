@@ -148,6 +148,21 @@ describe('registerPregnancyLoss', () => {
     expect(result).toEqual({ ok: false, error });
   });
 
+  it.each(['2026-05-10', '2026-10-20', '2026-12-01'])(
+    'refuses a loss on %s when the pregnancy ended in a calving on 2026-10-20',
+    (occurredOn) => {
+      const result = register({ calvings: [aCalving()] }, occurredOn);
+
+      expect(result).toEqual({ ok: false, error: 'ALREADY_RECORDED' });
+    },
+  );
+
+  it.each([null, 'older'])('does not look at a calving of insemination %s', (inseminationId) => {
+    const result = register({ calvings: [aCalving({ inseminationId })] });
+
+    expect(result.ok).toBe(true);
+  });
+
   it('accepts the loss of another pregnancy of the cow', () => {
     expect(register({ pregnancyLosses: [aLoss({ pregnancyId: 'older' })] }).ok).toBe(true);
   });

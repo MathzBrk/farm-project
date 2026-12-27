@@ -10,6 +10,7 @@ import { truncateAll } from './helpers/db';
 import {
   anOperation,
   contextOf,
+  insertCalving,
   insertInsemination,
   insertPregnancy,
   insertPregnancyLoss,
@@ -219,6 +220,37 @@ describe('RegisterPregnancyLoss (integration)', () => {
     const result = await useCase.execute(operation, contextOf(member));
 
     expect(result).toEqual({ status: 'applied', warnings: [] });
+  });
+
+  it('refuses a loss after the calving of the same insemination', async () => {
+    await insertCalving(database, member, cow, { insemination_id: insemination });
+    const operation = anOperation('registerPregnancyLoss', aNewLoss({ occurredOn: '2026-12-01' }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'rejected', code: 'ALREADY_RECORDED' });
+    expect(await rowsOf(database, 'pregnancy_losses')).toEqual([]);
+  });
+
+  it('accepts a loss after that calving was undone', async () => {
+    const calving = { insemination_id: insemination, ...voidedBy(member) };
+    await insertCalving(database, member, cow, calving);
+    const operation = anOperation('registerPregnancyLoss', aNewLoss({ occurredOn: '2026-12-01' }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+  });
+
+  it('applies a saved loss again when the calving came after it', async () => {
+    const id = await insertPregnancyLoss(database, member, pregnancy);
+    await insertCalving(database, member, cow, { insemination_id: insemination });
+    const operation = anOperation('registerPregnancyLoss', aNewLoss({ pregnancyLossId: id }));
+
+    const result = await useCase.execute(operation, contextOf(member));
+
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+    expect(await rowsOf(database, 'pregnancy_losses')).toHaveLength(1);
   });
 
   it('keeps one of two losses of the same pregnancy recorded at once', async () => {
