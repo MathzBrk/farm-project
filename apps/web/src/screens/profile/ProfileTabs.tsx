@@ -7,28 +7,30 @@ import { useAddressParam } from '@/lib/use-address-param';
 import { CycleTab } from './cycle/CycleTab';
 import { FamilyTab } from './family/FamilyTab';
 import { HistoryTab } from './history/HistoryTab';
+import { NotesTab } from './notes/NotesTab';
 import { OffspringTab } from './offspring/OffspringTab';
 
 interface ProfileTab {
   /** How the address says it. */
   readonly value: string;
   readonly label: string;
-  /** Only for a female that breeds: not for a male, nor for a calf still nursing. */
-  readonly isForBreeding: boolean;
   readonly Content: ComponentType<{ readonly animal: AnimalView }>;
 }
 
-const TABS: readonly ProfileTab[] = [
-  { value: 'cycle', label: 'Ciclo', isForBreeding: true, Content: CycleTab },
-  { value: 'offspring', label: 'Crias', isForBreeding: true, Content: OffspringTab },
-  { value: 'family', label: 'Família', isForBreeding: false, Content: FamilyTab },
-  { value: 'history', label: 'Histórico', isForBreeding: false, Content: HistoryTab },
-];
+const CYCLE: ProfileTab = { value: 'cycle', label: 'Ciclo', Content: CycleTab };
+const OFFSPRING: ProfileTab = { value: 'offspring', label: 'Crias', Content: OffspringTab };
+const NOTES: ProfileTab = { value: 'notes', label: 'Anotações', Content: NotesTab };
+const FAMILY: ProfileTab = { value: 'family', label: 'Família', Content: FamilyTab };
+const HISTORY: ProfileTab = { value: 'history', label: 'Histórico', Content: HistoryTab };
+
+const BREEDING_TABS = [CYCLE, OFFSPRING, NOTES, FAMILY, HISTORY];
+/** Of a male or of a calf still nursing. */
+const OTHER_TABS = [FAMILY, NOTES, HISTORY];
 
 export function ProfileTabs({ animal }: { readonly animal: AnimalView }) {
   const [chosen, setChosen] = useAddressParam('tab');
   const breeds = animal.records.animal.sex === 'F' && !animal.isNursing;
-  const tabs = TABS.filter(({ isForBreeding }) => breeds || !isForBreeding);
+  const tabs = breeds ? BREEDING_TABS : OTHER_TABS;
   const current = tabs.find(({ value }) => value === chosen) ?? tabs[0];
   if (!current) return null;
   return (
