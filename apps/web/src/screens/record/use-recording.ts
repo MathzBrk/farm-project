@@ -1,5 +1,5 @@
 import type { LocalDate } from '@family-herd/domain/herd';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 
@@ -21,13 +21,17 @@ interface Saving {
     readonly animalId: string;
     readonly takenOn: LocalDate;
   }[];
-  readonly onSaved: () => void;
+  /** Shown after saving. Null when the next screen already says it. */
+  readonly message: string | null;
+  /** Where to go after saving, unless the person already left the form. */
+  readonly leave: () => void;
 }
 
 /** Why the answers of a form cannot be saved yet, and how to save them with their photos. */
-export function useSaving({ operations, photos, onSaved }: Saving) {
+export function useSaving({ operations, photos, message, leave }: Saving) {
   const { check, record } = useHerd();
   const [isBusy, setIsBusy] = useState(false);
+  const isOnScreen = useIsOnScreen();
   // While it saves, and until the screen changes, a second tap must not record it again.
   if (isBusy) return { problem: null, onSave: () => undefined };
   if (typeof operations === 'string') return { problem: operations, onSave: () => undefined };
@@ -42,7 +46,8 @@ export function useSaving({ operations, photos, onSaved }: Saving) {
     setIsBusy(true);
     const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.file])));
     if (problem === null) {
-      onSaved();
+      if (message !== null) toast.success(message);
+      if (isOnScreen.current) leave();
       return;
     }
     setIsBusy(false);
@@ -59,6 +64,18 @@ export function useSaving({ operations, photos, onSaved }: Saving) {
   };
 }
 
+/** The phone can still be saving when the person goes back to another screen. */
+function useIsOnScreen() {
+  const isOnScreen = useRef(false);
+  useEffect(() => {
+    isOnScreen.current = true;
+    return () => {
+      isOnScreen.current = false;
+    };
+  }, []);
+  return isOnScreen;
+}
+
 /** A year typed halfway, such as 0026. The server would refuse it. */
 const hasWrongYear = ({ data }: HerdOperation) =>
   Object.values(data).some(
@@ -72,7 +89,6 @@ interface Recording {
   readonly operations: Saving['operations'];
   /** Saved together with the event, when the person took one. */
   readonly photo?: { readonly photo: ChosenPhoto; readonly takenOn: LocalDate } | null;
-  /** Shown after saving. */
   readonly message: string;
 }
 
@@ -82,10 +98,8 @@ export function useRecording(animal: AnimalView, { operations, photo, message }:
   const saving = useSaving({
     operations,
     photos: photo ? [{ ...photo, animalId: animal.id }] : [],
-    onSaved: () => {
-      toast.success(message);
-      close();
-    },
+    message,
+    leave: close,
   });
   return { ...saving, onClose: close };
 }

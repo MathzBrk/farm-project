@@ -45,12 +45,33 @@ describe('the app without photos', () => {
     expect(await screen.findByRole('heading', { name: 'Macho sem nome' })).toBeInTheDocument();
   });
 
-  it('records a calving, without a photo of the calf', async () => {
+  it('asks no photo of the calf', () => {
+    startAt(`/animals/${ANIMAL.estrela}/calving`);
+    render(<App />, { wrapper: WithoutPhotos });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(screen.getByRole('radio', { name: 'Macho' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tirar foto')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['an insemination', ANIMAL.boneca, 'insemination'],
+    ['a pregnancy', ANIMAL.estrela31, 'pregnancy'],
+  ])('asks no photo with %s', (_event, animalId, form) => {
+    startAt(`/animals/${animalId}/record/${form}`);
+
+    render(<App />, { wrapper: WithoutPhotos });
+
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tirar foto')).not.toBeInTheDocument();
+  });
+
+  it('records a calving', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: WithoutPhotos });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
-    expect(screen.queryByLabelText('Tirar foto')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
@@ -63,7 +84,6 @@ describe('the app without photos', () => {
   ])('records %s', async (_event, animalId, form, message) => {
     startAt(`/animals/${animalId}/record/${form}`);
     render(<App />, { wrapper: WithoutPhotos });
-    expect(screen.queryByLabelText('Tirar foto')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

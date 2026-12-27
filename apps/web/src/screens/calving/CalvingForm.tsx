@@ -79,7 +79,9 @@ function useCalving(cow: AnimalView, step: number) {
     operations: calvingAnswers({ step, calvingId, cow, day, insemination, calves, semen }),
     photos: day === null ? [] : calfPhotos(calves, day, today),
     // In the place of the form, so going back does not open it again.
-    onSaved: () => void navigate(`/animals/${cow.id}/calving/${calvingId}`, { replace: true }),
+    // The next screen says it.
+    message: null,
+    leave: () => void navigate(`/animals/${cow.id}/calving/${calvingId}`, { replace: true }),
   });
   return { day, setDay, calves, setCalves, semen, setSemen, insemination, saving };
 }

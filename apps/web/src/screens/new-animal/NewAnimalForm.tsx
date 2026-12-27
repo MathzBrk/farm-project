@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
 
 import { FormScreen } from '@/components/FormScreen';
 import { PhotoField } from '@/components/PhotoField';
@@ -97,12 +96,8 @@ function useNewAnimal(step: NewAnimalStep) {
   const saving = useSaving({
     operations: newAnimalOperations(answers, { step, tagOwner, animals, ...ids }),
     photos: photo && step === 'origin' ? [{ photo, animalId: ids.animalId, takenOn: today }] : [],
-    onSaved: () => {
-      toast.success(
-        `Cadastrado: ${name.trim() || (earTag.trim() && `nº ${earTag.trim()}`) || 'animal sem nome'}`,
-      );
-      void navigate(`/animals/${ids.animalId}`, { replace: true });
-    },
+    message: `Cadastrado: ${name.trim() || (earTag.trim() && `nº ${earTag.trim()}`) || 'animal sem nome'}`,
+    leave: () => void navigate(`/animals/${ids.animalId}`, { replace: true }),
   });
   const change = (changed: Partial<NewAnimalAnswers>) => {
     setAnswers((before) => ({ ...before, ...changed }));

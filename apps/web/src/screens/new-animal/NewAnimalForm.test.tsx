@@ -15,11 +15,19 @@ describe('NewAnimalForm', () => {
     URL.revokeObjectURL = () => undefined;
   });
 
+  it('has four steps, and the first is the photo', () => {
+    startAt('/animals/new');
+
+    render(<App />, { wrapper: SampleHerd });
+
+    expect(screen.getByText('Passo 1 de 4')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Tire uma foto' })).toBeInTheDocument();
+  });
+
   it('starts from the home screen and can skip the photo', () => {
     startAt('/');
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Novo animal' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Passo 1 de 4');
 
     fireEvent.click(screen.getByRole('button', { name: 'Pular, tiro depois' }));
 
