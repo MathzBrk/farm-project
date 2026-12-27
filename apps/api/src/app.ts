@@ -26,6 +26,9 @@ export function createApp({ env, logger, database }: AppDeps) {
   const app = express();
 
   app.disable('x-powered-by');
+  // One proxy (Caddy) stands in front. Without this, every phone would have the proxy's address and
+  // share one limit of wrong sign-in attempts.
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     pinoHttp({
@@ -48,7 +51,7 @@ export function createApp({ env, logger, database }: AppDeps) {
   app.use('/api', cors({ origin: env.CORS_ORIGINS }));
   // Before the general parser, which skips a body that was already read.
   app.use('/api/sync/push', json({ limit: PUSH_BODY_LIMIT }));
-  app.use('/api', json({ limit: env.BODY_LIMIT }), createApiRouter());
+  app.use('/api', json({ limit: env.BODY_LIMIT }), createApiRouter({ database, logger }));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ exposeDetails: env.NODE_ENV !== 'production' }));

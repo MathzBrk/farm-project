@@ -138,16 +138,15 @@ try {
     }
   });
 
-  await step(
-    '/api answers unknown routes with a problem document through the web proxy',
-    async () => {
-      const response = await fetch(`${WEB_URL}/api/nope`, { signal: AbortSignal.timeout(5_000) });
-      const type = response.headers.get('content-type') ?? '';
-      if (response.status !== 404) throw new Error(`expected 404, got ${String(response.status)}`);
-      if (!type.startsWith('application/problem+json')) throw new Error(`content-type ${type}`);
-      if (!response.headers.get('x-request-id')) throw new Error('missing x-request-id header');
-    },
-  );
+  await step('/api asks for a session with a problem document through the web proxy', async () => {
+    const response = await fetch(`${WEB_URL}/api/sync/pull`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    const type = response.headers.get('content-type') ?? '';
+    if (response.status !== 401) throw new Error(`expected 401, got ${String(response.status)}`);
+    if (!type.startsWith('application/problem+json')) throw new Error(`content-type ${type}`);
+    if (!response.headers.get('x-request-id')) throw new Error('missing x-request-id header');
+  });
 
   await step('api shuts down gracefully', async () => {
     const code = await stop(api);
