@@ -1,4 +1,4 @@
-import type { LocalDate } from '@family-herd/domain/herd';
+import { addDays, type LocalDate } from '@family-herd/domain/herd';
 
 // A LocalDate is read and written as UTC, so no time zone can move it to another day.
 const formatter = (options: Intl.DateTimeFormatOptions) => {
@@ -38,6 +38,12 @@ export const fullDate = formatter({ day: '2-digit', month: '2-digit', year: 'num
 /** "05/03" in the current year, "05/03/2025" in another one. */
 export function shortDate(date: LocalDate, today: LocalDate): string {
   return yearOf(date) === yearOf(today) ? fullDate(date).slice(0, 5) : fullDate(date);
+}
+
+/** "Hoje", "Ontem" or the short date. */
+export function recentDay(date: LocalDate, today: LocalDate): string {
+  if (date === today) return 'Hoje';
+  return date === addDays(today, -1) ? 'Ontem' : shortDate(date, today);
 }
 
 /** "por volta de 15 de dez.": a calving date is always an estimate. */

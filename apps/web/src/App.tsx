@@ -15,6 +15,7 @@ import { FatherForm } from './screens/father/FatherForm';
 import { HomeScreen } from './screens/home/HomeScreen';
 import { NewAnimalForm } from './screens/new-animal/NewAnimalForm';
 import { NotFoundScreen } from './screens/not-found/NotFoundScreen';
+import { NoteForm } from './screens/note/NoteForm';
 import { NotebookCalving } from './screens/notebook/NotebookCalving';
 import {
   NotebookInsemination,
@@ -53,6 +54,7 @@ export function App() {
             <Route path="calving/:calvingId" element={<CalvingDoneScreen />} />
             <Route path="exit" element={<ExitForm />} />
             <Route path="father" element={<FatherForm />} />
+            <Route path="note" element={<NoteForm />} />
             <Route path="notebook" element={<NotebookMenu />} />
             <Route path="notebook/insemination" element={<NotebookInsemination />} />
             <Route path="notebook/pregnancy" element={<NotebookPregnancy />} />
