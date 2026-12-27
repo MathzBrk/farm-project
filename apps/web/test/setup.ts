@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom/vitest';
+// The database of the browser, which jsdom does not have.
+import 'fake-indexeddb/auto';
 
 import { cleanup } from '@testing-library/react';
 import { toast } from 'sonner';

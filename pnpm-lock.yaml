@@ -307,6 +307,9 @@ catalogs:
     express-rate-limit:
       specifier: ^8.7.6
       version: 8.7.6
+    fake-indexeddb:
+      specifier: ^6.2.9
+      version: 6.2.9
     globals:
       specifier: ^17.12.0
       version: 17.12.0
@@ -316,6 +319,9 @@ catalogs:
     husky:
       specifier: ^9.1.7
       version: 9.1.7
+    idb:
+      specifier: ^8.0.4
+      version: 8.0.4
     jiti:
       specifier: ^2.7.0
       version: 2.7.0
@@ -559,6 +565,9 @@ importers:
       cn:
         specifier: 'catalog:'
         version: 0.5.2
+      idb:
+        specifier: 'catalog:'
+        version: 8.0.4
       lucide-react:
         specifier: 'catalog:'
         version: 1.96.0(@types/react@19.3.0)(react@19.3.0)
@@ -620,6 +629,9 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.11.0(jiti@2.7.0)(supports-color@8.1.1)
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.9
       jiti:
         specifier: 'catalog:'
         version: 2.7.0
@@ -3598,6 +3610,10 @@ packages:
     resolution: {integrity: sha512-hIS4idWWai69NezIdRt2xFVofaF4j+6INOpJlVOLDO8zXGpUVEVzIYk12UUi2JzjEzWL3IOAxcTubgz9Po0yXw==}
     engines: {node: '>= 18'}
 
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
+    engines: {node: '>=18'}
+
   fast-copy@4.1.1:
     resolution: {integrity: sha512-A4QTJmuiztpGtr6AMeJts9R4hbj2ZBUwtOaKrG6rw2y7t6+IaJKjz5M3XDs8BUznxDH43FVc6A0y/gWlMl4UtA==}
 
@@ -3820,6 +3836,9 @@ packages:
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
+
+  idb@8.0.4:
+    resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
 
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
@@ -8167,6 +8186,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  fake-indexeddb@6.2.9: {}
+
   fast-copy@4.1.1: {}
 
   fast-deep-equal@3.1.3: {}
@@ -8390,6 +8411,8 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
+
+  idb@8.0.4: {}
 
   ignore@5.3.2: {}
 
