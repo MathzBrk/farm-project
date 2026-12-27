@@ -1,13 +1,11 @@
 import { byLabel } from './animal-labels';
-import type { AnimalView } from './animal-view';
+import { type AnimalView, isOnFarm } from './animal-view';
 
 /** The females that may be a mother: all but the calves still nursing. */
 const grownFemales = (animals: readonly AnimalView[]): AnimalView[] =>
   animals
     .filter(({ records, isNursing }) => records.animal.sex === 'F' && !isNursing)
     .toSorted(byLabel);
-
-const isOnFarm = ({ records }: AnimalView) => records.animal.exit === null;
 
 /** For a calving that is happening now. */
 export const possibleMothers = (animals: readonly AnimalView[]): AnimalView[] =>

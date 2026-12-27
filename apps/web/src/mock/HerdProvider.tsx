@@ -11,6 +11,7 @@ import { recordAll } from './recorder';
 import { sampleHerd } from './sample-herd';
 import { ANIMAL, MEMBER } from './sample-ids';
 import { SAMPLE_PHOTOS } from './sample-photos';
+import { useSimulatedSending } from './use-simulated-sending';
 
 const SAMPLE_URLS = new Map(SAMPLE_PHOTOS.map(({ id, urls }) => [id, urls]));
 
@@ -37,6 +38,8 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
     ANIMAL.pintada,
   ]);
 
+  const { sending, addWaiting, sendNow } = useSimulatedSending(2);
+
   const markOpened = useCallback((animalId: string) => {
     setRecentIds((ids) => [animalId, ...ids.filter((id) => id !== animalId)].slice(0, 3));
   }, []);
@@ -58,7 +61,10 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
       recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
       markOpened,
       semenNames: suggestFatherNames(data.inseminations, data.animals),
+      members: data.members,
       member,
+      sending,
+      sendNow,
       memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
       check: (operations) => {
         const outcome = attempt(operations);
@@ -68,12 +74,13 @@ export function HerdProvider({ children }: { readonly children: ReactNode }) {
         const outcome = attempt(operations);
         if (!outcome.ok) return outcome.error;
         setData(outcome.value);
+        addWaiting();
         const urls = urlsOf(photos);
         setPhotoUrls((known) => new Map([...known, ...urls]));
         return null;
       },
     };
-  }, [data, photoUrls, today, recentIds, markOpened]);
+  }, [data, photoUrls, today, recentIds, markOpened, sending, addWaiting, sendNow]);
 
   return <HerdContext value={herd}>{children}</HerdContext>;
 }

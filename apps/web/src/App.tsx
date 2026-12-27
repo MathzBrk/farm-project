@@ -30,6 +30,7 @@ import { PhotoForm } from './screens/record/PhotoForm';
 import { PregnancyForm, PregnancyLossForm } from './screens/record/PregnancyForms';
 import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
+import { SettingsScreen } from './screens/settings/SettingsScreen';
 
 export function App() {
   return (
@@ -46,6 +47,7 @@ export function App() {
             <Route path="animals/:animalId" element={<ProfileScreen />} />
             <Route path="events" element={<EventsScreen />} />
             <Route path="events/:topic" element={<TopicScreen />} />
+            <Route path="settings" element={<SettingsScreen />} />
             <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
           </Route>
           <Route path="animals/new" element={<NewAnimalForm />} />

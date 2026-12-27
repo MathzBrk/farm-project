@@ -1,6 +1,8 @@
 import { cn } from 'cn';
-import { Calendar, House, List, type LucideIcon } from 'lucide-react';
+import { Calendar, House, List, type LucideIcon, SlidersHorizontal } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router';
+
+import { useHerd } from '@/herd/herd-context';
 
 interface Tab {
   readonly label: string;
@@ -10,14 +12,18 @@ interface Tab {
   readonly sections: readonly string[];
 }
 
+const SETTINGS = 'Ajustes';
+
 const TABS: readonly Tab[] = [
   { label: 'Início', to: '/', icon: House, sections: ['', 'search'] },
   { label: 'Animais', to: '/animals', icon: List, sections: ['animals'] },
   { label: 'Eventos', to: '/events', icon: Calendar, sections: ['events'] },
+  { label: SETTINGS, to: '/settings', icon: SlidersHorizontal, sections: ['settings'] },
 ];
 
 /** The screens with the tabs at the bottom. Forms stay out of it, so nothing distracts from them. */
 export function AppLayout() {
+  const { sending } = useHerd();
   const section = useLocation().pathname.split('/')[1] ?? '';
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
@@ -30,6 +36,7 @@ export function AppLayout() {
       >
         {TABS.map(({ label, to, icon: Icon, sections }) => {
           const isCurrent = sections.includes(section);
+          const failed = label === SETTINGS && sending.status === 'failed';
           return (
             <Link
               key={to}
@@ -40,8 +47,14 @@ export function AppLayout() {
                 isCurrent && 'text-soft-foreground',
               )}
             >
-              <Icon aria-hidden className="size-5.5" />
+              <span className="relative">
+                <Icon aria-hidden className="size-5.5" />
+                {failed && (
+                  <span className="absolute -top-1 -right-1.5 size-2.5 rounded-full border-2 border-background bg-[#dc2626]" />
+                )}
+              </span>
               {label}
+              {failed && <span className="sr-only">, não deu para enviar</span>}
             </Link>
           );
         })}

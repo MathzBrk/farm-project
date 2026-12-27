@@ -93,3 +93,6 @@ function animalView(
     cover: (cover && photoUrls.get(cover.id)) ?? null,
   };
 }
+
+/** It was not sold and did not die. */
+export const isOnFarm = ({ records }: AnimalView): boolean => records.animal.exit === null;

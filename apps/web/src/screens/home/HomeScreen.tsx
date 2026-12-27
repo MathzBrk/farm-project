@@ -72,6 +72,13 @@ function Greeting() {
     <div className="relative flex min-h-62.5 flex-col justify-end text-white">
       <img src={farm.photo} alt="" className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-linear-to-b from-black/35 via-black/5 via-40% to-black/55" />
+      <Link
+        to="/settings"
+        aria-label={`Ajustes de ${member.name}`}
+        className="absolute top-4.5 right-5 flex size-12 items-center justify-center rounded-full bg-white/92 text-lg font-bold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        {member.name.charAt(0)}
+      </Link>
       <div className="relative px-5 pt-20 pb-11">
         <p className="text-md">
           {weekdayAndDay(today)} · {farm.name}
