@@ -1,7 +1,7 @@
 import type { LocalDate } from '@family-herd/domain/herd';
 
 import { animalCount, animalMention } from './animal-labels';
-import type { AnimalView } from './animal-view';
+import { type AnimalView, isOnFarm } from './animal-view';
 import { birthsOf } from './births';
 import { timesInseminated } from './cycle';
 import { fullDate, yearOf } from './dates';
@@ -33,7 +33,7 @@ export interface Topic {
 const LATEST_COUNT = 12;
 
 export function topicsOf(animals: readonly AnimalView[], today: LocalDate): Topic[] {
-  const onFarm = animals.filter(({ records }) => records.animal.exit === null);
+  const onFarm = animals.filter(isOnFarm);
   const latest = latestItems(animals);
   return [
     animalTopic('due', 'Vão parir', 'deve parir logo', dueItems(onFarm)),

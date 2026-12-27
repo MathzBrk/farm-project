@@ -9,6 +9,13 @@ interface Member {
   readonly name: string;
 }
 
+/** Where the records of this phone are on their way to the family. */
+export interface Sending {
+  readonly status: 'waiting' | 'sending' | 'sent' | 'failed';
+  /** How many records are still only on this phone. */
+  readonly count: number;
+}
+
 /**
  * Everything a screen reads and records. The sample herd provides it for now; the store on the
  * phone replaces it later, and no screen changes.
@@ -21,11 +28,16 @@ export interface Herd {
   readonly recent: readonly AnimalView[];
   /** The semen names already used, the latest first. */
   readonly semenNames: readonly string[];
+  /** Who uses the app on this farm. */
+  readonly members: readonly Member[];
   /** Who is on this phone: the author of the next records. */
   readonly member: Member;
   /** Who registered something, from the id in the record. */
   readonly memberName: (memberId: string) => string;
 
+  readonly sending: Sending;
+
+  readonly sendNow: () => void;
   readonly markOpened: (animalId: string) => void;
 
   /** Why these operations would be refused, or null. Saves nothing. */
