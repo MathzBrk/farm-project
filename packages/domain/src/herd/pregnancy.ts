@@ -59,6 +59,10 @@ export function registerPregnancyLoss(
   if (cow.pregnancyLosses.some(({ pregnancyId }) => pregnancyId === pregnancy.id)) {
     return fail('ALREADY_RECORDED');
   }
+  // The pregnancy already ended in a calving, so it cannot also have been lost.
+  if (cow.calvings.some(({ inseminationId }) => inseminationId === pregnancy.inseminationId)) {
+    return fail('ALREADY_RECORDED');
+  }
   const error =
     checkBreedingEvent(cow.animal, occurredOn, recording.today) ??
     checkOrder(occurredOn, aroundLoss(cow, pregnancy.id));
