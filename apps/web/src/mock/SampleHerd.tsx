@@ -43,6 +43,7 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
       ...readHerd(data, { today, photoUrls, recentIds }),
       markOpened,
       member,
+      takesPhotos: true,
       sending,
       sendNow,
       check: (operations) => {

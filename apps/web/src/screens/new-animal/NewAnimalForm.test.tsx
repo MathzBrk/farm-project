@@ -19,6 +19,7 @@ describe('NewAnimalForm', () => {
     startAt('/');
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Novo animal' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Passo 1 de 4');
 
     fireEvent.click(screen.getByRole('button', { name: 'Pular, tiro depois' }));
 
