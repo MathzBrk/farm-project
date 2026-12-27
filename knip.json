@@ -5,6 +5,9 @@
     ".": {
       "entry": [".claude/hooks/{pre-edit-guard,post-edit,stop-gate,turn-start}.ts"]
     },
+    "apps/web": {
+      "entry": ["src/mock/main.tsx"]
+    },
     "apps/api": {
       "ignoreDependencies": ["pino-pretty"]
     }

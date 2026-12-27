@@ -15,6 +15,15 @@ export default defineConfig(({ mode }) => {
         name: 'app-name',
         transformIndexHtml: (html) => html.replace('%APP_NAME%', APP_NAME),
       },
+      // `--mode sample` is the app of the screen tests, with the herd of the design and no server.
+      // It starts from another file, so the sample never enters the app of the family.
+      mode === 'sample' && {
+        name: 'sample-entry',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html) => html.replace('/src/main.tsx', '/src/mock/main.tsx'),
+        },
+      },
     ],
     resolve: { alias: { '@': `${import.meta.dirname}/src` } },
     server: {

@@ -8,6 +8,7 @@ import { animalViews } from '@/herd/animal-view';
 import { HerdContext } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { aHerd } from '../../../test/a-herd';
 import { startAt } from '../../../test/start-at';
@@ -19,7 +20,7 @@ describe('HomeScreen', () => {
   it('greets the person, with the day and the farm', () => {
     startAt('/');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Bom dia, Rosana' })).toBeInTheDocument();
     expect(screen.getByText('Segunda, 14 de dezembro · Fazenda Boa Vista')).toBeInTheDocument();
@@ -28,7 +29,7 @@ describe('HomeScreen', () => {
   it('counts the cows about to calve', () => {
     startAt('/');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Vão parir logo' })).toBeInTheDocument();
     expect(screen.getByText('6 animais')).toBeInTheDocument();
@@ -64,7 +65,7 @@ describe('HomeScreen', () => {
 
   it('opens the list of all the animals', () => {
     startAt('/');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: 'Ver todos' }));
 

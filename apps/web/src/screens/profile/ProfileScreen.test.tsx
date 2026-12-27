@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -10,7 +11,7 @@ describe('ProfileScreen', () => {
   it('identifies the animal and its state', () => {
     startAt(`/animals/${ANIMAL.estrela31}`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Estrela' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Foto de Estrela' })).toBeInTheDocument();
@@ -23,7 +24,7 @@ describe('ProfileScreen', () => {
   it('shows a drawing in the place of the missing photo', () => {
     startAt(`/animals/${ANIMAL.morena}`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('img', { name: 'Sem foto ainda' })).toBeInTheDocument();
   });
@@ -31,7 +32,7 @@ describe('ProfileScreen', () => {
   it('says when, how and who registered the exit of an animal', () => {
     startAt(`/animals/${ANIMAL.malhada}`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     const notice = within(screen.getByRole('region', { name: 'Saiu da fazenda' }));
     expect(notice.getByText('Vendida em 30/06/2026')).toBeInTheDocument();
@@ -42,7 +43,7 @@ describe('ProfileScreen', () => {
   it('says that an animal does not exist, with a way out', () => {
     startAt('/animals/ninguem');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Não achamos este animal.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver os animais' })).toBeInTheDocument();
@@ -50,7 +51,7 @@ describe('ProfileScreen', () => {
 
   it('goes back again from an animal reached with the forward button of the browser', async () => {
     startAt(`/animals/${ANIMAL.pintada}?tab=family`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: /Mimosa/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     await screen.findByRole('heading', { name: 'Pintada' });

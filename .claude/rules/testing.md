@@ -78,7 +78,7 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 
 ## Playwright tests
 
-`apps/web/e2e/*.spec.ts` run the built app in Chromium (Android) and WebKit (iPhone) at 390 × 844: `pnpm e2e`, and its own job in CI. Import `test` and `expect` from `./test`, which fixes the date.
+`apps/web/e2e/*.spec.ts` run the sample build (`--mode sample`: every screen, the herd of the design, no server) in Chromium (Android) and WebKit (iPhone) at 390 × 844: `pnpm e2e`, and its own job in CI. Import `test` and `expect` from `./test`, which fixes the date.
 
 - **Arrange, Act, Assert**, as in every test. An Act may have several taps when together they are one action of the person.
 - **No wrappers.** Call Playwright directly in the test body (`page.getByRole('button', { name: 'Salvar' }).click()`). No page objects, no helpers such as `recordPregnancy(page)`, not even for the repeated taps of the arrange block. Why: whoever reads a failing test sees exactly what the person did.

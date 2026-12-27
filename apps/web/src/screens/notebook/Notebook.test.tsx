@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
 describe('NotebookMenu', () => {
   it('offers the old events of a cow', () => {
     startAt(`/animals/${ANIMAL.boneca}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: 'Passar do caderno' }));
 
@@ -24,7 +25,7 @@ describe('NotebookMenu', () => {
   it('has only the weaning for a male', () => {
     startAt(`/animals/${ANIMAL.fumaca}/notebook`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.queryByRole('link', { name: 'Deu cria' })).not.toBeInTheDocument();
   });
@@ -32,7 +33,7 @@ describe('NotebookMenu', () => {
   it('is not offered for a nursing calf', () => {
     startAt(`/animals/${ANIMAL.pintada}`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.queryByRole('link', { name: /caderno/ })).not.toBeInTheDocument();
   });
@@ -41,7 +42,7 @@ describe('NotebookMenu', () => {
 describe('NotebookInsemination', () => {
   it('keeps the original date and the state of today', async () => {
     startAt(`/animals/${ANIMAL.estrela}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Do caderno' }));
     fireEvent.click(screen.getByRole('link', { name: 'Inseminação' }));
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2025-06-10' } });
@@ -58,7 +59,7 @@ describe('NotebookInsemination', () => {
 describe('NotebookPregnancy', () => {
   it('asks for the insemination that nobody wrote down', async () => {
     startAt(`/animals/${ANIMAL.boneca}/notebook/pregnancy`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2025-06-10' } });
     fireEvent.change(screen.getByLabelText('Quando foi inseminada?'), {
       target: { value: '2025-05-01' },
@@ -73,7 +74,7 @@ describe('NotebookPregnancy', () => {
 
   it('refuses a pregnancy that is already there', () => {
     startAt(`/animals/${ANIMAL.estrela}/notebook/pregnancy`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2026-04-20' } });
 
@@ -82,7 +83,7 @@ describe('NotebookPregnancy', () => {
 
   it('points to the insemination already written down', async () => {
     startAt(`/animals/${ANIMAL.estrela31}/notebook/pregnancy`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2026-12-13' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -94,7 +95,7 @@ describe('NotebookPregnancy', () => {
 describe('NotebookCalving', () => {
   it('puts the calf that is still here in the herd, as an adult', async () => {
     startAt(`/animals/${ANIMAL.boneca}/notebook/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2020-05-10' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
     fireEvent.change(screen.getByLabelText('Nome da cria'), { target: { value: 'Lua' } });
@@ -109,7 +110,7 @@ describe('NotebookCalving', () => {
 
   it('does not ask about a calf that left', () => {
     startAt(`/animals/${ANIMAL.boneca}/notebook/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('radio', { name: 'Não, foi vendida ou morreu' }));
 
@@ -121,7 +122,7 @@ describe('NotebookCalving', () => {
     ['Nasceu morto', 'Nasceu morto'],
   ])('records the calving without a calf: "%s"', async (answer, title) => {
     startAt(`/animals/${ANIMAL.boneca}?tab=offspring`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Passar do caderno' }));
     fireEvent.click(screen.getByRole('link', { name: 'Deu cria' }));
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2020-05-10' } });
@@ -138,7 +139,7 @@ describe('NotebookCalving', () => {
     ['Não, é o mesmo', 'Esse parto já foi anotado', true],
   ])('asks if it is another calf of the same day: "%s"', (answer, button, isDisabled) => {
     startAt(`/animals/${ANIMAL.mimosa}/notebook/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2026-01-20' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
     const question = screen.getByRole('group', {
@@ -154,7 +155,7 @@ describe('NotebookCalving', () => {
 
   it('refuses a calving that is already there', () => {
     startAt(`/animals/${ANIMAL.mimosa}/notebook/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: 'Não, foi vendida ou morreu' }));
 
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2026-01-20' } });
@@ -166,7 +167,7 @@ describe('NotebookCalving', () => {
 describe('NotebookWeaning', () => {
   it('is no longer offered after the weaning was recorded', async () => {
     startAt(`/animals/${ANIMAL.boneca}/notebook/weaning`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Quando?'), { target: { value: '2015-03-10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

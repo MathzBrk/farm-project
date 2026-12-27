@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -12,7 +13,7 @@ describe('AnimalsScreen', () => {
   it('lists the herd by name, without those that left', () => {
     startAt('/animals');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('status')).toHaveTextContent('11 animais');
     expect(listed()[0]).toBe('Bonecanº 008 · GirVazia');
@@ -25,7 +26,7 @@ describe('AnimalsScreen', () => {
     ['Fêmeas', '10 animais', 'Boneca'],
   ])('filters by "%s"', (filter, count, first) => {
     startAt('/animals');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: filter }));
 
@@ -39,7 +40,7 @@ describe('AnimalsScreen', () => {
     ['fumaca', 'Fumaça'],
   ])('finds "%s"', (text, name) => {
     startAt('/animals');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Procurar animal' }), {
       target: { value: text },
@@ -52,7 +53,7 @@ describe('AnimalsScreen', () => {
   it('keeps the filter and the search in the address', () => {
     startAt('/animals?filter=left&q=mal');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('textbox', { name: 'Procurar animal' })).toHaveValue('mal');
     expect(listed()).toHaveLength(1);
@@ -61,7 +62,7 @@ describe('AnimalsScreen', () => {
   it('says that nothing was found', () => {
     startAt('/animals?q=zebu');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByText('Nenhum animal com esse nome ou número.')).toBeInTheDocument();
   });
@@ -71,7 +72,7 @@ describe('AnimalsScreen', () => {
     ['filter=females&q=fumaca', 'Ver em “No rebanho”', 'Fumaça'],
   ])('offers the list that has what the filter hides: "%s"', (search, button, name) => {
     startAt(`/animals?${search}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: button }));
 
@@ -81,7 +82,7 @@ describe('AnimalsScreen', () => {
 
   it('opens the profile of an animal', () => {
     startAt('/animals');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: /Mimosa/ }));
 

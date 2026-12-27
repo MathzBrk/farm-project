@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { HerdContext } from '@/herd/herd-context';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { aHerd } from '../../../../test/a-herd';
 import { startAt } from '../../../../test/start-at';
@@ -13,7 +14,7 @@ import { TopicScreen } from './TopicScreen';
 describe('TopicScreen', () => {
   it('opens from the home screen, with the cows in groups and no exact day', () => {
     startAt('/');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: /Vão parir logo/ }));
 
@@ -36,7 +37,7 @@ describe('TopicScreen', () => {
   ])('says in "%s" why the animal is there and who registered it', (topic, name, info, member) => {
     startAt(`/events/${topic}`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     const row = within(screen.getByRole('listitem'));
     expect(
@@ -49,7 +50,7 @@ describe('TopicScreen', () => {
   it('lists the last records, each birth only once', () => {
     startAt('/events/latest');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByText('12 registros · o que aconteceu por último')).toBeInTheDocument();
     expect(screen.getByText('01/12/2026 · Inseminação: Sêmen não anotado')).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('TopicScreen', () => {
 
   it('opens the profile of an animal', () => {
     startAt('/events/nursing');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: /Pintada/ }));
 
@@ -86,7 +87,7 @@ describe('TopicScreen', () => {
   it('says when the address is not of a topic', () => {
     startAt('/events/nothing');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByText('Não achamos esta página.')).toBeInTheDocument();
   });

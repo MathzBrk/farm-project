@@ -3,7 +3,6 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { AppLayout } from './components/AppLayout';
 import { ScrollToTop } from './components/ScrollToTop';
 import { Toaster } from './components/ui/sonner';
-import { HerdProvider } from './mock/HerdProvider';
 import { AnimalsScreen } from './screens/animals/AnimalsScreen';
 import { PickMotherScreen } from './screens/animals/pick-mother/PickMotherScreen';
 import { CalvingForm } from './screens/calving/CalvingForm';
@@ -32,46 +31,45 @@ import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
 
+/** Every screen. It needs a provider of `HerdContext` above it. */
 export function App() {
+  // Searches live in the address: a transition would make the field lag behind the typing.
   return (
-    <HerdProvider>
-      {/* Searches live in the address: a transition would make the field lag behind the typing. */}
-      <BrowserRouter useTransitions={false}>
-        <ScrollToTop />
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<HomeScreen />} />
-            <Route path="search" element={<SearchScreen />} />
-            <Route path="animals" element={<AnimalsScreen />} />
-            <Route path="animals/pick-mother" element={<PickMotherScreen />} />
-            <Route path="animals/:animalId" element={<ProfileScreen />} />
-            <Route path="events" element={<EventsScreen />} />
-            <Route path="events/:topic" element={<TopicScreen />} />
-            <Route path="settings" element={<SettingsScreen />} />
-            <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
-          </Route>
-          <Route path="animals/new" element={<NewAnimalForm />} />
-          <Route path="animals/:animalId" element={<AnimalForms />}>
-            <Route path="calving" element={<CalvingForm />} />
-            <Route path="calving/:calvingId" element={<CalvingDoneScreen />} />
-            <Route path="exit" element={<ExitForm />} />
-            <Route path="father" element={<FatherForm />} />
-            <Route path="note" element={<NoteForm />} />
-            <Route path="notebook" element={<NotebookMenu />} />
-            <Route path="notebook/insemination" element={<NotebookInsemination />} />
-            <Route path="notebook/pregnancy" element={<NotebookPregnancy />} />
-            <Route path="notebook/calving" element={<NotebookCalving />} />
-            <Route path="notebook/weaning" element={<NotebookWeaning />} />
-            <Route path="record/insemination" element={<InseminationForm />} />
-            <Route path="record/pregnancy" element={<PregnancyForm />} />
-            <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />
-            <Route path="record/pregnancy-loss" element={<PregnancyLossForm />} />
-            <Route path="record/photo" element={<PhotoForm />} />
-            <Route path="record/weaning" element={<WeaningForm />} />
-          </Route>
-        </Routes>
-        <Toaster />
-      </BrowserRouter>
-    </HerdProvider>
+    <BrowserRouter useTransitions={false}>
+      <ScrollToTop />
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomeScreen />} />
+          <Route path="search" element={<SearchScreen />} />
+          <Route path="animals" element={<AnimalsScreen />} />
+          <Route path="animals/pick-mother" element={<PickMotherScreen />} />
+          <Route path="animals/:animalId" element={<ProfileScreen />} />
+          <Route path="events" element={<EventsScreen />} />
+          <Route path="events/:topic" element={<TopicScreen />} />
+          <Route path="settings" element={<SettingsScreen />} />
+          <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
+        </Route>
+        <Route path="animals/new" element={<NewAnimalForm />} />
+        <Route path="animals/:animalId" element={<AnimalForms />}>
+          <Route path="calving" element={<CalvingForm />} />
+          <Route path="calving/:calvingId" element={<CalvingDoneScreen />} />
+          <Route path="exit" element={<ExitForm />} />
+          <Route path="father" element={<FatherForm />} />
+          <Route path="note" element={<NoteForm />} />
+          <Route path="notebook" element={<NotebookMenu />} />
+          <Route path="notebook/insemination" element={<NotebookInsemination />} />
+          <Route path="notebook/pregnancy" element={<NotebookPregnancy />} />
+          <Route path="notebook/calving" element={<NotebookCalving />} />
+          <Route path="notebook/weaning" element={<NotebookWeaning />} />
+          <Route path="record/insemination" element={<InseminationForm />} />
+          <Route path="record/pregnancy" element={<PregnancyForm />} />
+          <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />
+          <Route path="record/pregnancy-loss" element={<PregnancyLossForm />} />
+          <Route path="record/photo" element={<PhotoForm />} />
+          <Route path="record/weaning" element={<WeaningForm />} />
+        </Route>
+      </Routes>
+      <Toaster />
+    </BrowserRouter>
   );
 }
