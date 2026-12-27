@@ -1,6 +1,7 @@
 {
   "extends": "@family-herd/tsconfig/node.json",
   "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "allowImportingTsExtensions": true
   },
   "include": ["*.ts", "src/app-name.ts", "e2e"]

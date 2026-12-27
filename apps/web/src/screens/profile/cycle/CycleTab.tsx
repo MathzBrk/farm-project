@@ -34,8 +34,10 @@ function CurrentCycle({ animal: { records, breeding } }: { readonly animal: Anim
             >
               {isDone && <Check aria-label="Feito" className="size-4" strokeWidth={3} />}
             </span>
-            <span className="flex-1 text-lg font-semibold">{label}</span>
-            <span className="text-right text-md text-muted-foreground">{details}</span>
+            <p className="flex flex-1 flex-wrap justify-between gap-x-3">
+              <span className="text-lg font-semibold">{label}</span>
+              <span className="text-md text-muted-foreground">{details}</span>
+            </p>
           </li>
         ))}
       </ol>

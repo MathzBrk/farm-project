@@ -6,7 +6,7 @@ interface SectionHeaderProps {
 
 export function SectionHeader({ title, summary }: SectionHeaderProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3 pb-0.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-0.5">
       <h2 className="text-lg font-semibold">{title}</h2>
       <p className="text-sm text-muted-foreground">{summary}</p>
     </div>

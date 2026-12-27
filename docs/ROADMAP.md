@@ -89,8 +89,13 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 **PWA shell (manifest, service worker, install)** — PLANNED
 **Local store and outbox (IndexedDB)** — PLANNED
-**Approved screens in pt-BR** — PLANNED
-**End-to-end tests, including offline scenarios** — PLANNED
+**Approved screens in pt-BR** — DONE
+
+- Every screen of the design in `apps/web`, with sample data in memory; the local store and the sync come next
+
+**End-to-end tests, including offline scenarios** — IN PROGRESS
+
+- Playwright covers the main flows and every screen with larger text, as Android and iPhone; offline comes with the local store
 
 ---
 

@@ -14,11 +14,11 @@ export function HistoryTab({ animal }: { readonly animal: AnimalView }) {
       <Photos animal={animal} />
       <ol>
         {entries.map(({ id, date, title, details, registeredBy }) => (
-          <li key={id} className="flex gap-3.5 border-b py-3">
+          <li key={id} className="flex flex-wrap gap-x-3.5 border-b py-3">
             <p className="w-[6.3em] shrink-0 pt-0.5 text-sm text-muted-foreground">
               {fullDate(date)}
             </p>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-[min(9rem,100%)] flex-1 flex-col gap-0.5">
               <p className="text-lg font-semibold">{title}</p>
               {details && <p className="text-md text-[#3f3f46]">{details}</p>}
               <RegisteredBy memberId={registeredBy} />
