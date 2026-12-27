@@ -14,6 +14,6 @@ export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
   member: { id: 'rosana', name: 'Rosana' },
   memberName: () => 'Rosana',
   check: () => null,
-  record: () => null,
+  record: () => Promise.resolve(null),
   ...herd,
 });

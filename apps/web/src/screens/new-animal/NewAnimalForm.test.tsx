@@ -70,11 +70,11 @@ describe('NewAnimalForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByRole('heading', { name: 'Macho sem nome' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Macho sem nome' })).toBeInTheDocument();
     expect(await screen.findByText('Cadastrado: animal sem nome')).toBeInTheDocument();
   });
 
-  it('puts a calf born here in the history of its mother', () => {
+  it('puts a calf born here in the history of its mother', async () => {
     startAt('/animals/new');
     render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Da galeria'), {
@@ -93,7 +93,10 @@ describe('NewAnimalForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByRole('img', { name: 'Foto de Lua' })).toHaveAttribute('src', 'blob:new');
+    expect(await screen.findByRole('img', { name: 'Foto de Lua' })).toHaveAttribute(
+      'src',
+      'blob:new',
+    );
     expect(screen.getByText('Fêmea · Jersey · menos de 1 mês')).toBeInTheDocument();
     expect(screen.getByText('Mamando')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mãe Boneca' })).toHaveAttribute(
@@ -102,7 +105,7 @@ describe('NewAnimalForm', () => {
     );
   });
 
-  it('takes "Não sei" for the mother, and shows a cow born years ago as an adult', () => {
+  it('takes "Não sei" for the mother, and shows a cow born years ago as an adult', async () => {
     startAt('/animals/new');
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
@@ -117,7 +120,7 @@ describe('NewAnimalForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByText('Fêmea · 5 anos')).toBeInTheDocument();
+    expect(await screen.findByText('Fêmea · 5 anos')).toBeInTheDocument();
     expect(screen.getByText('Vazia')).toBeInTheDocument();
   });
 

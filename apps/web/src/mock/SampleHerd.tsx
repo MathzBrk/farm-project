@@ -51,12 +51,12 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
       },
       record: (operations, photos = new Map()) => {
         const outcome = attempt(operations);
-        if (!outcome.ok) return outcome.error;
+        if (!outcome.ok) return Promise.resolve(outcome.error);
         setData(outcome.value);
         addWaiting();
         const urls = urlsOf(photos);
         setPhotoUrls((known) => new Map([...known, ...urls]));
-        return null;
+        return Promise.resolve(null);
       },
     };
   }, [data, photoUrls, today, recentIds, markOpened, sending, addWaiting, sendNow]);

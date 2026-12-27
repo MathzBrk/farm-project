@@ -8,7 +8,7 @@ import { SampleHerd } from '@/mock/SampleHerd';
 import { startAt } from '../../../../test/start-at';
 
 describe('CalvingDoneScreen', () => {
-  it('shows the parents', () => {
+  it('shows the parents', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -16,25 +16,25 @@ describe('CalvingDoneScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByRole('heading', { name: 'Nasceu um bezerro!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nasceu um bezerro!' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mãe Estrela' })).toBeInTheDocument();
     expect(screen.getByText('Sêmen Jaguar')).toBeInTheDocument();
   });
 
-  it('opens the profile of the calf', () => {
+  it('opens the profile of the calf', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    fireEvent.click(screen.getByRole('link', { name: /Filha da Estrela/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Filha da Estrela/ }));
 
     expect(screen.getByRole('heading', { name: 'Filha da Estrela' })).toBeInTheDocument();
     expect(screen.getByText('Mamando')).toBeInTheDocument();
   });
 
-  it('counts twins', () => {
+  it('counts twins', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -45,10 +45,12 @@ describe('CalvingDoneScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByRole('heading', { name: 'Nasceram 2 bezerros!' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Nasceram 2 bezerros!' }),
+    ).toBeInTheDocument();
   });
 
-  it('does not celebrate when no calf lived', () => {
+  it('does not celebrate when no calf lived', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -56,7 +58,7 @@ describe('CalvingDoneScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByRole('heading', { name: 'Parto anotado' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Parto anotado' })).toBeInTheDocument();
     expect(screen.getByText('1 nasceu morto')).toBeInTheDocument();
   });
 

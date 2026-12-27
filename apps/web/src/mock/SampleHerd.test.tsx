@@ -25,7 +25,7 @@ function Recorder({ takenOn }: { readonly takenOn: string }) {
       <button
         type="button"
         onClick={() => {
-          record([photo], new Map([['photo', new File([], 'cow.jpg')]]));
+          void record([photo], new Map([['photo', new File([], 'cow.jpg')]]));
         }}
       >
         Salvar

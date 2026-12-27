@@ -24,24 +24,24 @@ describe('EventsScreen', () => {
     ]);
   });
 
-  it('still counts who calved this year after she leaves', () => {
+  it('still counts who calved this year after she leaves', async () => {
     startAt(`/animals/${ANIMAL.mimosa}/exit`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Morreu/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
 
-    fireEvent.click(screen.getByRole('link', { name: 'Eventos' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Eventos' }));
 
     expect(screen.getByRole('link', { name: /Pariram em 2026/ })).toHaveTextContent('1');
   });
 
-  it('counts an exit right after it is recorded', () => {
+  it('counts an exit right after it is recorded', async () => {
     startAt(`/animals/${ANIMAL.estrela}/exit`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Morreu/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
 
-    fireEvent.click(screen.getByRole('link', { name: 'Eventos' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Eventos' }));
 
     expect(screen.getByRole('link', { name: /Vão parir/ })).toHaveTextContent('6');
     expect(screen.getByRole('link', { name: /Saídas/ })).toHaveTextContent('2');

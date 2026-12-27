@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 import type { ChosenPhoto } from '@/components/PhotoField';
 import type { AnimalView } from '@/herd/animal-view';
-import { ERROR_MESSAGES } from '@/herd/error-messages';
+import { ERROR_MESSAGES, NOT_SAVED_MESSAGE } from '@/herd/error-messages';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 import { useGoBack } from '@/lib/use-go-back';
@@ -27,9 +27,9 @@ interface Saving {
 /** Why the answers of a form cannot be saved yet, and how to save them with their photos. */
 export function useSaving({ operations, photos, onSaved }: Saving) {
   const { check, record } = useHerd();
-  const [isSaved, setIsSaved] = useState(false);
-  // Until the screen changes, a second tap must not record it again.
-  if (isSaved) return { problem: null, onSave: () => undefined };
+  const [isBusy, setIsBusy] = useState(false);
+  // While it saves, and until the screen changes, a second tap must not record it again.
+  if (isBusy) return { problem: null, onSave: () => undefined };
   if (typeof operations === 'string') return { problem: operations, onSave: () => undefined };
   const all: readonly HerdOperation[] = [
     ...operations,
@@ -38,16 +38,23 @@ export function useSaving({ operations, photos, onSaved }: Saving) {
       data: { photoId: photo.id, animalId, takenOn },
     })),
   ];
+  const save = async () => {
+    setIsBusy(true);
+    const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.file])));
+    if (problem === null) {
+      onSaved();
+      return;
+    }
+    setIsBusy(false);
+    if (problem === 'NOT_SAVED') toast.error(NOT_SAVED_MESSAGE);
+  };
   const refusal = check(all);
   return {
     problem: all.some(hasWrongYear)
       ? 'Confira o ano dessa data'
       : refusal && ERROR_MESSAGES[refusal],
     onSave: () => {
-      const files = new Map(photos.map(({ photo }) => [photo.id, photo.file]));
-      if (record(all, files) !== null) return;
-      setIsSaved(true);
-      onSaved();
+      void save();
     },
   };
 }
