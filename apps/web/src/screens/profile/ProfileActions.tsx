@@ -41,8 +41,9 @@ export function ProfileActions({ animal }: ActionsProps) {
 
 /** Less common than the main action, two by two. An old event can come at any time. */
 function OtherActions({ animal: { id, actions, breeding, isNursing, records } }: ActionsProps) {
+  const { takesPhotos } = useHerd();
   if (records.animal.exit !== null) return null;
-  const photo = (
+  const photo = takesPhotos && (
     <ActionLink to={recordPath(id, 'photo')}>
       <Camera aria-hidden />
       Foto

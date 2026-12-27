@@ -31,10 +31,16 @@ export const NO_ANSWERS: NewAnimalAnswers = {
 
 export const UNKNOWN_MOTHER = 'unknown';
 
-export const LAST_STEP = 4;
+export type NewAnimalStep = 'photo' | 'name' | 'sexAndBreed' | 'origin';
+
+const STEPS: readonly NewAnimalStep[] = ['photo', 'name', 'sexAndBreed', 'origin'];
+
+/** The photo is a step of its own: without photos there is nothing to ask in it. */
+export const stepsOf = (takesPhotos: boolean) =>
+  STEPS.filter((step) => takesPhotos || step !== 'photo');
 
 interface Facts {
-  readonly step: number;
+  readonly step: NewAnimalStep;
   readonly tagOwner: AnimalView | null;
   readonly animals: readonly AnimalView[];
   readonly animalId: string;
@@ -48,10 +54,11 @@ export function newAnimalOperations(
 ): readonly HerdOperation[] | string {
   const { step, tagOwner, animalId } = facts;
   const { name, earTag, sex, breed, origin } = answers;
-  if (step >= 2 && tagOwner) return 'Troque o número';
-  if (step < 3) return [];
+  if (step === 'photo') return [];
+  if (tagOwner) return 'Troque o número';
+  if (step === 'name') return [];
   if (sex === null) return 'Escolha fêmea ou macho';
-  if (step < LAST_STEP) return [];
+  if (step === 'sexAndBreed') return [];
   if (origin === null) return 'Escolha como chegou';
 
   const animal = { animalId, name, earTag, sex, breed };
