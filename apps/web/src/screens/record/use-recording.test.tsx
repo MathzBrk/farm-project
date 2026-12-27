@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { animalViews } from '@/herd/animal-view';
 import { type Herd, HerdContext, type RecordProblem } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
+import { CalvingForm } from '@/screens/calving/CalvingForm';
 import { NoteForm } from '@/screens/note/NoteForm';
 
 import { aHerd } from '../../../test/a-herd';
@@ -29,6 +30,21 @@ function noteFormOn(herd: Herd) {
   );
 }
 
+/** A phone that only finishes saving when the test says so. */
+function aPendingSave() {
+  let resolve: (problem: RecordProblem | null) => void = () => undefined;
+  const saved = new Promise<RecordProblem | null>((done) => {
+    resolve = done;
+  });
+  return {
+    record: () => saved,
+    finish: async () => {
+      resolve(null);
+      await saved;
+    },
+  };
+}
+
 describe('useRecording', () => {
   it('stays on the form with the answers when the phone cannot save', async () => {
     render(noteFormOn(aHerd({ record: () => Promise.resolve('NOT_SAVED') })));
@@ -43,20 +59,52 @@ describe('useRecording', () => {
     expect(screen.getByRole('button', { name: 'Guardar anotação' })).toBeEnabled();
   });
 
-  it('says that it was saved only after the phone wrote it', async () => {
-    let finish: (problem: RecordProblem | null) => void = () => undefined;
-    const record = () =>
-      new Promise<RecordProblem | null>((resolve) => {
-        finish = resolve;
-      });
-    render(noteFormOn(aHerd({ record })));
+  it('waits on the form until the phone writes it', () => {
+    render(noteFormOn(aHerd({ record: () => new Promise(() => undefined) })));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Mancando' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
+
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(screen.queryByText('Anotação guardada')).not.toBeInTheDocument();
+  });
+
+  it('says that it was saved after the phone wrote it', async () => {
+    const saving = aPendingSave();
+    render(noteFormOn(aHerd({ record: saving.record })));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Mancando' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
 
-    finish(null);
+    void saving.finish();
 
+    expect(await screen.findByText('Anotação guardada')).toBeInTheDocument();
     expect(await screen.findByText('O perfil')).toBeInTheDocument();
+  });
+
+  it('stays where the person went when the phone finishes later', async () => {
+    const saving = aPendingSave();
+    render(
+      <HerdContext value={aHerd({ record: saving.record })}>
+        <MemoryRouter initialEntries={['/calving']}>
+          <Routes>
+            <Route element={<Outlet context={animal} />}>
+              <Route path="calving" element={<CalvingForm />} />
+            </Route>
+            <Route path="animals/:animalId" element={<p>O perfil</p>} />
+            <Route path="*" element={<p>O parto anotado</p>} />
+          </Routes>
+          <Toaster />
+        </MemoryRouter>
+      </HerdContext>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
+    fireEvent.click(screen.getByRole('button', { name: /Salvar parto|Continuar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await act(saving.finish);
+
+    expect(screen.getByText('O perfil')).toBeInTheDocument();
   });
 
   it('records once when "Salvar" is tapped again while it saves', () => {
