@@ -143,6 +143,40 @@ try {
     if (!response.headers.get('x-request-id')) throw new Error('missing x-request-id header');
   });
 
+  await step('a person added by the script signs in and pulls the farm', async () => {
+    // The answer is `Farm: <id>`, `Person: <id>` or `Link: <link>` and `Code: <code>`.
+    const access = (label: string, ...args: string[]) => {
+      const printed = execFileSync(process.execPath, ['dist/access-cli.js', ...args], {
+        cwd: API_DIR,
+        env: { ...process.env, ...testEnv },
+        encoding: 'utf8',
+      });
+      const value = new RegExp(`^${label}: (.+)$`, 'm').exec(printed)?.[1];
+      if (!value) throw new Error(`the script did not print ${label}`);
+      return value;
+    };
+    const farm = access('Farm', 'create-farm', '--name', 'Smoke');
+    const person = access('Person', 'add-person', '--farm', farm, '--name', 'Smoke');
+    const code = access('Code', 'invite', '--farm', farm, '--person', person);
+
+    const signedIn = await fetch(`${WEB_URL}/api/access/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!signedIn.ok) throw new Error(`sign-in answered ${String(signedIn.status)}`);
+    const { token } = (await signedIn.json()) as { token: string };
+
+    const pulled = await fetch(`${WEB_URL}/api/sync/pull`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!pulled.ok) throw new Error(`pull answered ${String(pulled.status)}`);
+    const { members } = (await pulled.json()) as { members: { id: string }[] };
+    if (members[0]?.id !== person) throw new Error('the person is not in the farm');
+  });
+
   await step('api shuts down gracefully', async () => {
     const code = await stop(api);
     if (code !== 0) throw new Error(`exit code ${String(code)}`);
