@@ -78,7 +78,7 @@ function dueItems(animals: readonly AnimalView[]): TopicItem[] {
       animal,
       info: estimateLabel(estimate),
       registeredBy,
-      group: `${GROUPS[estimate.group]} · ${count === 1 ? '1 vaca' : `${String(count)} vacas`}`,
+      group: `${GROUPS[estimate.group]} · ${animalCount(count)}`,
     };
   });
 }

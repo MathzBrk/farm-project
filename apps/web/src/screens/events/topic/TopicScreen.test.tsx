@@ -19,9 +19,9 @@ describe('TopicScreen', () => {
 
     const groups = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent);
     expect(groups).toEqual([
-      'Nos próximos dias · 4 vacas',
-      'Nas próximas semanas · 2 vacas',
-      'Mais para frente · 1 vaca',
+      'Nos próximos dias · 4 animais',
+      'Nas próximas semanas · 2 animais',
+      'Mais para frente · 1 animal',
     ]);
     screen.getAllByText(/dez\.|jan\.|mai\./).forEach((estimate) => {
       expect(estimate).toHaveTextContent(/^Por volta de/);
