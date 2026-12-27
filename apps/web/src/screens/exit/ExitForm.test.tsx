@@ -5,6 +5,7 @@ import { App } from '@/App';
 import { Toaster } from '@/components/ui/sonner';
 import { animalViews } from '@/herd/animal-view';
 import { HerdContext } from '@/herd/herd-context';
+import type { HerdOperation } from '@/herd/operations';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 import { SampleHerd } from '@/mock/SampleHerd';
@@ -71,6 +72,33 @@ describe('UndoExitButton', () => {
     expect(screen.getByText('Vazia')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Saiu da fazenda' })).not.toBeInTheDocument();
     expect(await screen.findByText('Pronto, voltou para o rebanho')).toBeInTheDocument();
+  });
+
+  it('says which exit it undoes', () => {
+    const [malhada] = animalViews(sampleHerd('2026-12-14'), new Map(), '2026-12-14').filter(
+      ({ id }) => id === ANIMAL.malhada,
+    );
+    if (!malhada) throw new Error('Malhada is in the sample');
+    const recorded: HerdOperation[] = [];
+    const herd = aHerd({
+      record: (operations) => {
+        recorded.push(...operations);
+        return Promise.resolve(null);
+      },
+    });
+    render(
+      <HerdContext value={herd}>
+        <UndoExitButton animal={malhada} />
+      </HerdContext>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Foi engano? Desfazer' }));
+
+    const exitRegisteredAt = malhada.records.animal.exit?.registeredAt;
+    expect(exitRegisteredAt).toBeDefined();
+    expect(recorded).toEqual([
+      { type: 'undoExit', data: { animalId: ANIMAL.malhada, exitRegisteredAt } },
+    ]);
   });
 
   it('says that it came back without a tag that is now on another animal', async () => {

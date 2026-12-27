@@ -77,10 +77,14 @@ const RECORDERS: Recorders = {
     withAnimal(herd, data.animalId, (records) =>
       withRecord(registerExit(records, data, recording), (animal) => replaceAnimal(herd, animal)),
     ),
-  undoExit: (herd, { animalId }) =>
-    withAnimal(herd, animalId, ({ animal }) =>
-      done(replaceAnimal(herd, withFreeTag(herd, undoExit(animal)))),
-    ),
+  undoExit: (herd, { animalId, exitRegisteredAt }) =>
+    withAnimal(herd, animalId, ({ animal }) => {
+      // As in the server: an undo that arrives late leaves a newer exit alone.
+      const isAnotherExit =
+        exitRegisteredAt !== undefined && animal.exit?.registeredAt !== exitRegisteredAt;
+      if (isAnotherExit) return done(herd);
+      return done(replaceAnimal(herd, withFreeTag(herd, undoExit(animal))));
+    }),
   registerInsemination: (herd, data, recording) =>
     withAnimal(herd, data.cowId, (cow) =>
       withRecord(registerInsemination(cow, data, recording), (insemination) => ({
