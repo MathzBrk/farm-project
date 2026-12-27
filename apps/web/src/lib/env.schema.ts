@@ -6,8 +6,10 @@ const WebEnvSchema = z
   .object({
     MODE: z.string(),
     VITE_LOG_LEVEL: LogLevel.optional(),
+    VITE_API_URL: z.union([z.literal(''), z.url()]).default(''),
   })
-  .transform(({ MODE, VITE_LOG_LEVEL }) => ({
+  .transform(({ MODE, VITE_LOG_LEVEL, VITE_API_URL }) => ({
+    VITE_API_URL,
     VITE_LOG_LEVEL: VITE_LOG_LEVEL ?? (MODE === 'production' ? 'warn' : 'info'),
   }));
 
