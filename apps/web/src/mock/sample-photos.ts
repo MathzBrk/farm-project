@@ -1,5 +1,6 @@
 import type { LocalDate } from '@family-herd/domain/herd';
 
+import herd from '@/assets/farm.jpg';
 import type { PhotoUrls } from '@/herd/animal-view';
 
 import boneca from './photos/boneca-small.jpg';
@@ -10,7 +11,6 @@ import estrela from './photos/estrela.jpg';
 import estrelaSmall from './photos/estrela-small.jpg';
 import fumaca from './photos/fumaca.jpg';
 import fumacaSmall from './photos/fumaca-small.jpg';
-import herd from './photos/herd.jpg';
 import malhada from './photos/malhada-small.jpg';
 import mimosa from './photos/mimosa.jpg';
 import mimosaSmall from './photos/mimosa-small.jpg';

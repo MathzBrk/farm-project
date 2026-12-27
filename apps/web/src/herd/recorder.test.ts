@@ -2,10 +2,10 @@ import type { PullResponse } from '@family-herd/contracts/sync';
 import { describe, expect, it } from 'vitest';
 
 import type { HerdOperation } from '@/herd/operations';
+import { sampleHerd } from '@/mock/sample-herd';
+import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
 import { recordAll } from './recorder';
-import { sampleHerd } from './sample-herd';
-import { ANIMAL, MEMBER } from './sample-ids';
 
 const TODAY = '2026-12-14';
 const herd = sampleHerd(TODAY);

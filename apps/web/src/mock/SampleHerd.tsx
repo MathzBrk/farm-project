@@ -1,13 +1,12 @@
-import { suggestFatherNames } from '@family-herd/domain/herd';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 
-import { animalViews, type PhotoUrls } from '@/herd/animal-view';
-import { localDateOf } from '@/herd/dates';
+import type { PhotoUrls } from '@/herd/animal-view';
 import { type Herd, HerdContext } from '@/herd/herd-context';
+import { readHerd, withRecent } from '@/herd/herd-reading';
 import type { HerdOperation } from '@/herd/operations';
+import { recordAll } from '@/herd/recorder';
+import { useToday } from '@/herd/use-today';
 
-import farmPhoto from './photos/herd.jpg';
-import { recordAll } from './recorder';
 import { sampleHerd } from './sample-herd';
 import { ANIMAL, MEMBER } from './sample-ids';
 import { SAMPLE_PHOTOS } from './sample-photos';
@@ -17,31 +16,18 @@ const SAMPLE_URLS = new Map(SAMPLE_PHOTOS.map(({ id, urls }) => [id, urls]));
 
 /** Keeps the sample herd in memory: a reload starts it over. */
 export function SampleHerd({ children }: { readonly children: ReactNode }) {
-  const [today, setToday] = useState(() => localDateOf(new Date()));
+  const today = useToday();
   const [data, setData] = useState(() => sampleHerd(today));
   const [photoUrls, setPhotoUrls] = useState<ReadonlyMap<string, PhotoUrls>>(SAMPLE_URLS);
-
-  // A phone can keep the app open for days.
-  useEffect(() => {
-    const updateToday = () => {
-      setToday(localDateOf(new Date()));
-    };
-    document.addEventListener('visibilitychange', updateToday);
-    return () => {
-      document.removeEventListener('visibilitychange', updateToday);
-    };
-  }, []);
-
   const [recentIds, setRecentIds] = useState<readonly string[]>([
     ANIMAL.estrela,
     ANIMAL.mimosa,
     ANIMAL.pintada,
   ]);
-
   const { sending, addWaiting, sendNow } = useSimulatedSending(2);
 
   const markOpened = useCallback((animalId: string) => {
-    setRecentIds((ids) => [animalId, ...ids.filter((id) => id !== animalId)].slice(0, 3));
+    setRecentIds((ids) => withRecent(ids, animalId));
   }, []);
 
   const herd = useMemo<Herd>(() => {
@@ -53,19 +39,12 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
         registeredBy: member.id,
         registeredAt: new Date().toISOString(),
       });
-    const animals = animalViews(data, photoUrls, today);
     return {
-      today,
-      farm: { name: data.farm.name, photo: farmPhoto },
-      animals,
-      recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
+      ...readHerd(data, { today, photoUrls, recentIds }),
       markOpened,
-      semenNames: suggestFatherNames(data.inseminations, data.animals),
-      members: data.members,
       member,
       sending,
       sendNow,
-      memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
       check: (operations) => {
         const outcome = attempt(operations);
         return outcome.ok ? null : outcome.error;
