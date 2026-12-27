@@ -108,6 +108,17 @@ describe('recordAll', () => {
     expect(herdOf(outcome)).toEqual(herd);
   });
 
+  it('leaves an exit alone when the one to undo is another', () => {
+    const undo: HerdOperation = {
+      type: 'undoExit',
+      data: { animalId: ANIMAL.malhada, exitRegisteredAt: '2020-01-01T10:00:00.000Z' },
+    };
+
+    const outcome = recordAll(herd, [undo], recording);
+
+    expect(herdOf(outcome)).toEqual(herd);
+  });
+
   it('brings an animal back without its tag when another one uses it now', () => {
     const operations: HerdOperation[] = [
       { type: 'registerAnimal', data: { ...newAnimal, earTag: '27' } },

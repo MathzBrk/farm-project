@@ -14,6 +14,7 @@ export function UndoExitButton({ animal }: { readonly animal: AnimalView }) {
   const [isSaving, setIsSaving] = useState(false);
   const undo = async () => {
     const back = animal.records.animal;
+    if (back.exit === null) return;
     // Another animal may have got the tag since. Then this one comes back without it.
     const owner =
       back.earTag !== null &&
@@ -22,7 +23,10 @@ export function UndoExitButton({ animal }: { readonly animal: AnimalView }) {
         back.earTag,
       );
     setIsSaving(true);
-    const problem = await record([{ type: 'undoExit', data: { animalId: animal.id } }]);
+    const { registeredAt: exitRegisteredAt } = back.exit;
+    const problem = await record([
+      { type: 'undoExit', data: { animalId: animal.id, exitRegisteredAt } },
+    ]);
     setIsSaving(false);
     if (problem === 'NOT_SAVED') toast.error(NOT_SAVED_MESSAGE);
     if (problem !== null) return;
