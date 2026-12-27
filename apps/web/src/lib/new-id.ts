@@ -1,16 +1,21 @@
+/** The first 48 bits of a UUIDv7 are the time in milliseconds. */
+const TIME_DIGITS = 12;
+
 /**
- * A random UUID. `crypto.randomUUID` is not used because it does not exist when a phone opens the
- * app by the address of the computer, without HTTPS.
+ * A random UUIDv7: ids made later sort later. `crypto.randomUUID` is not used because it makes
+ * another version, and does not exist when a phone opens the app by the address of the computer,
+ * without HTTPS.
  */
 export function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const variant = '89ab'.charAt((bytes[8] ?? 0) % 4);
+  const time = Date.now().toString(16).padStart(TIME_DIGITS, '0');
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const random = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const variant = '89ab'.charAt((bytes[9] ?? 0) % 4);
   return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    `4${hex.slice(13, 16)}`,
-    `${variant}${hex.slice(17, 20)}`,
-    hex.slice(20),
+    time.slice(0, 8),
+    time.slice(8),
+    `7${random.slice(0, 3)}`,
+    `${variant}${random.slice(3, 6)}`,
+    random.slice(6, 18),
   ].join('-');
 }
