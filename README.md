@@ -104,7 +104,7 @@ Milestones and what each one delivers are in [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Visual direction and main flows prototyped and approved
 - [x] Data model in PostgreSQL
 - [ ] API and offline sync
-- [ ] PWA with the approved screens
+- [x] PWA with the approved screens (sample data, still without the server)
 - [ ] First version in use on the farm
 - [ ] Demo farm for visitors to try the app
 - [ ] Sign-up for other farms

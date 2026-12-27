@@ -43,7 +43,7 @@ export function AppLayout() {
               to={to}
               aria-current={isCurrent ? 'page' : undefined}
               className={cn(
-                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-[length:min(var(--text-xs),4vw)] font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 isCurrent && 'text-soft-foreground',
               )}
             >
