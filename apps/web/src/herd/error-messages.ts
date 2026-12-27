@@ -13,3 +13,5 @@ export const ERROR_MESSAGES: Record<HerdErrorCode, string> = {
   HAS_LINKED_RECORDS: 'Não dá para mudar: já tem coisa anotada depois disso.',
   BIRTH_FROM_CALVING: 'O nascimento só muda no parto da mãe.',
 };
+
+export const NOT_SAVED_MESSAGE = 'Não deu para salvar neste celular. Tente de novo.';

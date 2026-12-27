@@ -47,7 +47,7 @@ describe('FatherForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: /Não sei/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
-    fireEvent.click(screen.getByRole('link', { name: /Sol/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Sol/ }));
     fireEvent.click(screen.getByRole('link', { name: /Adicionar pai/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Apolo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -73,7 +73,7 @@ describe('FatherForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: /Não sei/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
-    fireEvent.click(screen.getByRole('link', { name: /Sol/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Sol/ }));
     fireEvent.click(screen.getByRole('link', { name: /Adicionar pai/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Apolo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));

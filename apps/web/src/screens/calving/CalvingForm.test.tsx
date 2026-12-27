@@ -25,7 +25,7 @@ describe('CalvingForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha como é o bezerro' })).toBeDisabled();
   });
 
-  it('asks the semen of a cow without an insemination', () => {
+  it('asks the semen of a cow without an insemination', async () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -35,7 +35,7 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByRole('link', { name: /Filho da Boneca/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Filho da Boneca/ })).toBeInTheDocument();
     expect(screen.getByText('Sêmen Radar')).toBeInTheDocument();
   });
 
@@ -50,7 +50,7 @@ describe('CalvingForm', () => {
     expect(screen.queryByRole('button', { name: /Nasceu mais um/ })).not.toBeInTheDocument();
   });
 
-  it('records three calves, one of them stillborn', () => {
+  it('records three calves, one of them stillborn', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -67,7 +67,7 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByRole('link', { name: /Lua/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Lua/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Sol/ })).toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('CalvingForm', () => {
     expect(screen.getByRole('button', { name: 'Esse parto já foi anotado' })).toBeDisabled();
   });
 
-  it('accepts a calving with only a stillborn calf', () => {
+  it('accepts a calving with only a stillborn calf', async () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -136,7 +136,7 @@ describe('CalvingForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
 
-    expect(screen.getByText('1 nasceu morto')).toBeInTheDocument();
+    expect(await screen.findByText('1 nasceu morto')).toBeInTheDocument();
   });
 
   it('takes back a calf added by mistake', () => {

@@ -16,6 +16,9 @@ export interface Sending {
   readonly count: number;
 }
 
+/** Why nothing was saved: a rule of the herd, or a phone that could not write (it may be full). */
+export type RecordProblem = HerdErrorCode | 'NOT_SAVED';
+
 /**
  * Everything a screen reads and records. The sample herd provides it for now; the store on the
  * phone replaces it later, and no screen changes.
@@ -42,11 +45,14 @@ export interface Herd {
 
   /** Why these operations would be refused, or null. Saves nothing. */
   readonly check: (operations: readonly HerdOperation[]) => HerdErrorCode | null;
-  /** Saves all of them or, when one is refused, none. `photos` has the file of each photo id. */
+  /**
+   * Saves all of them or, when one is refused, none. It ends when the phone has written them.
+   * `photos` has the file of each photo id.
+   */
   readonly record: (
     operations: readonly HerdOperation[],
     photos?: ReadonlyMap<string, File>,
-  ) => HerdErrorCode | null;
+  ) => Promise<RecordProblem | null>;
 }
 
 export const HerdContext = createContext<Herd | null>(null);

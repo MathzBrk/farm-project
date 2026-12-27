@@ -73,7 +73,7 @@ describe('InseminationForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByText('Sêmen Trovão')).toBeInTheDocument();
+    expect(await screen.findByText('Sêmen Trovão')).toBeInTheDocument();
     expect(screen.getAllByText('Inseminada')).toHaveLength(2);
     expect(await screen.findByText('Salvo: inseminação')).toBeInTheDocument();
   });

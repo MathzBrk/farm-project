@@ -38,13 +38,13 @@ describe('SettingsScreen', () => {
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
   });
 
-  it('counts a new record as waiting', () => {
+  it('counts a new record as waiting', async () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('O que aconteceu'), { target: { value: 'Tossiu' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
 
-    fireEvent.click(screen.getByRole('link', { name: 'Ajustes' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Ajustes' }));
 
     expect(screen.getByText(/^3 registros ainda não foram/)).toBeInTheDocument();
   });
