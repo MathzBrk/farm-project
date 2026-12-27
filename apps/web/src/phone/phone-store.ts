@@ -94,9 +94,14 @@ export class PhoneStore {
     };
   }
 
-  /** Puts them at the end of the queue. It ends only when they are on the disk. */
-  async add(entries: readonly NewEntry[]): Promise<void> {
+  /**
+   * Puts them at the end of the queue of `personId`. It ends only when they are on the disk, and
+   * fails if someone else entered from another tab: the queue is of who is on the phone.
+   */
+  async add(entries: readonly NewEntry[], personId: string): Promise<void> {
     await this.write(async (tx) => {
+      const session = await tx.objectStore('session').get(ONLY);
+      if (session?.person.id !== personId) throw new Error('Someone else is on this phone now');
       const outbox = tx.objectStore('outbox');
       for (const entry of entries) await outbox.add({ ...entry, state: 'waiting' });
     });
@@ -116,9 +121,14 @@ export class PhoneStore {
     });
   }
 
-  /** `seqs` are the entries that this farm already has: the ones applied before asking for it. */
+  /**
+   * `seqs` are the entries that this farm already has: the ones applied before asking for it.
+   * A farm that is no longer the one of this phone is ignored.
+   */
   async receive(herd: PullResponse, seqs: readonly number[]): Promise<void> {
     await this.write(async (tx) => {
+      const session = await tx.objectStore('session').get(ONLY);
+      if (session?.farm.id !== herd.farm.id) return;
       await tx.objectStore('herd').put(herd, ONLY);
       for (const seq of seqs) await tx.objectStore('outbox').delete(seq);
     });

@@ -2,10 +2,17 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { sampleHerd } from '@/mock/sample-herd';
-import { ANIMAL } from '@/mock/sample-ids';
+import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
 import { aNote, aSession } from '../../test/phone-data';
 import { PhoneStore } from './phone-store';
+
+/** A phone where Rosana already entered. */
+async function phoneOfRosana(): Promise<PhoneStore> {
+  const store = new PhoneStore();
+  await store.signIn(aSession());
+  return store;
+}
 
 const herd = sampleHerd('2026-12-14');
 const [first, second, third] = [aNote('first'), aNote('second'), aNote('third')];
@@ -28,10 +35,10 @@ describe('PhoneStore', () => {
   });
 
   it('keeps the records in the order they were added', async () => {
-    const store = new PhoneStore();
-    await store.add([first, second]);
+    const store = await phoneOfRosana();
+    await store.add([first, second], MEMBER.rosana);
 
-    await store.add([third]);
+    await store.add([third], MEMBER.rosana);
 
     const { queue } = await saved();
     expect(queue).toEqual([
@@ -42,26 +49,26 @@ describe('PhoneStore', () => {
   });
 
   it('adds nothing when one of the records cannot be written', async () => {
-    const store = new PhoneStore();
+    const store = await phoneOfRosana();
 
-    const adding = store.add([first, UNWRITABLE]);
+    const adding = store.add([first, UNWRITABLE], MEMBER.rosana);
 
     await expect(adding).rejects.toThrow();
     expect((await saved()).queue).toEqual([]);
   });
 
   it('still writes after a failure', async () => {
-    const store = new PhoneStore();
-    await store.add([UNWRITABLE]).catch(() => undefined);
+    const store = await phoneOfRosana();
+    await store.add([UNWRITABLE], MEMBER.rosana).catch(() => undefined);
 
-    await store.add([first]);
+    await store.add([first], MEMBER.rosana);
 
     expect((await saved()).queue).toMatchObject([first]);
   });
 
   it('marks what was applied, and takes out what was refused with its notice', async () => {
-    const store = new PhoneStore();
-    await store.add([first, second]);
+    const store = await phoneOfRosana();
+    await store.add([first, second], MEMBER.rosana);
     const notice = { ...second, code: 'AFTER_EXIT' } as const;
 
     await store.settle([
@@ -75,8 +82,8 @@ describe('PhoneStore', () => {
   });
 
   it('does not bring back or repeat what another tab already settled', async () => {
-    const store = new PhoneStore();
-    await store.add([first, second]);
+    const store = await phoneOfRosana();
+    await store.add([first, second], MEMBER.rosana);
     const answer = [
       { seq: 1, isApplied: true, notices: [] },
       { seq: 2, isApplied: false, notices: [{ ...second, code: 'AFTER_EXIT' } as const] },
@@ -92,8 +99,8 @@ describe('PhoneStore', () => {
   });
 
   it('receives the farm and takes out only the records it already has', async () => {
-    const store = new PhoneStore();
-    await store.add([first, second]);
+    const store = await phoneOfRosana();
+    await store.add([first, second], MEMBER.rosana);
 
     await store.receive(herd, [1]);
 
@@ -103,8 +110,8 @@ describe('PhoneStore', () => {
   });
 
   it('asks for the farm again when it cannot read it, and keeps the queue', async () => {
-    const store = new PhoneStore();
-    await store.add([first]);
+    const store = await phoneOfRosana();
+    await store.add([first], MEMBER.rosana);
     await store.receive({ ...herd, animals: 'from another version' } as never, []);
 
     const data = await store.load();
@@ -114,9 +121,8 @@ describe('PhoneStore', () => {
   });
 
   it('keeps everything when the same person enters again', async () => {
-    const store = new PhoneStore();
-    await store.signIn(aSession());
-    await store.add([first]);
+    const store = await phoneOfRosana();
+    await store.add([first], MEMBER.rosana);
 
     const isIn = await store.signIn(aSession({ token: 'new' }));
 
@@ -127,9 +133,8 @@ describe('PhoneStore', () => {
   });
 
   it('keeps another person out while something waits', async () => {
-    const store = new PhoneStore();
-    await store.signIn(aSession());
-    await store.add([first]);
+    const store = await phoneOfRosana();
+    await store.add([first], MEMBER.rosana);
     const before = await saved();
 
     const isIn = await store.signIn(aSession({ person: { id: 'junior', name: 'Junior' } }));
@@ -139,9 +144,8 @@ describe('PhoneStore', () => {
   });
 
   it('gives an empty phone to another person when nothing waits', async () => {
-    const store = new PhoneStore();
-    await store.signIn(aSession());
-    await store.add([first, second]);
+    const store = await phoneOfRosana();
+    await store.add([first, second], MEMBER.rosana);
     await store.receive(herd, []);
     await store.saveRecent([ANIMAL.mimosa]);
     await store.settle([
@@ -160,6 +164,26 @@ describe('PhoneStore', () => {
       queue: [],
       notices: [],
     });
+  });
+
+  it('does not put the records of who was here in the queue of another person', async () => {
+    const store = await phoneOfRosana();
+    const junior = aSession({ person: { id: 'junior', name: 'Junior' } });
+    await new PhoneStore().signIn(junior);
+
+    const adding = store.add([first], MEMBER.rosana);
+
+    await expect(adding).rejects.toThrow();
+    expect((await saved()).queue).toEqual([]);
+  });
+
+  it('ignores a farm that is no longer the one of this phone', async () => {
+    const store = new PhoneStore();
+    await store.signIn(aSession({ farm: { id: 'other', name: 'Outra' } }));
+
+    await store.receive(herd, []);
+
+    expect((await saved()).herd).toBeNull();
   });
 
   it('ends the session and keeps the person', async () => {
@@ -181,8 +205,8 @@ describe('PhoneStore', () => {
   });
 
   it('forgets a notice that was read', async () => {
-    const store = new PhoneStore();
-    await store.add([first]);
+    const store = await phoneOfRosana();
+    await store.add([first], MEMBER.rosana);
     const notice = { ...first, code: 'AFTER_EXIT' } as const;
     await store.settle([{ seq: 1, isApplied: false, notices: [notice, notice] }]);
 
