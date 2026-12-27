@@ -23,3 +23,9 @@ export type OperationData = {
 export type HerdOperation<T extends OperationType = OperationType> = {
   readonly [K in T]: { readonly type: K; readonly data: OperationData[K] };
 }[T];
+
+/** An operation that was recorded: it has an id, and the moment, and is ready for the server. */
+export type RecordedOperation = HerdOperation & {
+  readonly id: string;
+  readonly registeredAt: string;
+};

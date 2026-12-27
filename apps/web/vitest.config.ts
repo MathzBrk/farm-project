@@ -14,6 +14,7 @@ export default defineConfig((configEnv) =>
       // Mock implementations, queued *Once values and vi.stubEnv values never leak between tests
       mockReset: true,
       unstubEnvs: true,
+      unstubGlobals: true,
       coverage: {
         provider: 'v8',
         thresholds: { lines: 80 },
