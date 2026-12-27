@@ -16,7 +16,7 @@ import { useSimulatedSending } from './use-simulated-sending';
 const SAMPLE_URLS = new Map(SAMPLE_PHOTOS.map(({ id, urls }) => [id, urls]));
 
 /** Keeps the sample herd in memory: a reload starts it over. */
-export function HerdProvider({ children }: { readonly children: ReactNode }) {
+export function SampleHerd({ children }: { readonly children: ReactNode }) {
   const [today, setToday] = useState(() => localDateOf(new Date()));
   const [data, setData] = useState(() => sampleHerd(today));
   const [photoUrls, setPhotoUrls] = useState<ReadonlyMap<string, PhotoUrls>>(SAMPLE_URLS);

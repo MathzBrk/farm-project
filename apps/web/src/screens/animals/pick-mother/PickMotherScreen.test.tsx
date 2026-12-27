@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../../test/start-at';
 
@@ -10,7 +11,7 @@ describe('PickMotherScreen', () => {
   it('lists every female that can calve, the pregnant ones first', () => {
     startAt('/animals/pick-mother');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     const states = screen
       .getAllByRole('listitem')
@@ -21,7 +22,7 @@ describe('PickMotherScreen', () => {
 
   it('starts the calving of the cow that was tapped', () => {
     startAt('/');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Parto' }));
 
     fireEvent.click(screen.getByRole('link', { name: /Boneca/ }));
@@ -32,7 +33,7 @@ describe('PickMotherScreen', () => {
 
   it('gives up', () => {
     startAt('/animals/pick-mother');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
@@ -42,7 +43,7 @@ describe('PickMotherScreen', () => {
   it('says when no female has the typed name', () => {
     startAt('/animals/pick-mother?q=xyz');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByText('Nenhuma fêmea com esse nome ou número.')).toBeInTheDocument();
   });

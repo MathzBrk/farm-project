@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -10,7 +11,7 @@ describe('EventsScreen', () => {
   it('counts the animals of each topic', () => {
     startAt('/events');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     const tiles = screen.getAllByRole('listitem').map(({ textContent }) => textContent);
     expect(tiles).toEqual([
@@ -25,7 +26,7 @@ describe('EventsScreen', () => {
 
   it('still counts who calved this year after she leaves', () => {
     startAt(`/animals/${ANIMAL.mimosa}/exit`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Morreu/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
 
@@ -36,7 +37,7 @@ describe('EventsScreen', () => {
 
   it('counts an exit right after it is recorded', () => {
     startAt(`/animals/${ANIMAL.estrela}/exit`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Morreu/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Salvar/ }));
 

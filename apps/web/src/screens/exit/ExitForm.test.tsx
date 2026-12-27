@@ -7,6 +7,7 @@ import { animalViews } from '@/herd/animal-view';
 import { HerdContext } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { aHerd } from '../../../test/a-herd';
 import { anAnimal } from '../../../test/an-animal';
@@ -16,7 +17,7 @@ import { UndoExitButton } from './UndoExitButton';
 describe('ExitForm', () => {
   it('asks first what happened', () => {
     startAt(`/animals/${ANIMAL.boneca}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: 'Vendeu ou morreu' }));
 
@@ -26,7 +27,7 @@ describe('ExitForm', () => {
 
   it('records a sale with its price and buyer', async () => {
     startAt(`/animals/${ANIMAL.boneca}/exit`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: 'Vendeu' }));
     fireEvent.change(screen.getByLabelText('Por quanto?'), { target: { value: '4.800,50' } });
     fireEvent.change(screen.getByLabelText('Para quem?'), { target: { value: 'o vizinho' } });
@@ -40,7 +41,7 @@ describe('ExitForm', () => {
 
   it('records a death without a cause', async () => {
     startAt(`/animals/${ANIMAL.fumaca}/exit`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: 'Morreu' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -51,7 +52,7 @@ describe('ExitForm', () => {
 
   it('does not take a price that is not a number', () => {
     startAt(`/animals/${ANIMAL.boneca}/exit`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: 'Vendeu' }));
 
     fireEvent.change(screen.getByLabelText('Por quanto?'), { target: { value: 'cinco mil' } });
@@ -63,7 +64,7 @@ describe('ExitForm', () => {
 describe('UndoExitButton', () => {
   it('brings the animal back', async () => {
     startAt(`/animals/${ANIMAL.malhada}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: 'Foi engano? Desfazer' }));
 

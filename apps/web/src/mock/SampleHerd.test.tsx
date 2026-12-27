@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 
-import { HerdProvider } from './HerdProvider';
 import { ANIMAL } from './sample-ids';
+import { SampleHerd } from './SampleHerd';
 
 function Reader() {
   const { today, farm, member, animals } = useHerd();
@@ -38,14 +38,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('HerdProvider', () => {
+describe('SampleHerd', () => {
   it('gives the herd of the day of the phone', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
 
     render(
-      <HerdProvider>
+      <SampleHerd>
         <Reader />
-      </HerdProvider>,
+      </SampleHerd>,
     );
 
     expect(screen.getByText('2026-12-14, Fazenda Boa Vista, Rosana, 12')).toBeInTheDocument();
@@ -54,9 +54,9 @@ describe('HerdProvider', () => {
   it('moves to the new day when the phone shows the app again', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 22) });
     render(
-      <HerdProvider>
+      <SampleHerd>
         <Reader />
-      </HerdProvider>,
+      </SampleHerd>,
     );
     vi.setSystemTime(new Date(2026, 11, 15, 7));
 
@@ -69,9 +69,9 @@ describe('HerdProvider', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
 
     render(
-      <HerdProvider>
+      <SampleHerd>
         <Recorder takenOn="2026-12-15" />
-      </HerdProvider>,
+      </SampleHerd>,
     );
 
     expect(screen.getByText('DATE_IN_FUTURE, sem foto')).toBeInTheDocument();
@@ -81,9 +81,9 @@ describe('HerdProvider', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
     vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:cow' });
     render(
-      <HerdProvider>
+      <SampleHerd>
         <Recorder takenOn="2026-12-14" />
-      </HerdProvider>,
+      </SampleHerd>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -94,9 +94,9 @@ describe('HerdProvider', () => {
   it('saves nothing when the domain refuses it', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 8) });
     render(
-      <HerdProvider>
+      <SampleHerd>
         <Recorder takenOn="2026-12-15" />
-      </HerdProvider>,
+      </SampleHerd>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));

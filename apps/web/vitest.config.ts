@@ -19,7 +19,7 @@ export default defineConfig((configEnv) =>
         thresholds: { lines: 80 },
         // Files no test imports still count, because `include` lists every source file.
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/main.tsx'],
       },
     },
   }),

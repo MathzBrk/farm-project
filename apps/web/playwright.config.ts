@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const URL = 'http://localhost:4174';
+const SAMPLE = '--mode sample --outDir dist/sample';
 const phone = { viewport: { width: 390, height: 844 }, locale: 'pt-BR' };
 
-// Runs the built app, the way the family uses it. The app needs no server: its data is a sample.
+// Runs the sample build: every screen, with the herd of the design and no server.
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
@@ -16,7 +17,7 @@ export default defineConfig({
   ],
   webServer: {
     // Vite refuses a second preview of the project, and the developer may have one open on a phone.
-    command: 'pnpm build && pnpm preview --port 4174 --strictPort --bypass-lock',
+    command: `pnpm build ${SAMPLE} && pnpm preview ${SAMPLE} --port 4174 --strictPort --bypass-lock`,
     url: URL,
     reuseExistingServer: false,
   },

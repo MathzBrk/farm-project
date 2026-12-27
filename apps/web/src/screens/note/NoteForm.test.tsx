@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -10,7 +11,7 @@ describe('NoteForm', () => {
   it('says in whose name the note will be and waits for a text', () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Anotar sobre a Mimosa' })).toBeInTheDocument();
     expect(screen.getByText('Vai ficar no nome de Rosana.')).toBeInTheDocument();
@@ -19,7 +20,7 @@ describe('NoteForm', () => {
 
   it('does not take a blank text', () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByLabelText('O que aconteceu'), { target: { value: '  \n ' } });
 
@@ -28,7 +29,7 @@ describe('NoteForm', () => {
 
   it('waits for the date of another day', () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('O que aconteceu'), { target: { value: 'Tossiu' } });
 
     fireEvent.click(screen.getByRole('radio', { name: 'Outro dia' }));
@@ -38,7 +39,7 @@ describe('NoteForm', () => {
 
   it('puts the note first on the profile', async () => {
     startAt(`/animals/${ANIMAL.mimosa}?tab=notes`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Anotar sobre a Mimosa' }));
     fireEvent.change(screen.getByLabelText('O que aconteceu'), {
       target: { value: 'Tomou a vacina.' },

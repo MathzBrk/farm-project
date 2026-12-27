@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../../test/start-at';
 
 describe('CalvingDoneScreen', () => {
   it('shows the parents', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
 
@@ -22,7 +23,7 @@ describe('CalvingDoneScreen', () => {
 
   it('opens the profile of the calf', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
@@ -35,7 +36,7 @@ describe('CalvingDoneScreen', () => {
 
   it('counts twins', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
     screen.getAllByRole('radio', { name: 'Macho' }).forEach((choice) => {
@@ -49,7 +50,7 @@ describe('CalvingDoneScreen', () => {
 
   it('does not celebrate when no calf lived', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
 
@@ -62,7 +63,7 @@ describe('CalvingDoneScreen', () => {
   it('says that a calving does not exist', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving/nenhum`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('heading', { name: 'Não achamos este parto.' })).toBeInTheDocument();
   });

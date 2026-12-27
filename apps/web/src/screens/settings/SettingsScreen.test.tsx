@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -16,7 +17,7 @@ describe('SettingsScreen', () => {
 
   it('opens from the home screen, with the farm and who uses the app', () => {
     startAt('/');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: 'Ajustes de Rosana' }));
 
@@ -29,7 +30,7 @@ describe('SettingsScreen', () => {
   it('says calmly what is waiting, without a mark on the tab', () => {
     startAt('/settings');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
       '2 registros ainda não foram para os outros celulares.',
@@ -39,7 +40,7 @@ describe('SettingsScreen', () => {
 
   it('counts a new record as waiting', () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('O que aconteceu'), { target: { value: 'Tossiu' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
 
@@ -51,7 +52,7 @@ describe('SettingsScreen', () => {
   it('sends everything when there is internet', () => {
     startAt('/settings');
     vi.useFakeTimers({ now: new Date() });
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
 
     act(() => {
@@ -66,7 +67,7 @@ describe('SettingsScreen', () => {
     startAt('/settings');
     vi.useFakeTimers({ now: new Date() });
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
 
     act(() => {
@@ -83,7 +84,7 @@ describe('SettingsScreen', () => {
     startAt('/settings');
     vi.useFakeTimers({ now: new Date() });
     const isOnline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
     act(() => {
       vi.advanceTimersByTime(A_WHILE);

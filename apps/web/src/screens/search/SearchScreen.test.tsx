@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -11,7 +12,7 @@ const listed = () => screen.queryAllByRole('listitem').map((row) => row.textCont
 describe('SearchScreen', () => {
   it('starts with the last animals opened', () => {
     startAt(`/animals/${ANIMAL.fumaca}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     window.history.pushState(null, '', '/search');
     fireEvent.popState(window);
@@ -22,7 +23,7 @@ describe('SearchScreen', () => {
 
   it('shows the results while the person types, with the reason', () => {
     startAt('/search');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Procurar' }), {
       target: { value: '31' },
@@ -35,7 +36,7 @@ describe('SearchScreen', () => {
 
   it('uses the name it suggested', () => {
     startAt('/search?q=estrla');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: 'Você quis dizer Estrela?' }));
 
@@ -47,14 +48,14 @@ describe('SearchScreen', () => {
   it('says what else to try when nothing was found', () => {
     startAt('/search?q=trator');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('status')).toHaveTextContent('Nenhum animal encontrado.');
   });
 
   it('clears the text and is ready to type again', () => {
     startAt('/search?q=trator');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
 
@@ -64,7 +65,7 @@ describe('SearchScreen', () => {
 
   it('goes back to the start when the app was opened here, even after typing', () => {
     startAt('/search');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByRole('textbox', { name: 'Procurar' }), {
       target: { value: 'mimosa' },
     });

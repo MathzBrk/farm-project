@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
 describe('WeaningForm', () => {
   it('weans a calf from its own profile', async () => {
     startAt(`/animals/${ANIMAL.pintada}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Desmamou' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -20,7 +21,7 @@ describe('WeaningForm', () => {
 
   it("weans a calf from its mother's profile, and goes back there", async () => {
     startAt(`/animals/${ANIMAL.mimosa}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Pintada desmamou' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -14,7 +15,7 @@ describe('CalvingForm', () => {
 
   it('asks two steps when the insemination tells the semen', () => {
     startAt(`/animals/${ANIMAL.estrela}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Registrar parto' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -26,7 +27,7 @@ describe('CalvingForm', () => {
 
   it('asks the semen of a cow without an insemination', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -40,7 +41,7 @@ describe('CalvingForm', () => {
 
   it('offers three calves at most', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
 
@@ -51,7 +52,7 @@ describe('CalvingForm', () => {
 
   it('records three calves, one of them stillborn', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
     fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
@@ -72,7 +73,7 @@ describe('CalvingForm', () => {
 
   it('asks no name and no photo of a stillborn calf', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
@@ -83,7 +84,7 @@ describe('CalvingForm', () => {
 
   it('does not ask the semen when no calf lived and there is no insemination', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
@@ -93,7 +94,7 @@ describe('CalvingForm', () => {
 
   it('waits for an answer about the semen, so a double tap does not skip it', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
 
@@ -104,7 +105,7 @@ describe('CalvingForm', () => {
 
   it('goes on after going back with a photo and no sex', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Tirar foto'), {
       target: { files: [new File(['calf'], 'calf.jpg', { type: 'image/jpeg' })] },
@@ -117,7 +118,7 @@ describe('CalvingForm', () => {
 
   it('refuses a second calving on the same day', () => {
     startAt(`/animals/${ANIMAL.mimosa}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Outro dia/ }));
 
     fireEvent.change(screen.getByLabelText('Quando nasceu? Data'), {
@@ -129,7 +130,7 @@ describe('CalvingForm', () => {
 
   it('accepts a calving with only a stillborn calf', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Nasceu morto' }));
 
@@ -140,7 +141,7 @@ describe('CalvingForm', () => {
 
   it('takes back a calf added by mistake', () => {
     startAt(`/animals/${ANIMAL.estrela}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('button', { name: /Nasceu mais um/ }));
 
@@ -151,7 +152,7 @@ describe('CalvingForm', () => {
 
   it('goes back one step and keeps the answers', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Ontem/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
@@ -162,7 +163,7 @@ describe('CalvingForm', () => {
 
   it('stops at the first step when the day has not come', () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('radio', { name: /Outro dia/ }));
 
     fireEvent.change(screen.getByLabelText('Quando nasceu? Data'), {

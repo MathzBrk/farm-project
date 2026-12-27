@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -16,7 +17,7 @@ describe('NewAnimalForm', () => {
 
   it('starts from the home screen and can skip the photo', () => {
     startAt('/');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Novo animal' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Pular, tiro depois' }));
@@ -26,7 +27,7 @@ describe('NewAnimalForm', () => {
 
   it('blocks a tag in use, however it is written, and shows its animal', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
 
     fireEvent.change(screen.getByLabelText('Número do brinco'), { target: { value: '31' } });
@@ -37,7 +38,7 @@ describe('NewAnimalForm', () => {
 
   it('accepts the tag of an animal that left', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
 
     fireEvent.change(screen.getByLabelText('Número do brinco'), { target: { value: '027' } });
@@ -47,7 +48,7 @@ describe('NewAnimalForm', () => {
 
   it('only warns about a repeated name', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
 
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'mimosa ' } });
@@ -60,7 +61,7 @@ describe('NewAnimalForm', () => {
 
   it('registers an animal that was already here, with only its sex', async () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
@@ -75,7 +76,7 @@ describe('NewAnimalForm', () => {
 
   it('puts a calf born here in the history of its mother', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Da galeria'), {
       target: { files: [new File(['calf'], 'calf.jpg', { type: 'image/jpeg' })] },
     });
@@ -103,7 +104,7 @@ describe('NewAnimalForm', () => {
 
   it('takes "Não sei" for the mother, and shows a cow born years ago as an adult', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
@@ -122,7 +123,7 @@ describe('NewAnimalForm', () => {
 
   it('does not skip a step on a double tap', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }), { detail: 1 });
 
     fireEvent.click(screen.getByRole('button', { name: goOn }), { detail: 2 });
@@ -132,7 +133,7 @@ describe('NewAnimalForm', () => {
 
   it('keeps the answers of a step when going back to it', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Lua' } });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
@@ -144,7 +145,7 @@ describe('NewAnimalForm', () => {
 
   it('offers a mother that already left, after the others', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
@@ -160,7 +161,7 @@ describe('NewAnimalForm', () => {
 
   it('asks how the animal came to be here before saving', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));
@@ -172,7 +173,7 @@ describe('NewAnimalForm', () => {
 
   it('asks the mother of an animal born here', () => {
     startAt('/animals/new');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));

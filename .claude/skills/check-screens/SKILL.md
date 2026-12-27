@@ -8,7 +8,7 @@ Unit tests do not draw the screen. This check finds what they miss: cut buttons,
 ## 1. Start the app
 
 ```sh
-pnpm --filter @family-herd/web dev
+pnpm --filter @family-herd/web dev --mode sample
 ```
 
 It answers on `http://localhost:5173`. Run it in the background and stop it at the end. The data is a sample in memory: reloading starts it over.

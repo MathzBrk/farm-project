@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../test/start-at';
 
@@ -17,7 +18,7 @@ describe('PhotoForm', () => {
   it('offers the camera and the gallery, and waits for a photo', () => {
     startAt(`/animals/${ANIMAL.morena}/record/photo`);
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByLabelText('Tirar foto')).toHaveAttribute('capture', 'environment');
     expect(screen.getByLabelText('Da galeria')).not.toHaveAttribute('capture');
@@ -26,7 +27,7 @@ describe('PhotoForm', () => {
 
   it('shows the photo before saving', () => {
     startAt(`/animals/${ANIMAL.morena}/record/photo`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByLabelText('Da galeria'), { target: { files: [photo] } });
 
@@ -36,7 +37,7 @@ describe('PhotoForm', () => {
 
   it('becomes the photo of the profile', async () => {
     startAt(`/animals/${ANIMAL.morena}`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Foto' }));
     fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
 
@@ -48,7 +49,7 @@ describe('PhotoForm', () => {
 
   it('goes together with an event', async () => {
     startAt(`/animals/${ANIMAL.estrela31}/record/pregnancy`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -62,7 +63,7 @@ describe('PhotoForm', () => {
     ['Da galeria', 'the day of the event', '13/12/2026'],
   ])('dates the photo of "%s" as of %s', async (source, _, date) => {
     startAt(`/animals/${ANIMAL.estrela31}?tab=history`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('link', { name: 'Ficou prenhe' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Ontem' }));
     fireEvent.change(screen.getByLabelText(source), { target: { files: [photo] } });

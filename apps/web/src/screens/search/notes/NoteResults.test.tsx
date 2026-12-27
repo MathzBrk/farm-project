@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/App';
 import { ANIMAL } from '@/mock/sample-ids';
+import { SampleHerd } from '@/mock/SampleHerd';
 
 import { startAt } from '../../../../test/start-at';
 
 describe('NoteResults', () => {
   it('opens from the search, with every note', () => {
     startAt('/search');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Anotações' }));
 
@@ -19,7 +20,7 @@ describe('NoteResults', () => {
 
   it('highlights the searched word as it was written', () => {
     startAt('/search?in=notes');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByLabelText('Procurar'), { target: { value: 'remedio' } });
 
@@ -31,14 +32,14 @@ describe('NoteResults', () => {
   it('says when nothing has the word', () => {
     startAt('/search?in=notes&q=zzz');
 
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     expect(screen.getByRole('status')).toHaveTextContent('Nenhuma anotação com isso.');
   });
 
   it('filters by animal, period and author together', () => {
     startAt('/search?in=notes');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Filtrar anotações' }));
     fireEvent.click(sheet.getByRole('radio', { name: 'Mimosa' }));
@@ -55,7 +56,7 @@ describe('NoteResults', () => {
 
   it('clears the whole filter at once', () => {
     startAt(`/search?in=notes&animal=${ANIMAL.mimosa}&period=week`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
@@ -66,7 +67,7 @@ describe('NoteResults', () => {
 
   it('gives the focus back to "Filtrar" after the filter is cleared', async () => {
     startAt('/search?in=notes&period=week');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Esta semana' }));
     fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
 
@@ -79,7 +80,7 @@ describe('NoteResults', () => {
 
   it('tells two animals with the same name apart by the tag', async () => {
     startAt(`/animals/${ANIMAL.estrela31}/note`);
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('O que aconteceu'), { target: { value: 'Mansa.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
     await screen.findByText('Anotação guardada');
@@ -95,7 +96,7 @@ describe('NoteResults', () => {
 
   it('opens the notes of the animal', () => {
     startAt('/search?in=notes&q=brucelose');
-    render(<App />);
+    render(<App />, { wrapper: SampleHerd });
 
     fireEvent.click(screen.getByRole('link', { name: /Pintada/ }));
 
