@@ -7,7 +7,7 @@ import { MEMBER } from '@/mock/sample-ids';
 import { aNote, aSession, aSignIn, noteOf } from '../../test/phone-data';
 import { FakeApi } from './api.fake';
 import { Phone } from './phone';
-import { PhoneStore } from './phone-store';
+import { type PhoneData, type PhoneSession, PhoneStore } from './phone-store';
 
 const now = () => new Date('2026-12-14T15:00:00.000Z');
 const herd = sampleHerd('2026-12-14');
@@ -54,10 +54,11 @@ describe('Phone.signIn', () => {
     const phone = await openPhone(newApi());
 
     const problem = await phone.signIn({ code: 'ROSANA' });
-    await phone.sync();
 
     expect(problem).toBeNull();
-    expect(phone.getSnapshot()).toMatchObject({ session: { person: { name: 'Rosana' } }, herd });
+    await vi.waitFor(() => {
+      expect(phone.getSnapshot()).toMatchObject({ session: { person: { name: 'Rosana' } }, herd });
+    });
   });
 
   it.each(['unreachable', 'too-many-attempts', 'failed'] as const)(
@@ -96,6 +97,33 @@ describe('Phone.signIn', () => {
     expect(problem).toEqual({ reason: 'not-saved' });
   });
 
+  it('lets the person in when only reading the phone again fails', async () => {
+    class ClosingStore extends PhoneStore {
+      private isClosed = false;
+
+      override async signIn(session: PhoneSession): Promise<boolean> {
+        const isIn = await super.signIn(session);
+        this.isClosed = true;
+        return isIn;
+      }
+
+      override load(): Promise<PhoneData> {
+        if (!this.isClosed) return super.load();
+        this.isClosed = false;
+        return Promise.reject(new DOMException('Closed', 'InvalidStateError'));
+      }
+    }
+    const phone = new Phone(new ClosingStore(), newApi(), now);
+    await phone.open();
+
+    const problem = await phone.signIn({ code: 'ROSANA' });
+
+    expect(problem).toBeNull();
+    await vi.waitFor(() => {
+      expect(phone.getSnapshot().herd).toEqual(herd);
+    });
+  });
+
   it('keeps showing and recording after the session ends', async () => {
     const api = newApi();
     api.sessions.clear();
@@ -115,10 +143,11 @@ describe('Phone.signIn', () => {
     const phone = await phoneOfRosana(api, { token: null, waiting: 2 });
 
     await phone.signIn({ code: 'ROSANA' });
-    await phone.sync();
 
+    await vi.waitFor(() => {
+      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    });
     expect(notesIn(api.farm)).toBe(2);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
   });
 
   it('keeps everything as it was when someone else tries to enter', async () => {

@@ -106,6 +106,19 @@ describe('PhoneStore', () => {
     expect(notices).toHaveLength(1);
   });
 
+  it('keeps a warning that only this tab received', async () => {
+    const store = await phoneOfRosana();
+    await store.add([first], aSession());
+    await new PhoneStore().settle([{ seq: 1, isApplied: true, notices: [] }]);
+    const notice = { ...first, code: 'EAR_TAG_TAKEN' } as const;
+
+    await store.settle([{ seq: 1, isApplied: true, notices: [notice] }]);
+
+    const { queue, notices } = await saved();
+    expect(queue).toEqual([{ ...first, seq: 1, state: 'applied' }]);
+    expect(notices).toEqual([{ ...notice, id: 1 }]);
+  });
+
   it('receives the farm and takes out only the records it already has', async () => {
     const store = await phoneOfRosana();
     await store.add([first, second], aSession());

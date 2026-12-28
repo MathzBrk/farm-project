@@ -119,15 +119,19 @@ export class PhoneStore {
     });
   }
 
-  /** Another tab may have settled the same entry already: its notices are not repeated. */
+  /**
+   * Another tab may have settled the same entry already. A refusal is then not repeated. The
+   * warnings of an accepted one are kept: the server gives them only once, to one of the tabs.
+   */
   async settle(settlements: readonly Settlement[]): Promise<void> {
     await this.write(async (tx) => {
       const outbox = tx.objectStore('outbox');
       for (const { seq, isApplied, notices } of settlements) {
         const entry = await outbox.get(seq);
-        if (entry?.state !== 'waiting') continue;
-        if (isApplied) await outbox.put({ ...entry, state: 'applied' });
-        else await outbox.delete(seq);
+        const isWaiting = entry?.state === 'waiting';
+        if (!isWaiting && !isApplied) continue;
+        if (isWaiting && isApplied) await outbox.put({ ...entry, state: 'applied' });
+        if (!isApplied) await outbox.delete(seq);
         for (const notice of notices) await tx.objectStore('notices').add(notice);
       }
     });

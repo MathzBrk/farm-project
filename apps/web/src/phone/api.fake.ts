@@ -80,10 +80,10 @@ export class FakeApi implements SyncApi {
     return { ok: true, value: farm };
   }
 
-  /** The same operation again gets the same answer, and is not recorded twice. */
+  /** The same operation again is not recorded twice. As in the server, it brings no warning. */
   private apply(operation: RecordedOperation, registeredBy: string): Result {
     const known = this.results.get(operation.id);
-    if (known) return known;
+    if (known) return known.status === 'applied' ? { ...known, warnings: [] } : known;
     const result = this.record(operation, registeredBy);
     this.results.set(operation.id, result);
     return result;
@@ -95,17 +95,19 @@ export class FakeApi implements SyncApi {
     const outcome = recordAll(this.farm, [operation], { today, registeredBy, registeredAt });
     if (!outcome.ok) return { operationId, status: 'rejected', code: outcome.error };
     this.farm = outcome.value;
-    const warnings = tagged(operation)
-      .filter((animalId) => this.farm.animals.find(({ id }) => id === animalId)?.earTag === null)
-      .map((animalId) => ({ code: 'EAR_TAG_TAKEN' as const, animalId }));
+    const warnings = this.farm.animals
+      .filter(({ id, earTag }) => (tagsIn(operation).get(id) ?? earTag) !== earTag)
+      .map(({ id: animalId }) => ({ code: 'EAR_TAG_TAKEN' as const, animalId }));
     return { operationId, status: 'applied', warnings };
   }
 }
 
-/** The animals that an operation gives an ear tag to. */
-function tagged({ type, data }: RecordedOperation): string[] {
+/** The ear tag that an operation gives to each animal. */
+function tagsIn({ type, data }: RecordedOperation): Map<string, string | null> {
   if (type === 'registerCalving') {
-    return data.calves.filter(({ earTag }) => earTag !== null).map(({ animalId }) => animalId);
+    return new Map(data.calves.map(({ animalId, earTag }) => [animalId, earTag]));
   }
-  return type === 'registerAnimal' && data.earTag !== null ? [data.animalId] : [];
+  if (type === 'registerAnimal') return new Map([[data.animalId, data.earTag]]);
+  if (type === 'updateAnimal') return new Map([[data.animalId, data.changes.earTag ?? null]]);
+  return new Map();
 }
