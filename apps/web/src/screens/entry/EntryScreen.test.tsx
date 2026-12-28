@@ -122,6 +122,41 @@ describe('EntryScreen', () => {
     expect(screen.getByText(/^Este link já foi usado ou venceu/)).toBeInTheDocument();
   });
 
+  it.each<[SignInProblem, RegExp]>([
+    [{ reason: 'send-first', count: 1 }, /abra o link do convite de novo/],
+    [{ reason: 'not-saved' }, /Digite o código do convite\./],
+  ])('says how to go on after the link: %o', async (problem, message) => {
+    openAt('/entrar#the-token');
+    const { signIn } = aSignInThatSays(problem);
+    render(<EntryScreen signIn={signIn} onEntered={vi.fn()} onClose={null} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('forgets the answer of an old link when a new one is opened', async () => {
+    let answerOldLink: (problem: SignInProblem) => void = () => undefined;
+    const signIn = () =>
+      new Promise<SignInProblem>((resolve) => {
+        answerOldLink = resolve;
+      });
+    openAt('/entrar#old');
+    render(<EntryScreen signIn={signIn} onEntered={vi.fn()} onClose={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    openAt('/entrar#new');
+    fireEvent(window, new HashChangeEvent('hashchange'));
+
+    await act(async () => {
+      answerOldLink({ reason: 'unauthenticated' });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+    expect(screen.queryByLabelText('Código do convite')).not.toBeInTheDocument();
+    expect(screen.queryByText(/já foi usado/)).not.toBeInTheDocument();
+  });
+
   it('keeps the link when there is no internet', async () => {
     openAt('/entrar#the-token');
     const { requests, signIn } = aSignInThatSays({ reason: 'unreachable' });

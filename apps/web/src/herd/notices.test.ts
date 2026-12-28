@@ -65,15 +65,44 @@ describe('noticeOf', () => {
     });
   });
 
-  it('says that an animal was kept without its tag', () => {
+  it('says that a new animal was kept without its tag', () => {
+    const arrival = recorded({
+      type: 'registerAnimal',
+      data: {
+        animalId: 'lua',
+        name: 'Lua',
+        earTag: '15',
+        sex: 'F',
+        breed: null,
+        bornOn: null,
+        motherId: null,
+        calvingId: null,
+        fatherName: null,
+      },
+    });
+
     const notice = noticeOf(
-      { id: 7, operation: insemination, animal: 'Lua', code: 'EAR_TAG_TAKEN' },
+      { id: 7, operation: arrival, animal: 'Lua', code: 'EAR_TAG_TAKEN' },
       TODAY,
     );
 
     expect(notice.reason).toBe(
       'Foi guardado, mas ficou sem brinco: esse número já é de outro animal.',
     );
+  });
+
+  it('says that a changed tag stayed as it was', () => {
+    const change = recorded({
+      type: 'updateAnimal',
+      data: { animalId: 'lua', changes: { earTag: '15' } },
+    });
+
+    const notice = noticeOf(
+      { id: 7, operation: change, animal: 'nº 12', code: 'EAR_TAG_TAKEN' },
+      TODAY,
+    );
+
+    expect(notice.reason).toBe('O número do brinco não mudou: esse número já é de outro animal.');
   });
 
   it.each(WITH_A_DAY)('shows the day it happened: %s', (title, operation) => {

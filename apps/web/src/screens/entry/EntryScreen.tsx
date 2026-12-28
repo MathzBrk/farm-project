@@ -20,23 +20,20 @@ interface EntryScreenProps {
 
 /** Who is on this phone. It is asked once: with the link of the invitation, or with its code. */
 export function EntryScreen({ signIn, onEntered, onClose }: EntryScreenProps) {
-  const { link, forgetLink } = useLink();
+  const { link, message, showProblem } = useAttempt();
   const [code, setCode] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const isCodeMissing = link === null && code.trim() === '';
 
   const enter = async () => {
     setIsBusy(true);
-    setMessage(null);
     const problem = await signIn(link === null ? { code } : { link });
     if (!problem) {
       onEntered();
       return;
     }
     setIsBusy(false);
-    setMessage(entryMessage(problem, link !== null));
-    if (isLinkUsed(problem)) forgetLink();
+    showProblem(problem, link);
   };
 
   return (
@@ -68,7 +65,7 @@ export function EntryScreen({ signIn, onEntered, onClose }: EntryScreenProps) {
           />
         )}
         <p role="alert" className="text-xl font-semibold text-destructive-foreground">
-          {message}
+          {isBusy ? null : message}
         </p>
         <div className="mt-auto flex flex-col gap-2.5">
           <Button type="submit" size="lg" disabled={isBusy || isCodeMissing}>
@@ -94,16 +91,19 @@ function buttonText(isBusy: boolean, isCodeMissing: boolean): string {
 const isLinkUsed = ({ reason }: SignInProblem) =>
   reason === 'unauthenticated' || reason === 'someone-else' || reason === 'not-saved';
 
-/** The token of the link. It leaves the address as soon as it is read, so nobody copies it. */
-function useLink() {
-  const [link, setLink] = useState(linkInAddress);
+/**
+ * What is being tried, and why it did not work. The token of the link leaves the address as soon
+ * as it is read, so nobody copies it.
+ */
+function useAttempt() {
+  const [{ link, message }, setAttempt] = useState<Attempt>(newAttempt);
   useEffect(() => {
     const hideLink = () => {
       window.history.replaceState(null, '', window.location.pathname);
     };
     // The link was opened with this screen already open: the page does not load again.
     const readAgain = () => {
-      setLink(linkInAddress());
+      setAttempt(newAttempt());
       hideLink();
     };
     hideLink();
@@ -112,13 +112,26 @@ function useLink() {
       window.removeEventListener('hashchange', readAgain);
     };
   }, []);
-  return {
-    link,
-    forgetLink: () => {
-      setLink(null);
-    },
+  const showProblem = (problem: SignInProblem, tried: string | null) => {
+    setAttempt((current) => {
+      // Another link was opened in the meantime: this answer is not about it.
+      if (current.link !== tried) return current;
+      return {
+        link: isLinkUsed(problem) ? null : tried,
+        message: entryMessage(problem, tried !== null),
+      };
+    });
   };
+  return { link, message, showProblem };
 }
+
+interface Attempt {
+  /** Null to ask for the code. */
+  readonly link: string | null;
+  readonly message: string | null;
+}
+
+const newAttempt = (): Attempt => ({ link: linkInAddress(), message: null });
 
 function linkInAddress(): string | null {
   const { pathname, hash } = window.location;
