@@ -21,6 +21,7 @@
     "typecheck:root": "tsc -p tsconfig.json",
     "db:migrate": "pnpm --filter @family-herd/api db:migrate",
     "e2e": "pnpm --filter @family-herd/web e2e",
+    "e2e:phone": "turbo run build && node scripts/e2e-phone.ts",
     "smoke": "turbo run build && node scripts/smoke.ts",
     "knip": "knip",
     "test:root": "vitest run",
