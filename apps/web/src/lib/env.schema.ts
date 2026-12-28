@@ -2,11 +2,18 @@ import { z } from 'zod';
 
 const LogLevel = z.enum(['debug', 'info', 'warn', 'error']);
 
+/** A path or a slash at the end would break every address of the API. */
+const isOriginOrEmpty = (value: string) =>
+  value === '' || (URL.canParse(value) && new URL(value).origin === value);
+
 const WebEnvSchema = z
   .object({
     MODE: z.string(),
     VITE_LOG_LEVEL: LogLevel.optional(),
-    VITE_API_URL: z.union([z.literal(''), z.url()]).default(''),
+    VITE_API_URL: z
+      .string()
+      .refine(isOriginOrEmpty, 'Only the origin, as in https://api.farm')
+      .default(''),
   })
   .transform(({ MODE, VITE_LOG_LEVEL, VITE_API_URL }) => ({
     VITE_API_URL,
