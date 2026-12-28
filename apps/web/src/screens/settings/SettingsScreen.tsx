@@ -1,8 +1,10 @@
 import { MemberInitial } from '@/components/MemberInitial';
-import { Button } from '@/components/ui/button';
 import { animalCount } from '@/herd/animal-labels';
 import { isOnFarm } from '@/herd/animal-view';
 import { useHerd } from '@/herd/herd-context';
+
+import { Notices } from './Notices';
+import { SendingCard } from './SendingCard';
 
 /** "Ajustes": the farm, who uses the app and whether the family already has the records. */
 export function SettingsScreen() {
@@ -11,7 +13,8 @@ export function SettingsScreen() {
   return (
     <div className="flex flex-col gap-4.5 px-5 pt-6 pb-7">
       <h1 className="text-7xl font-bold tracking-tight">Ajustes</h1>
-      <Sending />
+      <Notices />
+      <SendingCard />
       <section className="flex flex-col gap-1.5 rounded-lg border p-4">
         <h2 className="text-3xl font-semibold">{farm.name}</h2>
         <p className="text-lg text-muted-foreground">
@@ -39,33 +42,3 @@ export function SettingsScreen() {
     </div>
   );
 }
-
-function Sending() {
-  const { sending, sendNow } = useHerd();
-  return (
-    <section className="flex flex-col gap-2.5 rounded-lg border p-4">
-      <h2 className="text-3xl font-semibold">Envio para a família</h2>
-      <div role="status" className="text-xl">
-        {sending.status === 'failed' && (
-          <p className="font-semibold text-destructive-foreground">
-            Não deu para enviar agora, mas nada se perdeu. Vamos tentar de novo quando tiver
-            internet.
-          </p>
-        )}
-        {sending.status === 'sending' && <p>Enviando…</p>}
-        {sending.status === 'waiting' && <p>{waitingText(sending.count)}</p>}
-        {sending.status === 'sent' && <p>Tudo enviado.</p>}
-      </div>
-      {sending.status !== 'sent' && (
-        <Button size="lg" disabled={sending.status === 'sending'} onClick={sendNow}>
-          Enviar agora
-        </Button>
-      )}
-    </section>
-  );
-}
-
-const waitingText = (count: number) =>
-  count === 1
-    ? '1 registro ainda não foi para os outros celulares. Vai sozinho quando tiver internet.'
-    : `${String(count)} registros ainda não foram para os outros celulares. Vão sozinhos quando tiver internet.`;

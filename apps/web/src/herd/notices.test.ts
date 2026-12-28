@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+
+import { noticeOf } from './notices';
+import type { HerdOperation, RecordedOperation } from './operations';
+
+const TODAY = '2026-12-14';
+const recorded = (operation: HerdOperation): RecordedOperation => ({
+  ...operation,
+  id: 'operation',
+  registeredAt: '2026-12-12T15:00:00.000Z',
+});
+
+const insemination = recorded({
+  type: 'registerInsemination',
+  data: { inseminationId: 'i', cowId: 'cow', fatherName: null, occurredOn: '2026-12-10' },
+});
+
+const WITH_A_DAY: [string, HerdOperation][] = [
+  [
+    'Ficou prenhe · Boneca · 03/12',
+    {
+      type: 'registerPregnancy',
+      data: { pregnancyId: 'p', cowId: 'cow', inseminationId: 'i', confirmedOn: '2026-12-03' },
+    },
+  ],
+  [
+    'Saiu da fazenda · Boneca · Ontem',
+    {
+      type: 'registerExit',
+      data: { animalId: 'cow', leftOn: '2026-12-13', reason: 'died', deathCause: null },
+    },
+  ],
+  [
+    'Foto · Boneca · 05/12',
+    { type: 'registerPhoto', data: { photoId: 'p', animalId: 'cow', takenOn: '2026-12-05' } },
+  ],
+  [
+    'Anotação · Boneca · Hoje',
+    {
+      type: 'registerNote',
+      data: { noteId: 'n', animalId: 'cow', body: 'Mancando', notedOn: '2026-12-14' },
+    },
+  ],
+];
+
+const WITHOUT_A_DAY: [string, HerdOperation][] = [
+  ['Voltou para o rebanho · Boneca · 12/12', { type: 'undoExit', data: { animalId: 'cow' } }],
+  [
+    'Mudança nos dados · Boneca · 12/12',
+    { type: 'updateAnimal', data: { animalId: 'cow', changes: { name: 'Lua' } } },
+  ],
+];
+
+describe('noticeOf', () => {
+  it('says what it was, the animal, the day and the reason', () => {
+    const notice = noticeOf(
+      { id: 7, operation: insemination, animal: 'Boneca', code: 'AFTER_EXIT' },
+      TODAY,
+    );
+
+    expect(notice).toEqual({
+      id: 7,
+      title: 'Inseminação · Boneca · 10/12',
+      reason: 'Nesse dia o animal já não estava na fazenda.',
+    });
+  });
+
+  it('says that an animal was kept without its tag', () => {
+    const notice = noticeOf(
+      { id: 7, operation: insemination, animal: 'Lua', code: 'EAR_TAG_TAKEN' },
+      TODAY,
+    );
+
+    expect(notice.reason).toBe(
+      'Foi guardado, mas ficou sem brinco: esse número já é de outro animal.',
+    );
+  });
+
+  it.each(WITH_A_DAY)('shows the day it happened: %s', (title, operation) => {
+    const notice = noticeOf(
+      { id: 7, operation: recorded(operation), animal: 'Boneca', code: 'RECORD_NOT_FOUND' },
+      TODAY,
+    );
+
+    expect(notice.title).toBe(title);
+  });
+
+  it.each(WITHOUT_A_DAY)('shows the day it was recorded: %s', (title, operation) => {
+    const notice = noticeOf(
+      { id: 7, operation: recorded(operation), animal: 'Boneca', code: 'RECORD_NOT_FOUND' },
+      TODAY,
+    );
+
+    expect(notice.title).toBe(title);
+  });
+});

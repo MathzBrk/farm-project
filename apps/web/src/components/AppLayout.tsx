@@ -23,7 +23,7 @@ const TABS: readonly Tab[] = [
 
 /** The screens with the tabs at the bottom. Forms stay out of it, so nothing distracts from them. */
 export function AppLayout() {
-  const { sending } = useHerd();
+  const attention = useAttention();
   const section = useLocation().pathname.split('/')[1] ?? '';
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
@@ -36,7 +36,7 @@ export function AppLayout() {
       >
         {TABS.map(({ label, to, icon: Icon, sections }) => {
           const isCurrent = sections.includes(section);
-          const failed = label === SETTINGS && sending.status === 'failed';
+          const mark = label === SETTINGS ? attention : null;
           return (
             <Link
               key={to}
@@ -49,16 +49,24 @@ export function AppLayout() {
             >
               <span className="relative">
                 <Icon aria-hidden className="size-5.5" />
-                {failed && (
+                {mark !== null && (
                   <span className="absolute -top-1 -right-1.5 size-2.5 rounded-full border-2 border-background bg-[#dc2626]" />
                 )}
               </span>
               {label}
-              {failed && <span className="sr-only">, não deu para enviar</span>}
+              {mark !== null && <span className="sr-only">, {mark}</span>}
             </Link>
           );
         })}
       </nav>
     </div>
   );
+}
+
+/** Why the person should open the settings, or null: waiting for the internet is normal. */
+function useAttention(): string | null {
+  const { sending, notices } = useHerd();
+  if (sending.status === 'signed-out') return 'precisa de um código novo';
+  if (sending.status === 'failed') return 'não deu para enviar';
+  return notices.length > 0 ? 'tem algo que não deu certo' : null;
 }
