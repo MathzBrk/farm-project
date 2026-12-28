@@ -15,7 +15,7 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/phone' }]]
     : 'list',
-  use: { baseURL: WEB_URL, trace: 'retain-on-failure' },
+  use: { baseURL: WEB_URL, trace: 'retain-on-failure', actionTimeout: 10_000 },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'], ...phone } },
     {

@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { invitedFamily } from './invited-family';
 
-test('the app opens at any address without internet', async ({ page, context }) => {
-  const { rosana } = invitedFamily();
+test('the app opens at any address without internet', async ({ page, context, request }) => {
+  const { rosana } = await invitedFamily(request);
   await page.goto('/');
-  await page.getByLabel('Código do convite').fill(rosana);
+  await page.getByLabel('Código do convite').fill(rosana.code);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: /Rosana/ })).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -14,7 +14,30 @@ test('the app opens at any address without internet', async ({ page, context }) 
   await page.goto('/animals');
 
   await expect(page.getByRole('heading', { name: 'Animais' })).toBeVisible();
-  await expect(page.getByText('Nenhum animal por enquanto.')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Boneca/ })).toBeVisible();
+});
+
+test('a record waiting on the phone is still there after opening the app again', async ({
+  page,
+  context,
+  request,
+}) => {
+  const { rosana } = await invitedFamily(request);
+  await page.goto('/');
+  await page.getByLabel('Código do convite').fill(rosana.code);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('link', { name: 'Animais' }).click();
+  await page.getByRole('link', { name: /Boneca/ }).click();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Inseminou' }).click();
+  await page.getByRole('radio', { name: 'Não sei' }).check();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Sêmen não anotado')).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByText('Sêmen não anotado')).toBeVisible();
 });
 
 test('an address of the API does not open the app', async ({ page }) => {
