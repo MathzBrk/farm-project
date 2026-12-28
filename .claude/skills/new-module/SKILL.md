@@ -56,13 +56,15 @@ The module takes no dependencies yet. `/new-use-case` adds them (for example `{ 
 
 ## 3. Mount it
 
-In `apps/api/src/routes.ts`, inside `createApiRouter`, add one line per module, in alphabetical order:
+In `apps/api/src/routes.ts`, inside `createApiRouter`, add the module **after** `router.use(access.requireSession);`:
 
 ```text
-router.use('/<m>', create<M>Module().router);
+router.use(create<M>Module().router);
 ```
 
-with `import { create<M>Module } from './modules/<m>/<m>.module';`. For the first module, `createApiRouter` still returns `Router()` directly: change it to `const router = Router();`, the `router.use` lines, then `return router;`. Ask the developer if the URL path should differ from the module name.
+with `import { create<M>Module } from './modules/<m>/<m>.module';`. Order matters: a router mounted before that line answers people who are not signed in. Stop and ask the developer if the module needs a public route.
+
+The router is mounted without a path, so each of its routes starts with `/<m>`. Ask the developer if the URL path should differ from the module name.
 
 ## 4. Verify
 
