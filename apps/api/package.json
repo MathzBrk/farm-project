@@ -17,6 +17,8 @@
     "db:migrate:create": "node-pg-migrate create -m migrations --migration-filename-format utc --template-file-name db/migration-template.sql"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@family-herd/contracts": "workspace:*",
     "@family-herd/domain": "workspace:*",
     "cors": "catalog:",

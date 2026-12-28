@@ -61,6 +61,9 @@ const SettingsSchema = EnvSchema.transform((env, context) => {
 
 export type Env = z.infer<typeof SettingsSchema>;
 
+/** Where the photo files are kept. */
+export type R2Settings = NonNullable<Env['r2']>;
+
 /** Validates the environment, throwing one error that lists every invalid variable. */
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const result = SettingsSchema.safeParse(source);
