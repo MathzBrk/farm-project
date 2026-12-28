@@ -61,6 +61,31 @@ test('the API has no saved answer without internet', async ({ page, context }) =
   await expect(answer).rejects.toThrow('Failed to fetch');
 });
 
+test('a new version waits while the app is open', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.getByLabel('Código do convite').fill('ABCD');
+
+  // Another address of the same file is, for the browser, a new version.
+  const versions = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.register('/sw.js?new-version');
+    const installing = registration.installing;
+    await new Promise<void>((resolve) => {
+      installing?.addEventListener('statechange', () => {
+        // Long enough for a version that does not wait to take over.
+        if (installing.state === 'installed') setTimeout(resolve, 500);
+      });
+    });
+    const { active, waiting } = registration;
+    return { active: active?.scriptURL, waiting: waiting?.scriptURL };
+  });
+
+  expect(versions.waiting).toMatch(/new-version$/);
+  expect(versions.active).toMatch(/sw\.js$/);
+  await expect(page.getByLabel('Código do convite')).toHaveValue('ABCD');
+});
+
 test('the browser can install it, with its name and icons', async ({ page, request }) => {
   await page.goto('/');
   const address = await page.locator('link[rel="manifest"]').getAttribute('href');

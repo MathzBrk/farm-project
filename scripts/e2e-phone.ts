@@ -16,11 +16,13 @@ const testEnv = resolveTestEnv(
 );
 
 function run(cwd: string, args: readonly string[]): void {
-  const env = { ...process.env, ...testEnv };
+  // Empty: the app calls the API of this test, even if the .env of the developer has another one.
+  const env = { ...process.env, ...testEnv, VITE_API_URL: '' };
   const { status } = spawnSync('pnpm', args, { cwd, env, stdio: 'inherit' });
   if (status !== 0) process.exit(status ?? 1);
 }
 
+run(ROOT, ['exec', 'turbo', 'run', 'build']);
 run(API_DIR, ['run', 'db:migrate']);
 run(WEB_DIR, [
   ...['exec', 'playwright', 'test', '--config', 'playwright.phone.config.ts'],
