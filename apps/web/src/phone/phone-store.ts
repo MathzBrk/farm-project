@@ -182,8 +182,13 @@ export class PhoneStore {
     await this.write((tx) => tx.objectStore('notices').delete(noticeId));
   }
 
-  async saveRecent(animalIds: readonly string[]): Promise<void> {
-    await this.write((tx) => tx.objectStore('recent').put(animalIds, ONLY));
+  /** The last animals that `owner` opened. If someone else entered from another tab, nothing. */
+  async saveRecent(animalIds: readonly string[], owner: PhoneSession): Promise<void> {
+    await this.write(async (tx) => {
+      const session = await tx.objectStore('session').get(ONLY);
+      if (!session || !isSameOwner(session, owner)) return;
+      await tx.objectStore('recent').put(animalIds, ONLY);
+    });
   }
 
   private async write<T>(work: (tx: Writing) => Promise<T>): Promise<T> {
