@@ -19,6 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { truncateAll } from './helpers/db';
 import { aNewAnimal, aNewCalf, anOperation, REGISTERED_AT, TODAY } from './helpers/herd';
+import { holdOpen, waitUntilBlocked } from './helpers/locks';
 import { insertMember, insertRow, type Member } from './helpers/records';
 import { signedIn } from './helpers/sign-in';
 import { createTestServer } from './helpers/test-server';
@@ -241,11 +242,15 @@ describe('sync from sign-in to pull (integration)', () => {
 
     it('duplicates nothing when the same batch arrives twice at once', async () => {
       const phone = await signedIn(server, await insertMember(server.database));
+      const release = await holdOpen(server.database, 'LOCK TABLE animals IN SHARE MODE');
 
-      const responses = await Promise.all([
+      const both = Promise.all([
         request(server.app).post(PUSH).set('Authorization', phone).send({ operations: story }),
         request(server.app).post(PUSH).set('Authorization', phone).send({ operations: story }),
       ]);
+      await waitUntilBlocked(server.database, 2);
+      await release();
+      const responses = await both;
 
       expect(responses.map(({ body }) => body as unknown)).toEqual([
         appliedAll(story),
