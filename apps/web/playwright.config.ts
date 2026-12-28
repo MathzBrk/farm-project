@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const URL = 'http://localhost:4174';
-const SAMPLE = '--mode sample --outDir dist/sample';
+const SAMPLE = '--mode sample --outDir sample/dist';
 const phone = { viewport: { width: 390, height: 844 }, locale: 'pt-BR' };
 
 // Runs the sample build: every screen, with the herd of the design and no server.
