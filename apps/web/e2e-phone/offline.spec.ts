@@ -17,18 +17,25 @@ test('the app opens at any address without internet', async ({ page, context }) 
   await expect(page.getByText('Nenhum animal por enquanto.')).toBeVisible();
 });
 
-test('the API is never answered by the files of the app', async ({ page, context }) => {
+test('an address of the API does not open the app', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
-  const online = await page.goto('/api/sync/pull');
+
+  const answer = await page.goto('/api/sync/pull');
+
+  expect(answer?.status()).toBe(401);
+});
+
+test('the API has no saved answer without internet', async ({ page, context }) => {
   await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
   await context.setOffline(true);
 
-  const offline = page.evaluate(() => fetch('/api/sync/pull'));
+  const answer = page.evaluate(() => fetch('/api/sync/pull'));
 
-  await expect(offline).rejects.toThrow('Failed to fetch');
-  expect(online?.status()).toBe(401);
+  await expect(answer).rejects.toThrow('Failed to fetch');
 });
 
 test('the browser can install it, with its name and icons', async ({ page, request }) => {
