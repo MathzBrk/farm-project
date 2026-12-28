@@ -26,7 +26,7 @@ export function NoteForm() {
     const data = { noteId, animalId: animal.id, body, notedOn: day };
     return [{ type: 'registerNote' as const, data }];
   };
-  const { problem, onSave, onClose } = useRecording(animal, {
+  const { isBusy, problem, onSave, onClose } = useRecording(animal, {
     operations: operationsOrMissing(),
     message: 'Anotação guardada',
   });
@@ -53,22 +53,24 @@ export function NoteForm() {
         }}
         className="flex flex-col gap-3.5"
       >
-        <textarea
-          aria-label="O que aconteceu"
-          placeholder="Escreva o que aconteceu. Ex.: dei vermífugo, está mancando, tomou vacina..."
-          rows={5}
-          maxLength={LONGEST_NOTE}
-          value={body}
-          onChange={(event) => {
-            setBody(event.target.value);
-          }}
-          className="rounded-lg border px-3.5 py-3 text-xl leading-normal outline-none placeholder:text-muted-foreground focus:border-[#a7c9af] focus:ring-3 focus:ring-[#e3f0e5]"
-        />
-        <p className="-mt-1.5 flex gap-2 text-md text-muted-foreground">
-          <PencilLine aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Dica: o microfone do teclado escreve o que você falar.
-        </p>
-        <DayField pills legend="Quando?" value={day} onChange={setDay} />
+        <fieldset disabled={isBusy} className="contents">
+          <textarea
+            aria-label="O que aconteceu"
+            placeholder="Escreva o que aconteceu. Ex.: dei vermífugo, está mancando, tomou vacina..."
+            rows={5}
+            maxLength={LONGEST_NOTE}
+            value={body}
+            onChange={(event) => {
+              setBody(event.target.value);
+            }}
+            className="rounded-lg border px-3.5 py-3 text-xl leading-normal outline-none placeholder:text-muted-foreground focus:border-[#a7c9af] focus:ring-3 focus:ring-[#e3f0e5]"
+          />
+          <p className="-mt-1.5 flex gap-2 text-md text-muted-foreground">
+            <PencilLine aria-hidden className="mt-0.5 size-4 shrink-0" />
+            Dica: o microfone do teclado escreve o que você falar.
+          </p>
+          <DayField pills legend="Quando?" value={day} onChange={setDay} />
+        </fieldset>
         <p className="text-md text-muted-foreground">Vai ficar no nome de {member.name}.</p>
         <Button type="submit" disabled={problem !== null}>
           {problem ?? 'Guardar anotação'}

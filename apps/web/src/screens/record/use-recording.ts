@@ -21,20 +21,25 @@ interface Saving {
     readonly animalId: string;
     readonly takenOn: LocalDate;
   }[];
-  /** Shown after saving. Null when the next screen already says it. */
-  readonly message: string | null;
+  /** Shown after saving. */
+  readonly message: string;
+  /** The next screen already says it: the message is only for who left before the end. */
+  readonly nextScreenSaysIt?: boolean;
   /** Where to go after saving, unless the person already left the form. */
   readonly leave: () => void;
 }
 
 /** Why the answers of a form cannot be saved yet, and how to save them with their photos. */
-export function useSaving({ operations, photos, message, leave }: Saving) {
+export function useSaving(saving: Saving) {
+  const { operations, photos, message, nextScreenSaysIt = false, leave } = saving;
   const { check, record } = useHerd();
   const [isBusy, setIsBusy] = useState(false);
   const isOnScreen = useIsOnScreen();
   // While it saves, and until the screen changes, a second tap must not record it again.
-  if (isBusy) return { problem: null, onSave: () => undefined };
-  if (typeof operations === 'string') return { problem: operations, onSave: () => undefined };
+  if (isBusy) return { isBusy, problem: null, onSave: () => undefined };
+  if (typeof operations === 'string') {
+    return { isBusy, problem: operations, onSave: () => undefined };
+  }
   const all: readonly HerdOperation[] = [
     ...operations,
     ...photos.map(({ photo, animalId, takenOn }) => ({
@@ -46,7 +51,7 @@ export function useSaving({ operations, photos, message, leave }: Saving) {
     setIsBusy(true);
     const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.file])));
     if (problem === null) {
-      if (message !== null) toast.success(message);
+      if (!nextScreenSaysIt || !isOnScreen.current) toast.success(message);
       if (isOnScreen.current) leave();
       return;
     }
@@ -55,6 +60,7 @@ export function useSaving({ operations, photos, message, leave }: Saving) {
   };
   const refusal = check(all);
   return {
+    isBusy,
     problem: all.some(hasWrongYear)
       ? 'Confira o ano dessa data'
       : refusal && ERROR_MESSAGES[refusal],

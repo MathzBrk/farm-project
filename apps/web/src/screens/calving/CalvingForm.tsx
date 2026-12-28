@@ -46,6 +46,7 @@ export function CalvingForm() {
       animal={cow}
       title={`Parto d${animalMention(cow.records.animal, cow.mother)}`}
       step={{ current: step, count: stepCount }}
+      isBusy={saving.isBusy}
       problem={saving.problem}
       submitLabel={isLast ? 'Salvar parto' : 'Continuar'}
       onSave={isLast ? saving.onSave : goOn}
@@ -78,9 +79,9 @@ function useCalving(cow: AnimalView, step: number) {
   const saving = useSaving({
     operations: calvingAnswers({ step, calvingId, cow, day, insemination, calves, semen }),
     photos: day === null ? [] : calfPhotos(calves, day, today),
+    message: 'Parto anotado',
+    nextScreenSaysIt: true,
     // In the place of the form, so going back does not open it again.
-    // The next screen says it.
-    message: null,
     leave: () => void navigate(`/animals/${cow.id}/calving/${calvingId}`, { replace: true }),
   });
   return { day, setDay, calves, setCalves, semen, setSemen, insemination, saving };
