@@ -39,6 +39,7 @@ export function NewAnimalForm() {
     <FormScreen
       title="Animal novo"
       step={{ current: index + 1, count: steps.length }}
+      isBusy={saving.isBusy}
       problem={saving.problem}
       submitLabel={isLast ? 'Salvar' : 'Continuar'}
       onSave={isLast ? saving.onSave : goOn}

@@ -16,6 +16,8 @@ interface FormScreenProps {
   readonly onSave: () => void;
   /** Why it cannot be saved yet. The button says it, so nobody finds out only after the tap. */
   readonly problem: string | null;
+  /** It is being saved: an answer changed now would be lost. */
+  readonly isBusy: boolean;
   /** Only in a form with several steps. */
   readonly step?: Step;
   /** Back to the step before; null in the first one. */
@@ -27,7 +29,7 @@ interface FormScreenProps {
 /** A form about one animal, without the tabs: only the questions, "Salvar" and the way out. */
 export function FormScreen(props: FormScreenProps) {
   const { animal, title, onClose, onSave, problem, step, onBack, children } = props;
-  const { submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
+  const { isBusy, submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
   const { ignoreDoubleTap, forgetTap } = useDoubleTapGuard();
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
@@ -47,10 +49,18 @@ export function FormScreen(props: FormScreenProps) {
           onClose={onClose}
         />
         {step && <StepBar {...step} />}
-        {children}
+        <fieldset disabled={isBusy} className="contents">
+          {children}
+        </fieldset>
         <div className="mt-auto flex gap-2.5">
           {onBack && (
-            <Button variant="outline" size="lg" onClick={onBack} className="px-6.5">
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={isBusy}
+              onClick={onBack}
+              className="px-6.5"
+            >
               Voltar
             </Button>
           )}

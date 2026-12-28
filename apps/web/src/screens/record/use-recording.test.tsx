@@ -30,6 +30,24 @@ function noteFormOn(herd: Herd) {
   );
 }
 
+/** The form of a calving, with the screens it can leave to. */
+function calvingFormOn(herd: Herd) {
+  return (
+    <HerdContext value={herd}>
+      <MemoryRouter initialEntries={['/calving']}>
+        <Routes>
+          <Route element={<Outlet context={animal} />}>
+            <Route path="calving" element={<CalvingForm />} />
+          </Route>
+          <Route path="animals/:animalId" element={<p>O perfil</p>} />
+          <Route path="*" element={<p>O parto anotado</p>} />
+        </Routes>
+        <Toaster />
+      </MemoryRouter>
+    </HerdContext>
+  );
+}
+
 /** A phone that only finishes saving when the test says so. */
 function aPendingSave() {
   let resolve: (problem: RecordProblem | null) => void = () => undefined;
@@ -83,20 +101,7 @@ describe('useRecording', () => {
 
   it('stays where the person went when the phone finishes later', async () => {
     const saving = aPendingSave();
-    render(
-      <HerdContext value={aHerd({ record: saving.record })}>
-        <MemoryRouter initialEntries={['/calving']}>
-          <Routes>
-            <Route element={<Outlet context={animal} />}>
-              <Route path="calving" element={<CalvingForm />} />
-            </Route>
-            <Route path="animals/:animalId" element={<p>O perfil</p>} />
-            <Route path="*" element={<p>O parto anotado</p>} />
-          </Routes>
-          <Toaster />
-        </MemoryRouter>
-      </HerdContext>,
-    );
+    render(calvingFormOn(aHerd({ record: saving.record })));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
     fireEvent.click(screen.getByRole('button', { name: /Salvar parto|Continuar/ }));
@@ -105,6 +110,40 @@ describe('useRecording', () => {
     await act(saving.finish);
 
     expect(screen.getByText('O perfil')).toBeInTheDocument();
+    expect(await screen.findByText('Parto anotado')).toBeInTheDocument();
+  });
+
+  it('lets the next screen say that a calving was saved', async () => {
+    render(calvingFormOn(aHerd()));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
+
+    expect(await screen.findByText('O parto anotado')).toBeInTheDocument();
+    expect(screen.queryByText('Parto anotado')).not.toBeInTheDocument();
+  });
+
+  it('locks the answers of a note while it saves', () => {
+    render(noteFormOn(aHerd({ record: () => new Promise(() => undefined) })));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Mancando' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
+
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+  });
+
+  it('locks the answers and the way back of a calving while it saves', () => {
+    render(calvingFormOn(aHerd({ record: () => new Promise(() => undefined) })));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Macho' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar parto' }));
+
+    expect(screen.getByRole('radio', { name: 'Macho' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
   });
 
   it('records once when "Salvar" is tapped again while it saves', () => {
