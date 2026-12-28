@@ -34,7 +34,7 @@ interface NewNotice extends NewEntry {
 }
 
 /** Something that the server did not accept as it was recorded, until the person reads it. */
-interface StoredNotice extends NewNotice {
+export interface StoredNotice extends NewNotice {
   readonly id: number;
 }
 
