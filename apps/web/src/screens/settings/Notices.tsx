@@ -1,10 +1,15 @@
-import { useRef } from 'react';
+import { type RefObject, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useHerd } from '@/herd/herd-context';
 
+interface NoticesProps {
+  /** The title of the screen, which stays when the last notice goes away. */
+  readonly screenTitle: RefObject<HTMLHeadingElement | null>;
+}
+
 /** What the family does not have as it was recorded. Each one stays until it is read. */
-export function Notices() {
+export function Notices({ screenTitle }: NoticesProps) {
   const { notices, dismissNotice } = useHerd();
   const heading = useRef<HTMLHeadingElement>(null);
   if (notices.length === 0) return null;
@@ -22,8 +27,9 @@ export function Notices() {
               variant="outline"
               onClick={() => {
                 dismissNotice(id);
-                // This button goes away: whoever hears the screen goes on from the list.
-                heading.current?.focus();
+                // This button goes away: whoever hears the screen goes on from what stays.
+                const next = notices.length > 1 ? heading : screenTitle;
+                next.current?.focus();
               }}
             >
               Entendi<span className="sr-only">: {title}</span>

@@ -168,4 +168,14 @@ describe('SettingsScreen', () => {
       screen.getByRole('link', { name: 'Ajustes, tem algo que não deu certo' }),
     ).toBeInTheDocument();
   });
+
+  it('goes on from the title of the screen after the last notice', () => {
+    const notices = [{ id: 1, title: 'Anotação · Lua · Hoje', reason: 'Isso já foi anotado.' }];
+    startAt('/settings');
+    render(<App />, { wrapper: withHerd({ notices }) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entendi: Anotação · Lua · Hoje' }));
+
+    expect(screen.getByRole('heading', { name: 'Ajustes' })).toHaveFocus();
+  });
 });

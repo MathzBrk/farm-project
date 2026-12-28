@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { MemberInitial } from '@/components/MemberInitial';
 import { animalCount } from '@/herd/animal-labels';
 import { isOnFarm } from '@/herd/animal-view';
@@ -9,11 +11,14 @@ import { SendingCard } from './SendingCard';
 /** "Ajustes": the farm, who uses the app and whether the family already has the records. */
 export function SettingsScreen() {
   const { farm, animals, members, member } = useHerd();
+  const title = useRef<HTMLHeadingElement>(null);
   const onFarm = animals.filter(isOnFarm);
   return (
     <div className="flex flex-col gap-4.5 px-5 pt-6 pb-7">
-      <h1 className="text-7xl font-bold tracking-tight">Ajustes</h1>
-      <Notices />
+      <h1 ref={title} tabIndex={-1} className="text-7xl font-bold tracking-tight outline-none">
+        Ajustes
+      </h1>
+      <Notices screenTitle={title} />
       <SendingCard />
       <section className="flex flex-col gap-1.5 rounded-lg border p-4">
         <h2 className="text-3xl font-semibold">{farm.name}</h2>
