@@ -6,7 +6,7 @@
       "entry": [".claude/hooks/{pre-edit-guard,post-edit,stop-gate,turn-start}.ts"]
     },
     "apps/web": {
-      "entry": ["src/mock/main.tsx"]
+      "entry": ["src/mock/main.tsx", "playwright.phone.config.ts", "e2e-phone/*.spec.ts"]
     },
     "apps/api": {
       "ignoreDependencies": ["pino-pretty"]
