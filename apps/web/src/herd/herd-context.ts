@@ -11,7 +11,11 @@ interface Member {
 
 /** Where the records of this phone are on their way to the family. */
 export interface Sending {
-  readonly status: 'waiting' | 'sending' | 'sent' | 'failed';
+  /**
+   * `signed-out`: the family has to give a new code before anything is sent. `not-received`:
+   * nothing waits, but the news of the family could not be fetched.
+   */
+  readonly status: 'waiting' | 'sending' | 'sent' | 'failed' | 'signed-out' | 'not-received';
   /** How many records are still only on this phone. */
   readonly count: number;
 }

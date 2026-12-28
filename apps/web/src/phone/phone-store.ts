@@ -23,7 +23,7 @@ export interface NewEntry {
   readonly animal: string;
 }
 
-interface QueueEntry extends NewEntry {
+export interface QueueEntry extends NewEntry {
   readonly seq: number;
   /** `applied`: the server accepted it, but the last farm received does not have it yet. */
   readonly state: 'waiting' | 'applied';

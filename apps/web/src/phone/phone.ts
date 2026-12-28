@@ -7,11 +7,12 @@ import { withRecent } from '@/herd/herd-reading';
 import { operationAnimalLabel } from '@/herd/operation-animal';
 import type { HerdOperation } from '@/herd/operations';
 import { recordAll } from '@/herd/recorder';
-import { replay } from '@/herd/replay';
 import { logger } from '@/lib/logger';
 import { newId } from '@/lib/new-id';
 
+import { exchange, type ExchangeOutcome, type SyncApi } from './exchange';
 import type { PhoneData, PhoneSession, PhoneStore, StoredNotice } from './phone-store';
+import { shownHerd } from './shown-herd';
 
 /** What the screens need to know about this phone. A new object each time something changes. */
 export interface PhoneState {
@@ -37,12 +38,21 @@ const CLOSED: PhoneState = {
 /** The records of this phone. Everything here works without internet. */
 export class Phone {
   private readonly store: PhoneStore;
+  private readonly api: SyncApi;
   private readonly now: () => Date;
   private readonly listeners = new Set<() => void>();
   private state = CLOSED;
+  /** The sync that is running, if any. */
+  private syncing: Promise<void> | null = null;
+  private mustGoAgain = false;
+  /** Whether the person asked for the sync that is running. */
+  private wasAsked = false;
+  /** Whether the last sync ended in a way that the person should know about. */
+  private hasTrouble = false;
 
-  constructor(store: PhoneStore, now: () => Date) {
+  constructor(store: PhoneStore, api: SyncApi, now: () => Date) {
     this.store = store;
+    this.api = api;
     this.now = now;
   }
 
@@ -81,7 +91,32 @@ export class Phone {
       return 'NOT_SAVED';
     }
     await this.refreshIfPossible();
+    void this.sync();
     return null;
+  }
+
+  /**
+   * Sends what waits and receives the farm, one at a time: a call in the middle of another asks
+   * for one more round at the end of it. `isAsked`: the person tapped a button, and wants to
+   * know if there was no internet. It never fails; the state says how it went.
+   */
+  sync({ isAsked = false } = {}): Promise<void> {
+    this.wasAsked ||= isAsked;
+    this.mustGoAgain = true;
+    if (!this.syncing) {
+      this.syncing = this.syncUntilDone();
+      this.show({});
+    }
+    return this.syncing;
+  }
+
+  async dismiss(noticeId: number): Promise<void> {
+    try {
+      await this.store.dismiss(noticeId);
+      await this.refresh();
+    } catch (error) {
+      logger.warn('Could not take the notice away', { error });
+    }
   }
 
   async markOpened(animalId: string): Promise<void> {
@@ -91,6 +126,29 @@ export class Phone {
       await this.refresh();
     } catch (error) {
       logger.warn('Could not keep the last animals opened', { error });
+    }
+  }
+
+  private async syncUntilDone(): Promise<void> {
+    let outcome: ExchangeOutcome = 'done';
+    while (this.mustGoAgain) {
+      this.mustGoAgain = false;
+      outcome = await this.exchangeOnce();
+    }
+    // From here to the end nothing waits, so no call can arrive after the last look above.
+    this.hasTrouble = outcome === 'failed' || (outcome === 'unreachable' && this.wasAsked);
+    this.wasAsked = false;
+    this.syncing = null;
+    this.show({});
+  }
+
+  private async exchangeOnce(): Promise<ExchangeOutcome> {
+    try {
+      const { store, api } = this;
+      return await exchange({ store, api, refresh: () => this.refresh() });
+    } catch (error) {
+      logger.error('Could not use the phone while sending', { error });
+      return 'failed';
     }
   }
 
@@ -114,19 +172,27 @@ export class Phone {
   private async refresh(): Promise<PhoneData> {
     const data = await this.store.load();
     const { session, recentIds, queue, notices } = data;
-    const waiting = queue.filter(({ state }) => state === 'waiting');
-    this.state = {
-      isOpen: true,
-      session,
-      herd: herdOf(data),
-      recentIds,
-      notices,
-      sending: { status: waiting.length > 0 ? 'waiting' : 'sent', count: waiting.length },
-    };
+    const count = queue.filter(({ state }) => state === 'waiting').length;
+    this.show({ isOpen: true, session, herd: shownHerd(data), recentIds, notices }, count);
+    return data;
+  }
+
+  private show(
+    change: Partial<Omit<PhoneState, 'sending'>>,
+    count = this.state.sending.count,
+  ): void {
+    const next = { ...this.state, ...change };
+    this.state = { ...next, sending: { status: this.statusOf(next.session, count), count } };
     this.listeners.forEach((listener) => {
       listener();
     });
-    return data;
+  }
+
+  private statusOf(session: PhoneSession | null, count: number): Sending['status'] {
+    if (session?.token === null) return 'signed-out';
+    if (this.syncing) return 'sending';
+    if (count > 0) return this.hasTrouble ? 'failed' : 'waiting';
+    return this.hasTrouble ? 'not-received' : 'sent';
   }
 
   /** What was written stays written, even if the screen only shows it later. */
@@ -137,13 +203,4 @@ export class Phone {
       logger.warn('Could not read the phone again', { error });
     }
   }
-}
-
-function herdOf({ herd, session, queue }: PhoneData): PullResponse | null {
-  if (!herd || !session) return null;
-  return replay(
-    herd,
-    queue.map(({ operation }) => operation),
-    session.person.id,
-  );
 }
