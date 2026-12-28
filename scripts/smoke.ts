@@ -97,6 +97,11 @@ try {
     ...process.env,
     ...testEnv,
     NODE_ENV: 'production',
+    // Made up: production needs them to start, and no step asks for a photo.
+    R2_ENDPOINT: 'http://127.0.0.1:1',
+    R2_BUCKET: 'photos',
+    R2_ACCESS_KEY_ID: 'key',
+    R2_SECRET_ACCESS_KEY: 'secret',
     LOG_LEVEL: 'info', // .env.test is silent; logs are needed to diagnose failures
     HOST: '127.0.0.1',
     PORT: API_PORT,

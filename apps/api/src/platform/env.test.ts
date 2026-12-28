@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env';
 
 const DATABASE_URL = 'postgresql://user:pass@localhost:5442/app';
+const R2 = {
+  R2_ENDPOINT: 'https://account.r2.test',
+  R2_BUCKET: 'photos',
+  R2_ACCESS_KEY_ID: 'key',
+  R2_SECRET_ACCESS_KEY: 'secret',
+};
 
 describe('loadEnv', () => {
   it('applies defaults when only DATABASE_URL is provided', () => {
@@ -50,5 +56,47 @@ describe('loadEnv', () => {
     expect(message).toMatch(/DATABASE_URL/);
     expect(message).toMatch(/PORT/);
     expect(message).toMatch(/LOG_LEVEL/);
+  });
+
+  it('groups the settings of the photo storage', () => {
+    const env = loadEnv({ DATABASE_URL, ...R2 });
+
+    expect(env.r2).toEqual({
+      endpoint: 'https://account.r2.test',
+      bucket: 'photos',
+      accessKeyId: 'key',
+      secretAccessKey: 'secret',
+    });
+  });
+
+  it('has no photo storage when its variables are empty, as in .env.example', () => {
+    const env = loadEnv({
+      DATABASE_URL,
+      R2_ENDPOINT: '',
+      R2_BUCKET: '',
+      R2_ACCESS_KEY_ID: '',
+      R2_SECRET_ACCESS_KEY: '',
+    });
+
+    expect(env.r2).toBeUndefined();
+  });
+
+  it('has no photo storage in production without its variables, for the access script', () => {
+    const env = loadEnv({ DATABASE_URL, NODE_ENV: 'production' });
+
+    expect(env.r2).toBeUndefined();
+  });
+
+  it('names only the variables of the photo storage that are missing', () => {
+    let message = '';
+    try {
+      loadEnv({ DATABASE_URL, ...R2, R2_BUCKET: '', R2_ACCESS_KEY_ID: undefined });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(message).toMatch(/R2_BUCKET/);
+    expect(message).toMatch(/R2_ACCESS_KEY_ID/);
+    expect(message).not.toMatch(/R2_ENDPOINT|R2_SECRET_ACCESS_KEY/);
   });
 });
