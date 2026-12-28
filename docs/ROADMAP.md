@@ -89,6 +89,10 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 **PWA shell (manifest, service worker, install)** — PLANNED
 **Local store and outbox (IndexedDB)** — PLANNED
+**Photo files** — IN PROGRESS
+
+- The API gives addresses to send and read the files in Cloudflare R2, and the buckets are described with Terraform; the phone side comes after the local store
+
 **Approved screens in pt-BR** — DONE
 
 - Every screen of the design in `apps/web`, with sample data in memory; the local store and the sync come next

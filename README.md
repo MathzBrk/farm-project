@@ -86,6 +86,15 @@ pnpm db:migrate    # applies apps/api/migrations to the app database
 - **Old `apps/api/.env`:** files generated before the move to port 5442 still point at 5433. Delete the file and run `pnpm env:init` again.
 - **New migration:** `pnpm --filter @family-herd/api db:migrate:create <name>` creates a SQL file in `apps/api/migrations`. Migrations are forward-only: there is no Down section, and a migration already on `main` is never edited. Write a new one instead.
 
+## Photo storage
+
+In development the API works without it: only the photo files do not. In production it is required, and the API does not start without it. To turn it on, you need a Cloudflare account with R2:
+
+1. Create the development bucket and its key, following [infra/README.md](infra/README.md).
+2. Fill in the four `R2_*` variables in `apps/api/.env` and restart the API.
+
+Tests never use the real storage. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md).
+
 ## Hosting
 
 | Piece         | Where                                                                        |
