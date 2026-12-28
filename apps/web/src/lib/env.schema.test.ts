@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { parseWebEnv } from './env.schema';
 
@@ -23,7 +23,18 @@ describe('parseWebEnv', () => {
     expect(VITE_API_URL).toBe('https://api.farm');
   });
 
-  it.each(['farm', 'https://api.farm/', 'https://api.farm/v1'])(
+  it('takes the origin on an older phone, without URL.canParse', () => {
+    vi.stubGlobal('URL', { ...URL, canParse: undefined });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const { VITE_API_URL } = parseWebEnv({ MODE: 'production', VITE_API_URL: 'https://api.farm' });
+
+    expect(VITE_API_URL).toBe('https://api.farm');
+  });
+
+  it.each(['farm', 'https://api.farm/', 'https://api.farm/v1', 'https://api.farm?v=1'])(
     'rejects "%s", which is not an origin',
     (address) => {
       expect(() => parseWebEnv({ MODE: 'production', VITE_API_URL: address })).toThrow(

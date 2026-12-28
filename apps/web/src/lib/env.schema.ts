@@ -2,9 +2,11 @@ import { z } from 'zod';
 
 const LogLevel = z.enum(['debug', 'info', 'warn', 'error']);
 
-/** A path or a slash at the end would break every address of the API. */
-const isOriginOrEmpty = (value: string) =>
-  value === '' || (URL.canParse(value) && new URL(value).origin === value);
+/**
+ * A path or a slash at the end would break every address of the API. It does not use
+ * `URL.canParse`, which iOS 16 and Chrome 111 do not have.
+ */
+const isOriginOrEmpty = (value: string) => value === '' || /^https?:\/\/[^/?#\s]+$/.test(value);
 
 const WebEnvSchema = z
   .object({
