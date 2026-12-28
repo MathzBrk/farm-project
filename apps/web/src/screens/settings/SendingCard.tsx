@@ -1,7 +1,6 @@
-import { Link } from 'react-router';
-
 import { Button } from '@/components/ui/button';
 import { type Sending, useHerd } from '@/herd/herd-context';
+import { ENTRY_ADDRESS } from '@/screens/entry/EntryScreen';
 
 /** Whether the family already has the records of this phone, and this phone those of the family. */
 export function SendingCard() {
@@ -25,7 +24,8 @@ function SendingButton({ sending: { status, count } }: { readonly sending: Sendi
   if (status === 'signed-out') {
     return (
       <Button asChild size="lg">
-        <Link to="/entrar">Usar um código novo</Link>
+        {/* Not a `Link`: who enters is asked before the app, and outside its routes. */}
+        <a href={ENTRY_ADDRESS}>Usar um código novo</a>
       </Button>
     );
   }

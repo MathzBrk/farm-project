@@ -52,6 +52,18 @@ describe('HomeScreen', () => {
     expect(card.getByText(/^Por volta de/)).toBeInTheDocument();
   });
 
+  it('leaves out the last animals opened when there is none', () => {
+    render(
+      <HerdContext value={aHerd()}>
+        <HomeScreen />
+      </HerdContext>,
+      { wrapper: MemoryRouter },
+    );
+
+    expect(screen.queryByText('Vistos por último')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver todos' })).not.toBeInTheDocument();
+  });
+
   it('shows no card when no cow is about to calve', () => {
     render(
       <HerdContext value={aHerd()}>

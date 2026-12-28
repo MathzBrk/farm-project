@@ -1,9 +1,15 @@
 import { App } from './App';
-import { SampleHerd } from './mock/SampleHerd';
+import { env } from './lib/env';
+import { ApiClient } from './phone/api-client';
+import { Phone } from './phone/phone';
+import { PhoneStore } from './phone/phone-store';
+import { PhoneHerd } from './phone/PhoneHerd';
 import { renderApp } from './render-app';
 
+const phone = new Phone(new PhoneStore(), new ApiClient(env.VITE_API_URL), () => new Date());
+
 renderApp(
-  <SampleHerd>
+  <PhoneHerd phone={phone}>
     <App />
-  </SampleHerd>,
+  </PhoneHerd>,
 );

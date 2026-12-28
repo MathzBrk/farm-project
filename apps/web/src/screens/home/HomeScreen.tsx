@@ -40,26 +40,28 @@ export function HomeScreen() {
             </Link>
           </Button>
         </div>
-        <section>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Vistos por último</h2>
-            <Link
-              to="/animals"
-              className="flex min-h-12 items-center rounded-md text-md font-semibold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              Ver todos
-            </Link>
-          </div>
-          <ul>
-            {recent.map((animal) => (
-              <AnimalRow
-                key={animal.id}
-                animal={animal}
-                details={tagLabel(animal.records.animal)}
-              />
-            ))}
-          </ul>
-        </section>
+        {recent.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Vistos por último</h2>
+              <Link
+                to="/animals"
+                className="flex min-h-12 items-center rounded-md text-md font-semibold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                Ver todos
+              </Link>
+            </div>
+            <ul>
+              {recent.map((animal) => (
+                <AnimalRow
+                  key={animal.id}
+                  animal={animal}
+                  details={tagLabel(animal.records.animal)}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </>
   );

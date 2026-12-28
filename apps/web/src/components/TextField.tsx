@@ -2,7 +2,9 @@ import { type ComponentProps, type ReactNode, useId } from 'react';
 
 import { Input } from './ui/input';
 
-interface TextFieldProps extends Pick<ComponentProps<'input'>, 'inputMode' | 'placeholder'> {
+type InputHints = 'inputMode' | 'placeholder' | 'autoCapitalize' | 'spellCheck';
+
+interface TextFieldProps extends Pick<ComponentProps<'input'>, InputHints> {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
