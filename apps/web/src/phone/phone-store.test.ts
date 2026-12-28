@@ -189,7 +189,7 @@ describe('PhoneStore', () => {
     const store = await phoneOfRosana();
     await store.add([first, second], aSession());
     await store.receive(herd, await store.load());
-    await store.saveRecent([ANIMAL.mimosa]);
+    await store.saveRecent([ANIMAL.mimosa], aSession());
     await store.settle([
       { seq: 1, isApplied: true, notices: [] },
       { seq: 2, isApplied: false, notices: [{ ...second, code: 'AFTER_EXIT' }] },
@@ -261,11 +261,20 @@ describe('PhoneStore', () => {
   });
 
   it('remembers the last animals opened', async () => {
-    const store = new PhoneStore();
+    const store = await phoneOfRosana();
 
-    await store.saveRecent([ANIMAL.mimosa, ANIMAL.boneca]);
+    await store.saveRecent([ANIMAL.mimosa, ANIMAL.boneca], aSession());
 
     expect((await saved()).recentIds).toEqual([ANIMAL.mimosa, ANIMAL.boneca]);
+  });
+
+  it('does not give the last animals of an old tab to who entered later', async () => {
+    const store = await phoneOfRosana();
+    await store.signIn(aSession({ person: { id: 'junior', name: 'Junior' } }));
+
+    await store.saveRecent([ANIMAL.mimosa], aSession());
+
+    expect((await saved()).recentIds).toEqual([]);
   });
 
   it('makes way for a newer version of the app in another tab', async () => {
