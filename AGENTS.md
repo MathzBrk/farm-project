@@ -24,6 +24,7 @@ Run `nvm use` first: the repo needs the Node version in `.nvmrc`. Use pnpm only.
 | `pnpm dup`                                                | Duplicated code (10+ lines outside tests)                                |
 | `pnpm check`                                              | Every gate: format, lint, typecheck, tests, build, knip, dup             |
 | `pnpm e2e`                                                | Playwright tests of the web app, as Android and iPhone (CI also runs it) |
+| `pnpm e2e:phone`                                          | Playwright tests of the family's app with the real API (CI also runs it) |
 | `pnpm smoke`                                              | Builds and runs the API against the database (CI also runs it)           |
 | `pnpm check:migrations`                                   | Fails if a migration already on `main` was changed (CI also runs it)     |
 | `pnpm check:infra`                                        | Checks the Terraform files in `infra/` (needs Terraform; also in CI)     |
@@ -38,7 +39,7 @@ A change is done when `pnpm check` passes (with `pnpm db:up` running). After eac
 pnpm lint && pnpm typecheck && pnpm exec turbo run test:unit && pnpm test:root
 ```
 
-A change in a screen also needs `pnpm e2e` and the `check-screens` skill: used and compared with the design in both browsers.
+A change in a screen also needs `pnpm e2e` and the `check-screens` skill: used and compared with the design in both browsers. A change in `apps/web/src/phone` or in the sync also needs `pnpm e2e:phone` (with `pnpm db:up`).
 
 Run `pnpm check` before you say you are finished. CI runs the same gates plus coverage, the Playwright tests, migrations on an empty database, `pnpm check:migrations`, `pnpm check:infra`, the smoke test, commit lint and audit. Do not claim success on a red gate; report the failure.
 
@@ -102,7 +103,7 @@ Where things live:
   - `http/` — thin Express routers: parse input with the contracts, call a use case, map the result.
   - `<m>.module.ts` — manual composition; the module's only public entry, mounted in `apps/api/src/routes.ts`.
 - **API shared infrastructure** — `apps/api/src/platform/` (database, logger, errors, env). There is no `utils` folder.
-- **Web** — `apps/web/src`; env only through `src/lib/env.ts`.
+- **Web** — `apps/web/src`; env only through `src/lib/env.ts`. The screens know only `src/herd/herd-context.ts`. `src/phone/` keeps the records and syncs them; `src/mock/` is the sample herd of `--mode sample`.
 
 Style: object-oriented use cases and adapters, functional domain. Abstraction rules:
 

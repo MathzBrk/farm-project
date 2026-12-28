@@ -5,7 +5,7 @@ paths:
 
 # Web app (PWA)
 
-React 19 + Vite, installable PWA, offline-first (shell and local store arrive in M3). The people using it work in the pasture, often with a weak connection, wet or dirty hands and strong sunlight, and many are not comfortable with technology. Every rule below follows from that.
+React 19 + Vite, installable PWA, offline-first. The people using it work in the pasture, often with a weak connection, wet or dirty hands and strong sunlight, and many are not comfortable with technology. Every rule below follows from that.
 
 ## Copy (pt-BR)
 
@@ -22,6 +22,17 @@ React 19 + Vite, installable PWA, offline-first (shell and local store arrive in
 - **Real photos** of the animals identify them; ear tag numbers are secondary.
 - Only offer actions that make sense for the animal's current state. The list of actions comes from `@family-herd/domain`, never from logic written in a component.
 - High contrast, readable font sizes, no meaning carried by color alone.
+
+## Records on the phone
+
+Why: `docs/adr/0013-phone-store-and-replay.md`.
+
+- Screens read and record only through `useHerd()`. They never import `src/phone/`, except for types.
+- What the screens show is worked out from the last farm received and the queue. Never store it, and never change it by hand.
+- Only `phone-store.ts` touches IndexedDB, with one method for each transaction, and only `api-client.ts` calls `fetch`.
+- The queue is never deleted to solve a problem. Another tab may have changed the store, so each transaction checks what it depends on.
+- `src/main.tsx` is the app of the family, and nothing of `src/mock/` enters it.
+- Never load scripts from other places: the session is in the storage of the browser.
 
 ## Accessibility
 

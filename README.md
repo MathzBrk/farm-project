@@ -26,6 +26,7 @@ The goal is an app that:
 ### Herd and animal records
 
 - **Animal list with photos.** Every animal is shown with a real photo, so the herd can be browsed visually instead of by ear tag number.
+- **Photos come next.** Until the app can store and send them, animals show a drawing, and adding one starts at the name, with three steps.
 - **Animal profile.** Each animal has its own page with a large photo and tabs for its **breeding cycle**, **offspring**, **family** (mother, father, calves) and **history**.
 - **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and how it came to be here: born here, with the mother chosen by photo (or "I don't know") and the day, or already on the farm when the app started. Animals are born on the farm; the family does not buy them.
 
@@ -82,7 +83,7 @@ pnpm db:migrate    # applies apps/api/migrations to the app database
 ```
 
 - **Another port:** set `POSTGRES_PORT` before `pnpm db:up` and update `DATABASE_URL` in `apps/api/.env`.
-- **Another test database:** set `TEST_DATABASE_URL` for integration tests and `pnpm smoke`. It must still point at a database named `app_test`.
+- **Another test database:** set `TEST_DATABASE_URL` for integration tests, `pnpm smoke` and `pnpm e2e:phone`. It must still point at a database named `app_test`.
 - **Old `apps/api/.env`:** files generated before the move to port 5442 still point at 5433. Delete the file and run `pnpm env:init` again.
 - **New migration:** `pnpm --filter @family-herd/api db:migrate:create <name>` creates a SQL file in `apps/api/migrations`. Migrations are forward-only: there is no Down section, and a migration already on `main` is never edited. Write a new one instead.
 
@@ -94,6 +95,28 @@ In development the API works without it: only the photo files do not. In product
 2. Fill in the four `R2_*` variables in `apps/api/.env` and restart the API.
 
 Tests never use the real storage. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md).
+
+## Setting up a phone
+
+Farms and people are created by a script, on the computer that has the database. Each command prints the id that the next one needs.
+
+```sh
+pnpm --filter @family-herd/api build
+cd apps/api
+pnpm run access create-farm --name "Fazenda Boa Vista"
+pnpm run access add-person --farm <farm id> --name "Rosana"
+pnpm run access invite --farm <farm id> --person <person id>
+```
+
+`invite` prints a link and a code. Each works once, for 7 days, and a new invitation cancels the one before. `APP_URL` in `apps/api/.env` is the address that the links start with.
+
+- **Android:** open the link in Chrome, tap "Entrar", then install the app from the menu of the browser.
+- **iPhone:** open the address of the app in Safari **without entering**, add it to the home screen, open it from there and type the **code**. The installed app does not see what was done in Safari.
+- **A lost phone, or someone who left:** `pnpm run access end-access --farm <farm id> --person <person id>` closes all the phones of that person. Their records stay.
+
+Installing and opening without internet need HTTPS. The only exception is `localhost`, on the computer itself.
+
+To see the app with the herd of the design and no server: `pnpm --filter @family-herd/web dev --mode sample`.
 
 ## Hosting
 
@@ -112,8 +135,9 @@ Milestones and what each one delivers are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - [x] Visual direction and main flows prototyped and approved
 - [x] Data model in PostgreSQL
-- [ ] API and offline sync
-- [x] PWA with the approved screens (sample data, still without the server)
+- [x] API and offline sync
+- [x] PWA with the approved screens, installable and working without internet
+- [ ] Photos taken in the app
 - [ ] First version in use on the farm
 - [ ] Demo farm for visitors to try the app
 - [ ] Sign-up for other farms

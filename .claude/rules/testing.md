@@ -4,6 +4,7 @@ paths:
   - 'apps/api/test/**'
   - '**/vitest.config.ts'
   - 'apps/web/e2e/**'
+  - 'apps/web/e2e-phone/**'
 ---
 
 # Testing
@@ -84,6 +85,12 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 - **No wrappers.** Call Playwright directly in the test body (`page.getByRole('button', { name: 'Salvar' }).click()`). No page objects, no helpers such as `recordPregnancy(page)`, not even for the repeated taps of the arrange block. Why: whoever reads a failing test sees exactly what the person did.
 - **Start from the right animal.** The sample herd has an animal in every state, so a test does not repeat the whole cycle to get there.
 - **Open an address only in Arrange**, then move by tapping: opening an address again starts the sample over.
+
+`apps/web/e2e-phone/*.spec.ts` run the app of the family with the real API and `app_test`: `pnpm e2e:phone` (needs `pnpm db:up`), and in the same job in CI. The rules above hold, except the last two.
+
+- Each test starts with its own farm: `invitedFamily()` creates it with the access script.
+- What opens the app without internet goes in `offline.spec.ts`. It runs only in Chromium, because Playwright does not support service workers in WebKit.
+- Keep them few: one for each promise that needs two phones, the server or the service worker. The rest belongs to the tests of `src/phone/`, with `FakeApi`.
 
 ## Enforced by
 

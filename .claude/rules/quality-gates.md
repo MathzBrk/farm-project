@@ -50,7 +50,7 @@ A migration on `main` is immutable: `scripts/check-migrations.ts` compares the b
 
 ## CI
 
-- `.github/workflows/ci.yml` runs on every pull request against any base branch (stacked PRs) and on pushes to `main`: frozen install, commit lint over the PR range, `pnpm check`, coverage, `pnpm db:migrate` on an empty database, `pnpm check:migrations`, `pnpm smoke`, `pnpm audit --audit-level high --prod`. A separate job runs `pnpm check:infra`, which needs Terraform. PostgreSQL 18 runs as a service on port 5442.
+- `.github/workflows/ci.yml` runs on every pull request against any base branch (stacked PRs) and on pushes to `main`: frozen install, commit lint over the PR range, `pnpm check`, coverage, `pnpm db:migrate` on an empty database, `pnpm check:migrations`, `pnpm smoke`, `pnpm audit --audit-level high --prod`. Separate jobs run `pnpm e2e` with `pnpm e2e:phone`, and `pnpm check:infra`, which needs Terraform. PostgreSQL 18 runs as a service on port 5442.
 - Keep CI and local commands identical: CI calls `pnpm` scripts, never inline tool invocations that local runs would not repeat.
 - Renovate pins Actions by digest and keeps them updated once its GitHub App is installed.
 
