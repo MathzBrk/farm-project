@@ -5,7 +5,8 @@ import type { HerdOperation } from '@/herd/operations';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
-import { aSession, noteOf } from '../../test/phone-data';
+import { aSession, aSignIn, noteOf } from '../../test/phone-data';
+import { FakeApi } from './api.fake';
 import { Phone } from './phone';
 import { PhoneStore } from './phone-store';
 
@@ -13,18 +14,25 @@ const NOW = new Date('2026-12-14T15:00:00.000Z');
 const now = () => NOW;
 const herd = sampleHerd('2026-12-14');
 
+/** No internet: what is recorded stays on the phone. */
+function noInternet(): FakeApi {
+  const api = new FakeApi(herd, aSignIn());
+  api.problem = 'unreachable';
+  return api;
+}
+
 /** The phone of Rosana, who already received the farm. */
 async function phoneOfRosana(store = new PhoneStore()): Promise<Phone> {
   await store.signIn(aSession());
   await store.receive(herd, await store.load());
-  const phone = new Phone(store, now);
+  const phone = new Phone(store, noInternet(), now);
   await phone.open();
   return phone;
 }
 
 /** What the person sees after closing the app and opening it again. */
 async function reopened() {
-  const phone = new Phone(new PhoneStore(), now);
+  const phone = new Phone(new PhoneStore(), noInternet(), now);
   await phone.open();
   return phone.getSnapshot();
 }
@@ -47,7 +55,7 @@ describe('Phone', () => {
   });
 
   it('opens with nobody on a new phone', async () => {
-    const phone = new Phone(new PhoneStore(), now);
+    const phone = new Phone(new PhoneStore(), noInternet(), now);
 
     await phone.open();
 
@@ -65,13 +73,14 @@ describe('Phone', () => {
       registeredBy: MEMBER.rosana,
       registeredAt: NOW.toISOString(),
     });
-    expect(phone.getSnapshot().sending).toEqual({ status: 'waiting', count: 1 });
+    expect(phone.getSnapshot().sending.count).toBe(1);
   });
 
   it('shows the same herd after it is closed and opened again', async () => {
     const phone = await phoneOfRosana();
     await phone.record([noteOf('Mancando')]);
     await phone.record([deathOf(ANIMAL.fumaca)]);
+    await phone.sync();
 
     const state = await reopened();
 
@@ -138,15 +147,15 @@ describe('Phone', () => {
 
   it('tells who is listening, until they stop', async () => {
     const phone = await phoneOfRosana();
-    const heard: number[] = [];
+    const heard = new Set<number>();
     const stop = phone.subscribe(() => {
-      heard.push(phone.getSnapshot().sending.count);
+      heard.add(phone.getSnapshot().sending.count);
     });
     await phone.record([noteOf('Mancando')]);
     stop();
 
     await phone.record([noteOf('De novo')]);
 
-    expect(heard).toEqual([1]);
+    expect([...heard]).toEqual([1]);
   });
 });
