@@ -11,7 +11,7 @@ export const aSession = (session: Partial<PhoneSession> = {}): PhoneSession => (
   ...session,
 });
 
-const noteOf = (body: string): HerdOperation<'registerNote'> => ({
+export const noteOf = (body: string): HerdOperation<'registerNote'> => ({
   type: 'registerNote',
   data: { noteId: newId(), animalId: ANIMAL.mimosa, body, notedOn: '2026-12-14' },
 });
