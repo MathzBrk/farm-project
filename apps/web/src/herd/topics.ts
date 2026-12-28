@@ -9,6 +9,7 @@ import { dueCows, estimateLabel } from './due-soon';
 import { latestFirst } from './event-order';
 import { exitDetails, exitLabel } from './exit-labels';
 import { historyOf } from './history';
+import { noteCount } from './notes';
 
 /** An animal in a topic, with the reason it is there. */
 export interface TopicItem {
@@ -48,9 +49,9 @@ export function topicsOf(animals: readonly AnimalView[], today: LocalDate): Topi
     animalTopic('exits', 'Saídas', 'vendas e mortes', exitItems(animals)),
     {
       slug: 'latest',
-      label: 'Últimos registros',
+      label: 'Últimas anotações',
       details: 'o que aconteceu por último',
-      count: latest.length === 1 ? '1 registro' : `${String(latest.length)} registros`,
+      count: noteCount(latest.length),
       items: latest,
     },
   ];

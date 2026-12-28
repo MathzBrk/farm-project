@@ -41,7 +41,7 @@ describe('SettingsScreen', () => {
     render(<App />, { wrapper: SampleHerd });
 
     expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
-      '2 registros ainda não foram para os outros celulares.',
+      '2 anotações ainda não foram para os outros celulares.',
     );
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe('SettingsScreen', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: 'Ajustes' }));
 
-    expect(screen.getByText(/^3 registros ainda não foram/)).toBeInTheDocument();
+    expect(screen.getByText(/^3 anotações ainda não foram/)).toBeInTheDocument();
   });
 
   it('sends everything when there is internet', () => {
@@ -114,7 +114,7 @@ describe('SettingsScreen', () => {
     render(<App />, { wrapper: withHerd({ sending: { status: 'signed-out', count: 2 } }) });
 
     expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
-      'Este celular precisa de um código novo para falar com a família. Nada se perdeu: 2 registros esperam aqui.',
+      'Este celular precisa de um código novo para falar com a família. Nada se perdeu: 2 anotações esperam aqui.',
     );
     expect(screen.getByRole('link', { name: 'Usar um código novo' })).toHaveAttribute(
       'href',

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { type Sending, useHerd } from '@/herd/herd-context';
+import { noteCount } from '@/herd/notes';
 import { ENTRY_ADDRESS } from '@/screens/entry/EntryScreen';
 
 /** Whether the family already has the records of this phone, and this phone those of the family. */
@@ -42,8 +43,8 @@ const TEXTS: Record<Sending['status'], (count: number) => string> = {
   sent: () => 'Tudo enviado.',
   waiting: (count) =>
     count === 1
-      ? '1 registro ainda não foi para os outros celulares. Vai sozinho quando tiver internet.'
-      : `${String(count)} registros ainda não foram para os outros celulares. Vão sozinhos quando tiver internet.`,
+      ? '1 anotação ainda não foi para os outros celulares. Vai sozinha quando tiver internet.'
+      : `${noteCount(count)} ainda não foram para os outros celulares. Vão sozinhas quando tiver internet.`,
   sending: (count) => (count === 0 ? 'Buscando as novidades da família…' : 'Enviando…'),
   failed: () =>
     'Não deu para enviar agora, mas nada se perdeu. Vamos tentar de novo quando tiver internet.',
@@ -54,5 +55,5 @@ const TEXTS: Record<Sending['status'], (count: number) => string> = {
 
 function waitingHere(count: number): string {
   if (count === 0) return '';
-  return count === 1 ? ': 1 registro espera aqui' : `: ${String(count)} registros esperam aqui`;
+  return `: ${noteCount(count)} ${count === 1 ? 'espera' : 'esperam'} aqui`;
 }

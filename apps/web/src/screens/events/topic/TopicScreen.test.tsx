@@ -52,7 +52,7 @@ describe('TopicScreen', () => {
 
     render(<App />, { wrapper: SampleHerd });
 
-    expect(screen.getByText('12 registros · o que aconteceu por último')).toBeInTheDocument();
+    expect(screen.getByText('12 anotações · o que aconteceu por último')).toBeInTheDocument();
     expect(screen.getByText('01/12/2026 · Inseminação: Sêmen não anotado')).toBeInTheDocument();
     expect(screen.queryByText(/20\/01\/2026 · Nasceu/)).not.toBeInTheDocument();
   });

@@ -77,7 +77,7 @@ describe('PhoneHerd', () => {
 
     render(<App />, { wrapper: on(phoneAt(api)) });
 
-    expect(await screen.findByText(/^1 registro ainda não foi/)).toBeInTheDocument();
+    expect(await screen.findByText(/^1 anotação ainda não foi/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
   });
 
