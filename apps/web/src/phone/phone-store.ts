@@ -8,6 +8,7 @@ import {
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from 'idb';
 
 import type { RecordedOperation } from '@/herd/operations';
+import { newId } from '@/lib/new-id';
 
 /** Who is on this phone. Without a token the session ended, but the records are still theirs. */
 export interface PhoneSession {
@@ -44,10 +45,18 @@ export interface Settlement {
   readonly notices: readonly NewNotice[];
 }
 
+/** The farm, and the id of this receipt: another tab may receive a newer one meanwhile. */
+interface Receipt {
+  readonly id: string;
+  readonly farm: unknown;
+}
+
 export interface PhoneData {
   readonly session: PhoneSession | null;
   /** The last farm received. Null when there is none, or when this version cannot read it. */
   readonly herd: PullResponse | null;
+  /** Which receipt that farm came from, also when it cannot be read. */
+  readonly receiptId: string | null;
   readonly recentIds: readonly string[];
   readonly queue: readonly QueueEntry[];
   readonly notices: readonly StoredNotice[];
@@ -57,7 +66,7 @@ const ONLY = 'current';
 
 interface PhoneSchema extends DBSchema {
   session: { key: typeof ONLY; value: PhoneSession };
-  herd: { key: typeof ONLY; value: unknown };
+  herd: { key: typeof ONLY; value: Receipt };
   recent: { key: typeof ONLY; value: readonly string[] };
   outbox: { key: number; value: Omit<QueueEntry, 'seq'> & { readonly seq?: number } };
   notices: { key: number; value: NewNotice & { readonly id?: number } };
@@ -75,7 +84,7 @@ export class PhoneStore {
 
   async load(): Promise<PhoneData> {
     const tx = (await this.connect()).transaction(STORES);
-    const [session, herd, recentIds, queue, notices] = await Promise.all([
+    const [session, receipt, recentIds, queue, notices] = await Promise.all([
       tx.objectStore('session').get(ONLY),
       tx.objectStore('herd').get(ONLY),
       tx.objectStore('recent').get(ONLY),
@@ -86,7 +95,8 @@ export class PhoneStore {
     return {
       session: session ?? null,
       // An older version of the app may have written it: then it is received again.
-      herd: pullResponseSchema.safeParse(herd).data ?? null,
+      herd: pullResponseSchema.safeParse(receipt?.farm).data ?? null,
+      receiptId: receipt?.id ?? null,
       recentIds: recentIds ?? [],
       // The browser fills in the key of both when it writes them.
       queue: queue as QueueEntry[],
@@ -95,13 +105,15 @@ export class PhoneStore {
   }
 
   /**
-   * Puts them at the end of the queue of `personId`. It ends only when they are on the disk, and
+   * Puts them at the end of the queue of `owner`. It ends only when they are on the disk, and
    * fails if someone else entered from another tab: the queue is of who is on the phone.
    */
-  async add(entries: readonly NewEntry[], personId: string): Promise<void> {
+  async add(entries: readonly NewEntry[], owner: PhoneSession): Promise<void> {
     await this.write(async (tx) => {
       const session = await tx.objectStore('session').get(ONLY);
-      if (session?.person.id !== personId) throw new Error('Someone else is on this phone now');
+      if (!session || !isSameOwner(session, owner)) {
+        throw new Error('Someone else is on this phone now');
+      }
       const outbox = tx.objectStore('outbox');
       for (const entry of entries) await outbox.add({ ...entry, state: 'waiting' });
     });
@@ -122,21 +134,27 @@ export class PhoneStore {
   }
 
   /**
-   * `seqs` are the entries that this farm already has: the ones applied before asking for it.
-   * A farm that is no longer the one of this phone is ignored.
+   * `asked` is what the phone had when it asked for this farm. The records applied until then are
+   * in it, so they leave the queue. False when another tab received a farm in the meantime: this
+   * one may be older, and has to be asked for again.
    */
-  async receive(herd: PullResponse, seqs: readonly number[]): Promise<void> {
-    await this.write(async (tx) => {
+  async receive(farm: PullResponse, asked: PhoneData): Promise<boolean> {
+    return this.write(async (tx) => {
       const session = await tx.objectStore('session').get(ONLY);
-      if (session?.farm.id !== herd.farm.id) return;
-      await tx.objectStore('herd').put(herd, ONLY);
-      for (const seq of seqs) await tx.objectStore('outbox').delete(seq);
+      if (session?.farm.id !== farm.farm.id) return false;
+      const before = await tx.objectStore('herd').get(ONLY);
+      if ((before?.id ?? null) !== asked.receiptId) return false;
+      await tx.objectStore('herd').put({ id: newId(), farm }, ONLY);
+      for (const { seq, state } of asked.queue) {
+        if (state === 'applied') await tx.objectStore('outbox').delete(seq);
+      }
+      return true;
     });
   }
 
   /**
-   * Starts a session. The data of someone else is cleared, unless some of it is not in the
-   * server yet: then nothing changes and the answer is false.
+   * Starts a session. The data of someone else is cleared, with the notices nobody read. While
+   * something of theirs waits to be sent, nothing changes and the answer is false.
    */
   async signIn(session: PhoneSession): Promise<boolean> {
     return this.write(async (tx) => {

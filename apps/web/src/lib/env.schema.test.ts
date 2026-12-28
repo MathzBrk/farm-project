@@ -17,9 +17,20 @@ describe('parseWebEnv', () => {
     );
   });
 
-  it('rejects an address of the API that is not one', () => {
-    expect(() => parseWebEnv({ MODE: 'production', VITE_API_URL: 'farm' })).toThrow(/VITE_API_URL/);
+  it('takes the origin of the API', () => {
+    const { VITE_API_URL } = parseWebEnv({ MODE: 'production', VITE_API_URL: 'https://api.farm' });
+
+    expect(VITE_API_URL).toBe('https://api.farm');
   });
+
+  it.each(['farm', 'https://api.farm/', 'https://api.farm/v1'])(
+    'rejects "%s", which is not an origin',
+    (address) => {
+      expect(() => parseWebEnv({ MODE: 'production', VITE_API_URL: address })).toThrow(
+        /VITE_API_URL/,
+      );
+    },
+  );
 
   it('rejects an unknown log level naming the variable', () => {
     expect(() => parseWebEnv({ MODE: 'development', VITE_LOG_LEVEL: 'loud' })).toThrow(
