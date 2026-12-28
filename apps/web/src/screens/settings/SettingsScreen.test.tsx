@@ -161,6 +161,7 @@ describe('SettingsScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entendi: Anotação · Lua · Hoje' }));
 
     expect(dismissNotice).toHaveBeenCalledExactlyOnceWith(2);
+    expect(screen.getByRole('heading', { name: 'O que não deu certo' })).toHaveFocus();
     expect(screen.getByText('Parto · Estrela · 10/12')).toBeInTheDocument();
     expect(screen.getByText('Isso já foi anotado.')).toBeInTheDocument();
     expect(

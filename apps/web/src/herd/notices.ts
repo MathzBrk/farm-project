@@ -22,7 +22,15 @@ interface NoticeFacts {
 
 export function noticeOf({ id, operation, animal, code }: NoticeFacts, today: LocalDate): Notice {
   const title = [TITLES[operation.type], animal, recentDay(dayOf(operation), today)].join(' · ');
-  return { id, title, reason: REASONS[code] };
+  return { id, title, reason: reasonOf(code, operation) };
+}
+
+/** An animal whose tag was being changed keeps the one it had. A new one stays without any. */
+function reasonOf(code: NoticeFacts['code'], { type }: RecordedOperation): string {
+  if (code === 'EAR_TAG_TAKEN' && type === 'updateAnimal') {
+    return 'O número do brinco não mudou: esse número já é de outro animal.';
+  }
+  return REASONS[code];
 }
 
 const TITLES: Record<HerdOperation['type'], string> = {
