@@ -2,6 +2,7 @@ import type { HerdErrorCode, LocalDate } from '@family-herd/domain/herd';
 import { createContext, use } from 'react';
 
 import type { AnimalView } from './animal-view';
+import type { Notice } from './notices';
 import type { HerdOperation } from './operations';
 
 interface Member {
@@ -46,6 +47,9 @@ export interface Herd {
   readonly takesPhotos: boolean;
 
   readonly sending: Sending;
+  /** What was not accepted as it was recorded, until the person reads it. */
+  readonly notices: readonly Notice[];
+  readonly dismissNotice: (noticeId: number) => void;
 
   readonly sendNow: () => void;
   readonly markOpened: (animalId: string) => void;

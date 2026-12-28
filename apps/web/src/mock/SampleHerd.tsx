@@ -46,6 +46,8 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
       takesPhotos: true,
       sending,
       sendNow,
+      notices: [],
+      dismissNotice: () => undefined,
       check: (operations) => {
         const outcome = attempt(operations);
         return outcome.ok ? null : outcome.error;

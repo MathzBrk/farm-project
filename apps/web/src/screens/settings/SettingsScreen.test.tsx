@@ -1,14 +1,22 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
+import { type Herd, HerdContext } from '@/herd/herd-context';
 import { ANIMAL } from '@/mock/sample-ids';
 import { SampleHerd } from '@/mock/SampleHerd';
 
+import { aHerd } from '../../../test/a-herd';
 import { startAt } from '../../../test/start-at';
 
 /** Longer than the simulated sending. */
 const A_WHILE = 3000;
+
+const withHerd = (herd: Partial<Herd>) =>
+  function Wrapper({ children }: { readonly children: ReactNode }) {
+    return <HerdContext value={aHerd(herd)}>{children}</HerdContext>;
+  };
 
 describe('SettingsScreen', () => {
   afterEach(() => {
@@ -98,5 +106,65 @@ describe('SettingsScreen', () => {
     });
     expect(screen.getByText('Tudo enviado.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
+  });
+
+  it('asks for a new code when the session ended', () => {
+    startAt('/settings');
+
+    render(<App />, { wrapper: withHerd({ sending: { status: 'signed-out', count: 2 } }) });
+
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'Este celular precisa de um código novo para falar com a família. Nada se perdeu: 2 registros esperam aqui.',
+    );
+    expect(screen.getByRole('link', { name: 'Usar um código novo' })).toHaveAttribute(
+      'href',
+      '/entrar',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Ajustes, precisa de um código novo' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers to look for the news again, without a mark on the tab', () => {
+    const sendNow = vi.fn();
+    const sending = { status: 'not-received', count: 0 } as const;
+    startAt('/settings');
+    render(<App />, { wrapper: withHerd({ sending, sendNow }) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar agora' }));
+
+    expect(sendNow).toHaveBeenCalledOnce();
+    expect(
+      screen.getByText('Não deu para buscar as novidades da família agora. Vamos tentar de novo.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
+  });
+
+  it('says that it is looking for the news when nothing waits', () => {
+    startAt('/settings');
+
+    render(<App />, { wrapper: withHerd({ sending: { status: 'sending', count: 0 } }) });
+
+    expect(screen.getByText('Buscando as novidades da família…')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows what was not accepted until it is read, with a mark on the tab', () => {
+    const dismissNotice = vi.fn();
+    const notices = [
+      { id: 1, title: 'Parto · Estrela · 10/12', reason: 'Isso já foi anotado.' },
+      { id: 2, title: 'Anotação · Lua · Hoje', reason: 'Não achamos esse animal.' },
+    ];
+    startAt('/settings');
+    render(<App />, { wrapper: withHerd({ notices, dismissNotice }) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entendi: Anotação · Lua · Hoje' }));
+
+    expect(dismissNotice).toHaveBeenCalledExactlyOnceWith(2);
+    expect(screen.getByText('Parto · Estrela · 10/12')).toBeInTheDocument();
+    expect(screen.getByText('Isso já foi anotado.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Ajustes, tem algo que não deu certo' }),
+    ).toBeInTheDocument();
   });
 });
