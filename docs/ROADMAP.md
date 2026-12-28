@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current milestone:** M2 — API and offline sync
-**Status:** Contracts done; modules not started
+**Current milestone:** M3 — PWA with the approved screens
+**Status:** The app records, syncs and opens without internet; photos are left
 
 Each milestone ends with `pnpm check` green on `main` and CI passing. Product milestones follow the order in the README.
 
@@ -70,14 +70,16 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Herd use cases, reached through the sync** — PLANNED
+**Herd use cases, reached through the sync** — DONE
 
-**Sync protocol (outbox push, full pull, idempotent)** — IN PROGRESS
+**Sync protocol (outbox push, full pull, idempotent)** — DONE
 
-- Contracts in `packages/contracts` done; decisions in `docs/adr/0011-sync-by-operations.md`
+- Decisions in `docs/adr/0011-sync-by-operations.md`
 - A cursor pull comes later, if the farm's data grows too large to send whole
 
-**Passwordless access (one-time link, long-lived session)** — PLANNED
+**Passwordless access (one-time link, long-lived session)** — DONE
+
+- Farms, people and invitations are created by a script; decisions in `docs/adr/0012-access-without-passwords.md`
 
 ---
 
@@ -87,19 +89,26 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**PWA shell (manifest, service worker, install)** — PLANNED
-**Local store and outbox (IndexedDB)** — PLANNED
+**PWA shell (manifest, service worker, install)** — DONE
+
+- Still to check by hand on a real Android and a real iPhone, which needs HTTPS
+
+**Local store and outbox (IndexedDB)** — DONE
+
+- Decisions in `docs/adr/0013-phone-store-and-replay.md`
+
 **Photo files** — IN PROGRESS
 
-- The API gives addresses to send and read the files in Cloudflare R2, and the buckets are described with Terraform; the phone side comes after the local store
+- The API gives addresses to send and read the files in Cloudflare R2, and the buckets are described with Terraform; the phone side is left, and until then the app of the family hides every photo control
 
 **Approved screens in pt-BR** — DONE
 
-- Every screen of the design in `apps/web`, with sample data in memory; the local store and the sync come next
+- Every screen of the design in `apps/web`
 
-**End-to-end tests, including offline scenarios** — IN PROGRESS
+**End-to-end tests, including offline scenarios** — DONE
 
-- Playwright covers the main flows and every screen with larger text, as Android and iPhone; offline comes with the local store
+- `pnpm e2e` covers the main flows and every screen with larger text, on the sample herd
+- `pnpm e2e:phone` covers the app of the family with the real API: two phones, a refused record, the end of a session and opening without internet
 
 ---
 

@@ -25,8 +25,8 @@ export interface Sending {
 export type RecordProblem = HerdErrorCode | 'NOT_SAVED';
 
 /**
- * Everything a screen reads and records. The sample herd provides it for now; the store on the
- * phone replaces it later, and no screen changes.
+ * Everything a screen reads and records. `PhoneHerd` provides it in the app of the family, and
+ * `SampleHerd` in the sample. The screens do not know which one.
  */
 export interface Herd {
   readonly today: LocalDate;
