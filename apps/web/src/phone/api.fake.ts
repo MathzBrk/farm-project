@@ -5,13 +5,14 @@ import { localDateOf } from '@/herd/dates';
 import type { RecordedOperation } from '@/herd/operations';
 import { recordAll } from '@/herd/recorder';
 
+import type { FailureReason } from './api-client';
 import type { SyncApi } from './exchange';
 
 type Answers = { readonly [K in keyof SyncApi]: Awaited<ReturnType<SyncApi[K]>> };
 type Failure = Extract<Answers['pull'], { ok: false }>;
 type Result = PushResponse['results'][number];
 
-const fail = (reason: Failure['reason']): Failure => ({ ok: false, reason });
+const fail = (reason: FailureReason): Failure => ({ ok: false, reason });
 
 /** A server in memory, shared by the phones of a test. It records with the rules of the herd. */
 export class FakeApi implements SyncApi {
@@ -25,8 +26,8 @@ export class FakeApi implements SyncApi {
   pullCount = 0;
 
   /** Why everything fails from now on, or null. */
-  problem: Failure['reason'] | null = null;
-  pullProblem: Failure['reason'] | null = null;
+  problem: FailureReason | null = null;
+  pullProblem: FailureReason | null = null;
   /** The server records them, but the phone never hears about it. */
   losesNextAnswer = false;
   /** Something unexpected fails at this operation: there is no answer from it on. */
