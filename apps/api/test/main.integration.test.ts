@@ -24,6 +24,11 @@ function startApi(env: Record<string, string | undefined>) {
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
       LOG_LEVEL: 'info',
+      // Made up: production needs them to start, and no test here asks for a photo.
+      R2_ENDPOINT: 'http://127.0.0.1:1',
+      R2_BUCKET: 'photos',
+      R2_ACCESS_KEY_ID: 'key',
+      R2_SECRET_ACCESS_KEY: 'secret',
       ...env,
     },
   });
@@ -84,6 +89,22 @@ describe('main bootstrap (integration, built dist/main.js)', () => {
 
     expect(code).not.toBe(0);
     expect(api.output()).toContain('DATABASE_URL');
+  });
+
+  it('refuses to start in production without the photo storage', async () => {
+    const api = startApi({
+      DATABASE_URL: process.env.DATABASE_URL,
+      PORT: String(await freePort()),
+      R2_ENDPOINT: '',
+      R2_BUCKET: '',
+      R2_ACCESS_KEY_ID: '',
+      R2_SECRET_ACCESS_KEY: '',
+    });
+
+    const [code] = await api.exited;
+
+    expect(code).toBe(1);
+    expect(api.output()).toContain('R2_ENDPOINT, R2_BUCKET');
   });
 
   it('logs a fatal error and exits non-zero when the port is taken', async () => {
