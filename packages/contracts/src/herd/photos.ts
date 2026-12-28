@@ -7,6 +7,9 @@ export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const MAX_PHOTOS = 200;
 
+/** The `:photoId` of the routes below. */
+export const photoParamsSchema = z.object({ photoId: id });
+
 /** `POST /api/herd/photos/:photoId/upload`, after the push registered the photo. */
 export const photoUploadRequestSchema = z.object({
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),

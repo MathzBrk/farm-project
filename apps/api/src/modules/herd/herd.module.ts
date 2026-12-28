@@ -8,10 +8,13 @@ import type { LocalDate } from '@family-herd/domain/herd';
 import { Router } from 'express';
 
 import type { Database } from '../../platform/database';
+import { R2_VARIABLES, type R2Settings } from '../../platform/env';
 import type { Session } from '../../platform/session';
+import { ConfirmPhotoUpload } from './application/use-cases/confirm-photo-upload';
 import { CorrectEventDate } from './application/use-cases/correct-event-date';
 import { CorrectInseminationFather } from './application/use-cases/correct-insemination-father';
 import { ReadHerd } from './application/use-cases/read-herd';
+import { ReadPhotoUrls } from './application/use-cases/read-photo-urls';
 import { RegisterAnimal } from './application/use-cases/register-animal';
 import { RegisterCalving } from './application/use-cases/register-calving';
 import { RegisterExit } from './application/use-cases/register-exit';
@@ -21,11 +24,14 @@ import { RegisterPhoto } from './application/use-cases/register-photo';
 import { RegisterPregnancy } from './application/use-cases/register-pregnancy';
 import { RegisterPregnancyLoss } from './application/use-cases/register-pregnancy-loss';
 import { RegisterWeaning } from './application/use-cases/register-weaning';
+import { RequestPhotoUpload } from './application/use-cases/request-photo-upload';
 import { SetCoverPhoto } from './application/use-cases/set-cover-photo';
 import { UndoExit } from './application/use-cases/undo-exit';
 import { UpdateAnimal } from './application/use-cases/update-animal';
 import { UpdateNote } from './application/use-cases/update-note';
 import { VoidRecord } from './application/use-cases/void-record';
+import { createPhotoRouter } from './http/photo.router';
+import { R2PhotoStorage } from './infrastructure/r2-photo-storage';
 
 /** The author and the farm come from the session; `today` is the UTC date. */
 export type OperationContext = Session & { today: LocalDate };
@@ -51,7 +57,11 @@ export type HerdModule = {
   readHerd: (farmId: string) => Promise<Omit<PullResponse, 'farm' | 'members'>>;
 };
 
-type Deps = { database: Database };
+type Deps = {
+  database: Database;
+  /** Without it, only the photo files do not work. */
+  r2?: R2Settings | undefined;
+};
 
 type UseCase<T> = {
   execute: (operation: T, context: OperationContext) => Promise<OperationOutcome>;
@@ -62,10 +72,25 @@ const handler =
   (operation, context) =>
     useCase.execute(operation, context);
 
-export function createHerdModule({ database }: Deps): HerdModule {
+function photoRouter(database: Database, r2: R2Settings | undefined): Router {
+  if (!r2) {
+    // Not a 404, which tells the phone that the photo was never registered.
+    return Router().use('/herd/photos', () => {
+      throw new Error(`Photos are off: set ${R2_VARIABLES.join(', ')}`);
+    });
+  }
+  const storage = new R2PhotoStorage(r2);
+  return createPhotoRouter({
+    requestPhotoUpload: new RequestPhotoUpload(database, storage),
+    confirmPhotoUpload: new ConfirmPhotoUpload(database, storage),
+    readPhotoUrls: new ReadPhotoUrls(database, storage),
+  });
+}
+
+export function createHerdModule({ database, r2 }: Deps): HerdModule {
   const readHerd = new ReadHerd(database);
   return {
-    router: Router(),
+    router: photoRouter(database, r2),
     operations: {
       registerAnimal: handler(new RegisterAnimal(database)),
       updateAnimal: handler(new UpdateAnimal(database)),
