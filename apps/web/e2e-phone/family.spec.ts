@@ -20,7 +20,7 @@ test('what one person records without internet reaches the phone of the other', 
   await page.getByLabel('Nome do sêmen').fill('Radar');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await page.getByRole('link', { name: /^Ajustes/ }).click();
-  await expect(page.getByText(/^1 registro ainda não foi/)).toBeVisible();
+  await expect(page.getByText(/^1 anotação ainda não foi/)).toBeVisible();
 
   await context.setOffline(false);
 
@@ -86,5 +86,5 @@ test('what was recorded stays when the session ends', async ({ page, request }) 
 
   await expect(page.getByText('Sêmen Radar')).toBeVisible();
   await page.getByRole('link', { name: /precisa de um código novo/ }).click();
-  await expect(page.getByText(/Nada se perdeu: 1 registro espera aqui/)).toBeVisible();
+  await expect(page.getByText(/Nada se perdeu: 1 anotação espera aqui/)).toBeVisible();
 });
