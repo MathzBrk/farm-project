@@ -115,13 +115,15 @@ export class Phone {
         return { reason: 'send-first', count: sending.count };
       const answer = await this.api.signIn(request);
       if (!answer.ok) return { reason: answer.reason };
-      const isIn = await this.store.signIn(answer.value);
-      await this.refresh();
-      if (!isIn) return this.someoneElse();
+      if (!(await this.store.signIn(answer.value))) {
+        await this.refresh();
+        return this.someoneElse();
+      }
     } catch (error) {
       logger.error('Could not save who entered', { error });
       return { reason: 'not-saved' };
     }
+    await this.refreshIfPossible();
     void keepForever();
     void this.sync();
     return null;

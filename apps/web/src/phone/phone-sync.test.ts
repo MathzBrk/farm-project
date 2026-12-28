@@ -314,6 +314,39 @@ describe('Phone.sync', () => {
       expect(phone.getSnapshot().herd?.calvings.at(-1)?.id).toBe(CALVING_ID);
     });
 
+    it('calls an animal by the tag it kept when the new one is taken', async () => {
+      const api = newApi();
+      const [cow, other] = herd.animals;
+      if (!cow || !other) throw new Error('Two animals are needed');
+      const unnamed = { ...cow, name: null, earTag: '031' };
+      api.farm = {
+        ...herd,
+        animals: [unnamed, { ...other, earTag: '040' }, ...herd.animals.slice(2)],
+      };
+      const phone = await phoneWith(api);
+      await phone.sync();
+      await new PhoneStore().add(
+        [
+          {
+            animal: 'nº 031',
+            operation: {
+              id: newId(),
+              registeredAt: REGISTERED_AT,
+              type: 'updateAnimal',
+              data: { animalId: unnamed.id, changes: { earTag: '040' } },
+            },
+          },
+        ],
+        aSession(),
+      );
+
+      await phone.sync();
+
+      expect(phone.getSnapshot().notices).toMatchObject([
+        { animal: 'nº 031', code: 'EAR_TAG_TAKEN' },
+      ]);
+    });
+
     it('has one only for the refused operation of a save', async () => {
       const api = newApi();
       await api.push('token', [saleOf(ANIMAL.estrela)]);
@@ -362,6 +395,18 @@ describe('Phone.sync', () => {
         expect(phone.getSnapshot().sending).toEqual({ status, count: waiting });
       },
     );
+
+    it('failed when the server could not process a record and then there was no internet', async () => {
+      const api = newApi();
+      const entries = notes(1);
+      api.failsAt = entries[0]?.operation.id ?? null;
+      api.pullProblem = 'unreachable';
+      const phone = await phoneWith(api, entries);
+
+      await phone.sync();
+
+      expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1 });
+    });
 
     it('is sending until it ends', async () => {
       const phone = await phoneWith(newApi(), notes(1));

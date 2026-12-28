@@ -1,6 +1,7 @@
 import type { PushResponse } from '@family-herd/contracts/sync';
 
 import { animalLabel } from '@/herd/animal-labels';
+import type { RecordedOperation } from '@/herd/operations';
 
 import type { ApiClient, FailureReason } from './api-client';
 import type { PhoneData, PhoneStore, QueueEntry, Settlement } from './phone-store';
@@ -30,7 +31,9 @@ export async function exchange(parts: Parts): Promise<ExchangeOutcome> {
   const sent = await sendAll(parts);
   if (sent === 'unreachable' || sent === 'signed-out') return sent;
   const received = await receiveFarm(parts);
-  return received === 'done' ? sent : received;
+  // Without internet halfway, what the server could not process is still the news.
+  const isSentWorse = received === 'done' || (received === 'unreachable' && sent === 'failed');
+  return isSentWorse ? sent : received;
 }
 
 async function sendAll(parts: Parts): Promise<ExchangeOutcome> {
@@ -92,18 +95,22 @@ function settlementsOf(
     }
     const notices = result.warnings.map(({ code, animalId }) => ({
       operation,
-      animal: labelWithoutTag(data, animalId) ?? animal,
+      animal: labelAfter(operation, animalId, data) ?? animal,
       code,
     }));
     return { seq, isApplied: true, notices };
   });
 }
 
-/** The tag was not accepted, so it cannot be how the animal is called. */
-function labelWithoutTag(data: PhoneData, animalId: string): string | null {
+/**
+ * The new tag was not accepted, so it cannot be how the animal is called. A change keeps the one
+ * that the family already had; in the other operations the animal stays without any.
+ */
+function labelAfter({ type }: RecordedOperation, animalId: string, data: PhoneData): string | null {
   const animals = shownHerd(data)?.animals ?? [];
   const animal = animals.find(({ id }) => id === animalId);
   if (!animal) return null;
   const mother = animals.find(({ id }) => id === animal.motherId) ?? null;
-  return animalLabel({ ...animal, earTag: null }, mother);
+  const before = data.herd?.animals.find(({ id }) => id === animalId)?.earTag ?? null;
+  return animalLabel({ ...animal, earTag: type === 'updateAnimal' ? before : null }, mother);
 }
