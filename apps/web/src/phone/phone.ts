@@ -1,3 +1,4 @@
+import type { SignInRequest } from '@family-herd/contracts/access';
 import type { PullResponse } from '@family-herd/contracts/sync';
 import type { HerdErrorCode } from '@family-herd/domain/herd';
 
@@ -10,6 +11,7 @@ import { recordAll } from '@/herd/recorder';
 import { logger } from '@/lib/logger';
 import { newId } from '@/lib/new-id';
 
+import type { FailureReason } from './api-client';
 import { exchange, type ExchangeOutcome, type SyncApi } from './exchange';
 import type { PhoneData, PhoneSession, PhoneStore, StoredNotice } from './phone-store';
 import { shownHerd } from './shown-herd';
@@ -25,6 +27,14 @@ export interface PhoneState {
   readonly notices: readonly StoredNotice[];
   readonly sending: Sending;
 }
+
+/** Null when the person entered; otherwise, why not. */
+export type SignInProblem =
+  /** The link was not used: the records of this phone have to be sent before. */
+  | { readonly reason: 'send-first'; readonly count: number }
+  /** The records of `owner` still wait here. The code of the same invitation works later. */
+  | { readonly reason: 'someone-else'; readonly owner: string; readonly count: number }
+  | { readonly reason: 'not-saved' | FailureReason };
 
 const CLOSED: PhoneState = {
   isOpen: false,
@@ -95,6 +105,28 @@ export class Phone {
     return null;
   }
 
+  /** Enters with a link or code, and starts to receive the farm. */
+  async signIn(request: SignInRequest): Promise<SignInProblem | null> {
+    try {
+      // Another tab may have recorded something, and the link works only once.
+      await this.refresh();
+      const { session, sending } = this.state;
+      if (session?.token && sending.count > 0)
+        return { reason: 'send-first', count: sending.count };
+      const answer = await this.api.signIn(request);
+      if (!answer.ok) return { reason: answer.reason };
+      const isIn = await this.store.signIn(answer.value);
+      await this.refresh();
+      if (!isIn) return this.someoneElse();
+    } catch (error) {
+      logger.error('Could not save who entered', { error });
+      return { reason: 'not-saved' };
+    }
+    void keepForever();
+    void this.sync();
+    return null;
+  }
+
   /**
    * Sends what waits and receives the farm, one at a time: a call in the middle of another asks
    * for one more round at the end of it. `isAsked`: the person tapped a button, and wants to
@@ -152,6 +184,11 @@ export class Phone {
     }
   }
 
+  private someoneElse(): SignInProblem {
+    const { person } = this.owner();
+    return { reason: 'someone-else', owner: person.name, count: this.state.sending.count };
+  }
+
   private attempt(operations: readonly HerdOperation[], registeredAt: string) {
     const { herd } = this.state;
     if (!herd) throw new Error('Nothing can be recorded before the farm is received');
@@ -202,5 +239,19 @@ export class Phone {
     } catch (error) {
       logger.warn('Could not read the phone again', { error });
     }
+  }
+}
+
+/**
+ * Asks the browser not to erase the records when the phone is short of space. It may not have
+ * this (it needs HTTPS, and the types do not say so) or refuse it, and the app works the same.
+ */
+async function keepForever(): Promise<void> {
+  try {
+    const storage = navigator.storage as StorageManager | undefined;
+    const isKept = await storage?.persist();
+    logger.info('Asked the browser to keep the records', { isKept: isKept ?? false });
+  } catch (error) {
+    logger.warn('Could not ask the browser to keep the records', { error });
   }
 }

@@ -12,7 +12,7 @@ import {
 } from '@family-herd/contracts/sync';
 import type { z } from 'zod';
 
-type FailureReason =
+export type FailureReason =
   /** No internet, or no answer in time. */
   | 'unreachable'
   /** The session ended, or the link or code does not work. */

@@ -2,7 +2,7 @@ import type { PushResponse } from '@family-herd/contracts/sync';
 
 import { animalLabel } from '@/herd/animal-labels';
 
-import type { ApiClient } from './api-client';
+import type { ApiClient, FailureReason } from './api-client';
 import type { PhoneData, PhoneStore, QueueEntry, Settlement } from './phone-store';
 import { shownHerd } from './shown-herd';
 
@@ -66,11 +66,9 @@ async function receiveFarm(parts: Parts): Promise<ExchangeOutcome> {
   return 'failed';
 }
 
-type Reason = Extract<Awaited<ReturnType<SyncApi['pull']>>, { ok: false }>['reason'];
-
 async function problemOf(
   { store, refresh }: Parts,
-  reason: Reason,
+  reason: FailureReason,
   token: string,
 ): Promise<ExchangeOutcome> {
   if (reason === 'unreachable') return 'unreachable';
