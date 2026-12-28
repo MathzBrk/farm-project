@@ -42,7 +42,7 @@ export function SettingsScreen() {
             </li>
           ))}
         </ul>
-        <p className="pt-2 text-muted-foreground">O nome fica em cada registro.</p>
+        <p className="pt-2 text-muted-foreground">O nome fica em cada anotação.</p>
       </section>
     </div>
   );

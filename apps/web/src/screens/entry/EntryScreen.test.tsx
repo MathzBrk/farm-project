@@ -93,10 +93,10 @@ describe('EntryScreen', () => {
     [{ reason: 'too-many-attempts' }, /^Foram muitas tentativas/],
     [{ reason: 'failed' }, /^Não deu para entrar agora/],
     [{ reason: 'not-saved' }, /^Não deu para salvar neste celular/],
-    [{ reason: 'send-first', count: 2 }, /ainda tem 2 registros para enviar/],
+    [{ reason: 'send-first', count: 2 }, /ainda tem 2 anotações para enviar/],
     [
       { reason: 'someone-else', owner: 'Rosana', count: 1 },
-      /ainda tem 1 registro de Rosana para enviar/,
+      /ainda tem 1 anotação de Rosana para enviar/,
     ],
   ])('says what to do: %o', async (problem, message) => {
     openAt('/');

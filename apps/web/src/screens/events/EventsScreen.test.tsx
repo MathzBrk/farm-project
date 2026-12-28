@@ -20,7 +20,7 @@ describe('EventsScreen', () => {
       '1Pariram em 2026crias deste ano',
       '1Mamandobezerros ainda com a mãe',
       '1Saídasvendas e mortes',
-      '›Últimos registroso que aconteceu por último',
+      '›Últimas anotaçõeso que aconteceu por último',
     ]);
   });
 
