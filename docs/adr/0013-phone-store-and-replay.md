@@ -14,10 +14,10 @@ The app has to open, show and record without internet, and send later (ADR 0011)
 - **IndexedDB through `idb`**, with one method for each transaction (`apps/web/src/phone/phone-store.ts`). There is no table for each kind of record: a family herd fits in memory. Dexie, SQLite in WebAssembly and `localStorage` were rejected: queries we do not need, too heavy, and no transactions.
 - **"Salvo" appears only after the disk confirmed it.** All the operations of a save are written, or none.
 - **An accepted record stays in the queue until a farm that has it arrives.** It would otherwise disappear from the screen between the push and the pull.
-- **Two tabs share the store.** Each transaction checks what the other tab may have done. A farm asked for before another one arrived is dropped and asked for again.
+- **Two tabs share the store, and only one sends at a time** (`navigator.locks`), so an old edit does not arrive after a newer one. Each transaction checks what the other tab may have done. A farm asked for before another one arrived is dropped and asked for again.
 - **The queue belongs to one person.** Someone else cannot enter while something waits. Once nothing waits, entering clears the data of the person before.
 - **The queue is never deleted because the app changed.** A stored farm that a new version cannot read is received again.
-- **The service worker keeps only the files of the app.** It never answers for `/api`. A new version waits until the app is closed, because a reload would lose a form being filled in.
+- **The service worker keeps only the files of the app.** It never answers for `/api`. The app looks for a new version each time it returns to the screen. The new version waits until the app is closed, because a reload would lose a form being filled in.
 - **Two builds.** The one of the family (`src/main.tsx`) uses the phone and the API. `--mode sample` (`src/mock/main.tsx`) has the herd of the design in memory, for the tests of the screens.
 
 ## Consequences
@@ -26,5 +26,6 @@ The app has to open, show and record without internet, and send later (ADR 0011)
 - Every change reads the whole store and works out the herd again. It is instant for hundreds of animals, and has to be measured before thousands.
 - A change in the shape of an operation has to accept the queues already on the phones: an old one may arrive weeks later.
 - Whoever enters after another person does not see the notices that person had not read.
+- Known limit: a request that the phone gave up on (it waits a limited time) may still reach the server later. If the person changed the same thing again in the meantime, the old change wins. As in ADR 0011, only a table of processed operation ids would solve it.
 - The iPhone may erase the data of a page that is not used for weeks. The app asks the browser to keep it, and everything already sent comes back with a pull. It has to be checked on a real, installed iPhone.
 - Installing and opening offline need HTTPS, or `localhost`.
