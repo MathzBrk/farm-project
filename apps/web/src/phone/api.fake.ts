@@ -32,10 +32,13 @@ export class FakeApi implements SyncApi {
   losesNextAnswer = false;
   /** Something unexpected fails at this operation: there is no answer from it on. */
   failsAt: string | null = null;
+  /** Runs before the next push arrives, as on a slow connection. */
+  beforePush: (() => Promise<unknown>) | null = null;
   /** Runs in the middle of the next pull, after the farm was read. */
   duringPull: (() => Promise<unknown>) | null = null;
 
-  private readonly results = new Map<string, Result>();
+  /** The operations that created a record. The server knows them by the id of the record. */
+  private readonly registered = new Set<string>();
 
   constructor(farm: PullResponse, session: SignInResponse) {
     this.farm = farm;
@@ -52,21 +55,24 @@ export class FakeApi implements SyncApi {
     return Promise.resolve({ ok: true, value: session });
   }
 
-  push(token: string, operations: readonly SyncOperation[]): Promise<Answers['push']> {
+  async push(token: string, operations: readonly SyncOperation[]): Promise<Answers['push']> {
+    const { beforePush } = this;
+    this.beforePush = null;
+    await beforePush?.();
     const session = this.sessions.get(token);
-    if (this.problem) return Promise.resolve(fail(this.problem));
-    if (!session) return Promise.resolve(fail('unauthenticated'));
+    if (this.problem) return fail(this.problem);
+    if (!session) return fail('unauthenticated');
     this.pushes.push([...operations]);
     const failing = operations.findIndex(({ id }) => id === this.failsAt);
-    if (failing === 0) return Promise.resolve(fail('failed'));
+    if (failing === 0) return fail('failed');
     const results = operations
       .slice(0, failing === -1 ? undefined : failing)
       .map((operation) => this.apply(operation as RecordedOperation, session.person.id));
     if (this.losesNextAnswer) {
       this.losesNextAnswer = false;
-      return Promise.resolve(fail('unreachable'));
+      return fail('unreachable');
     }
-    return Promise.resolve({ ok: true, value: { results } });
+    return { ok: true, value: { results } };
   }
 
   async pull(token: string): Promise<Answers['pull']> {
@@ -80,13 +86,25 @@ export class FakeApi implements SyncApi {
     return { ok: true, value: farm };
   }
 
-  /** The same operation again is not recorded twice. As in the server, it brings no warning. */
+  /**
+   * As in the server, a record that exists is not created twice, and brings no warning again.
+   * Everything else is done again: an old edit that arrives late replaces a newer one.
+   */
   private apply(operation: RecordedOperation, registeredBy: string): Result {
-    const known = this.results.get(operation.id);
-    if (known) return known.status === 'applied' ? { ...known, warnings: [] } : known;
+    if (this.exists(operation)) {
+      return { operationId: operation.id, status: 'applied', warnings: [] };
+    }
     const result = this.record(operation, registeredBy);
-    this.results.set(operation.id, result);
+    const isRecord = operation.type.startsWith('register') && operation.type !== 'registerExit';
+    if (isRecord && result.status === 'applied') this.registered.add(operation.id);
     return result;
+  }
+
+  /** An exit has no id: it is the same one while the animal has an exit of that instant. */
+  private exists({ id, type, data, registeredAt }: RecordedOperation): boolean {
+    if (type !== 'registerExit') return this.registered.has(id);
+    const animal = this.farm.animals.find((other) => other.id === data.animalId);
+    return animal?.exit?.registeredAt === registeredAt;
   }
 
   private record(operation: RecordedOperation, registeredBy: string): Result {
