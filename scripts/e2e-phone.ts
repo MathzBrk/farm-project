@@ -15,16 +15,21 @@ const testEnv = resolveTestEnv(
   process.env.TEST_DATABASE_URL,
 );
 
-function run(cwd: string, args: readonly string[]): void {
-  // Empty: the app calls the API of this test, even if the .env of the developer has another one.
-  const env = { ...process.env, ...testEnv, VITE_API_URL: '' };
+function run(cwd: string, args: readonly string[], changes: NodeJS.ProcessEnv): void {
+  const env = { ...process.env, ...changes };
   const { status } = spawnSync('pnpm', args, { cwd, env, stdio: 'inherit' });
   if (status !== 0) process.exit(status ?? 1);
 }
 
-run(ROOT, ['exec', 'turbo', 'run', 'build']);
-run(API_DIR, ['run', 'db:migrate']);
-run(WEB_DIR, [
-  ...['exec', 'playwright', 'test', '--config', 'playwright.phone.config.ts'],
-  ...process.argv.slice(2),
-]);
+// The app that the family gets: with NODE_ENV=test, Vite would build the one of development.
+// Without an address, it calls the API of this test, whatever the .env of the developer has.
+run(ROOT, ['exec', 'turbo', 'run', 'build'], { NODE_ENV: 'production', VITE_API_URL: '' });
+run(API_DIR, ['run', 'db:migrate'], testEnv);
+run(
+  WEB_DIR,
+  [
+    ...['exec', 'playwright', 'test', '--config', 'playwright.phone.config.ts'],
+    ...process.argv.slice(2),
+  ],
+  testEnv,
+);
