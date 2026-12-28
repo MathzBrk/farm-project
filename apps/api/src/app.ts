@@ -51,7 +51,11 @@ export function createApp({ env, logger, database }: AppDeps) {
   app.use('/api', cors({ origin: env.CORS_ORIGINS }));
   // Before the general parser, which skips a body that was already read.
   app.use('/api/sync/push', json({ limit: PUSH_BODY_LIMIT }));
-  app.use('/api', json({ limit: env.BODY_LIMIT }), createApiRouter({ database, logger }));
+  app.use(
+    '/api',
+    json({ limit: env.BODY_LIMIT }),
+    createApiRouter({ database, logger, r2: env.r2 }),
+  );
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ exposeDetails: env.NODE_ENV !== 'production' }));
