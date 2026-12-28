@@ -156,7 +156,7 @@ export class Phone {
   async markOpened(animalId: string): Promise<void> {
     if (this.state.recentIds[0] === animalId) return;
     try {
-      await this.store.saveRecent(withRecent(this.state.recentIds, animalId));
+      await this.store.saveRecent(withRecent(this.state.recentIds, animalId), this.owner());
       await this.refresh();
     } catch (error) {
       logger.warn('Could not keep the last animals opened', { error });
@@ -179,7 +179,7 @@ export class Phone {
   private async exchangeOnce(): Promise<ExchangeOutcome> {
     try {
       const { store, api } = this;
-      return await exchange({ store, api, refresh: () => this.refresh() });
+      return await oneTabAtATime(() => exchange({ store, api, refresh: () => this.refresh() }));
     } catch (error) {
       logger.error('Could not use the phone while sending', { error });
       return 'failed';
@@ -242,6 +242,15 @@ export class Phone {
       logger.warn('Could not read the phone again', { error });
     }
   }
+}
+
+/**
+ * Two tabs that send at the same time could deliver an old edit after a newer one. The one that
+ * waits reads the queue again when its turn comes. Without HTTPS the browser does not have this.
+ */
+async function oneTabAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const locks = navigator.locks as LockManager | undefined;
+  return locks ? await locks.request('sync', work) : await work();
 }
 
 /**

@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { RecordedOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
@@ -72,6 +72,35 @@ const saleOf = (animalId: string): RecordedOperation => ({
     buyer: null,
   },
 });
+
+const renameTo = (name: string): NewEntry => ({
+  animal: 'Mimosa',
+  operation: {
+    id: newId(),
+    registeredAt: REGISTERED_AT,
+    type: 'updateAnimal',
+    data: { animalId: ANIMAL.mimosa, changes: { name } },
+  },
+});
+const nameOfMimosa = ({ farm }: FakeApi) =>
+  farm.animals.find(({ id }) => id === ANIMAL.mimosa)?.name;
+
+/** The locks that a browser shares between its tabs, which jsdom does not have: one at a time. */
+function withLocks(): void {
+  let last: Promise<unknown> = Promise.resolve();
+  const request = (_name: string, work: () => Promise<unknown>) => {
+    const turn = last.then(work);
+    last = turn.catch(() => undefined);
+    return turn;
+  };
+  Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+}
+
+/** Time for a tab that does not wait for its turn to send everything. */
+const enoughToOvertake = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 describe('Phone.sync', () => {
   beforeEach(() => {
@@ -211,6 +240,46 @@ describe('Phone.sync', () => {
     const reopened = await openPhone(api);
     expect(bodiesIn(reopened.getSnapshot().herd)).toHaveLength(61);
     expect(reopened.getSnapshot().sending.count).toBe(0);
+  });
+
+  it('does not let a slow tab replace a newer edit', async () => {
+    withLocks();
+    const api = newApi();
+    const slow = Promise.withResolvers<undefined>();
+    api.beforePush = () => slow.promise;
+    const one = await phoneWith(api, [renameTo('Errado')]);
+    const other = await openPhone(api);
+    const first = one.sync();
+    await vi.waitUntil(() => api.beforePush === null);
+    await other.record([renameTo('Certo').operation]);
+
+    const second = other.sync();
+    await enoughToOvertake();
+    slow.resolve(undefined);
+    await Promise.all([first, second]);
+
+    expect(nameOfMimosa(api)).toBe('Certo');
+  });
+
+  it('does not let a slow tab bring back an exit that was undone', async () => {
+    withLocks();
+    const api = newApi();
+    const slow = Promise.withResolvers<undefined>();
+    api.beforePush = () => slow.promise;
+    const sale = saleOf(ANIMAL.mimosa);
+    const one = await phoneWith(api, [{ operation: sale, animal: 'Mimosa' }]);
+    const other = await openPhone(api);
+    const first = one.sync();
+    await vi.waitUntil(() => api.beforePush === null);
+    const exitRegisteredAt = sale.registeredAt;
+    await other.record([{ type: 'undoExit', data: { animalId: ANIMAL.mimosa, exitRegisteredAt } }]);
+
+    const second = other.sync();
+    await enoughToOvertake();
+    slow.resolve(undefined);
+    await Promise.all([first, second]);
+
+    expect(api.farm.animals.find(({ id }) => id === ANIMAL.mimosa)?.exit).toBeNull();
   });
 
   it('keeps what the other tab had accepted while this one was receiving', async () => {
