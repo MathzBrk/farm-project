@@ -23,6 +23,7 @@ import {
   NotebookWeaning,
 } from './screens/notebook/NotebookEvents';
 import { NotebookMenu } from './screens/notebook/NotebookMenu';
+import { loadPhotoScreen } from './screens/photo/load-photo-screen';
 import { ProfileScreen } from './screens/profile/ProfileScreen';
 import { AnimalForms } from './screens/record/AnimalForms';
 import { ExistingPregnancyForm, InseminationForm } from './screens/record/InseminationForms';
@@ -32,8 +33,7 @@ import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
 
-/** Apart from the rest of the app, with the library that zooms. */
-const PhotoScreen = lazy(() => import('./screens/photo/PhotoScreen'));
+const PhotoScreen = lazy(loadPhotoScreen);
 
 /** Every screen. It needs a provider of `HerdContext` above it. */
 export function App() {
