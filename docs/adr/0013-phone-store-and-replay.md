@@ -26,6 +26,6 @@ The app has to open, show and record without internet, and send later (ADR 0011)
 - Every change reads the whole store and works out the herd again. It is instant for hundreds of animals, and has to be measured before thousands.
 - A change in the shape of an operation has to accept the queues already on the phones: an old one may arrive weeks later.
 - Whoever enters after another person does not see the notices that person had not read.
-- Known limit: a request that the phone gave up on (it waits a limited time) may still reach the server later. If the person changed the same thing again in the meantime, the old change wins. As in ADR 0011, only a table of processed operation ids would solve it.
+- Known limit, removed by ADR 0015: a request that the phone gave up on (it waits a limited time) may still reach the server later. If the person changed the same thing again in the meantime, the old change wins. As in ADR 0011, only a table of processed operation ids would solve it.
 - The iPhone may erase the data of a page that is not used for weeks. The app asks the browser to keep it, and everything already sent comes back with a pull. It has to be checked on a real, installed iPhone.
 - Installing and opening offline need HTTPS, or `localhost`.
