@@ -73,5 +73,6 @@ const notAllowed: Handler = (_request, response) => {
 createServer((request, response) => {
   const address = new URL(request.url ?? '/', 'http://storage');
   const handler = HANDLERS.get(request.method) ?? notAllowed;
-  void handler(request, response, address);
+  // A test that ends in the middle of an upload must not stop the storage of the others.
+  Promise.resolve(handler(request, response, address)).catch(() => response.destroy());
 }).listen(Number(process.env.PORT), '127.0.0.1');
