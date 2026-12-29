@@ -2,6 +2,7 @@ import type { ApiClient, PhotoFailure } from './api-client';
 import type { ExchangeOutcome } from './exchange';
 import type { PhoneData, PhoneStore } from './phone-store';
 import { shownHerd } from './shown-herd';
+import { withRoom } from './with-room';
 
 /** What the phone asks about the files of the photos. */
 export type PhotoApi = Pick<
@@ -36,6 +37,7 @@ export const MAX_STORAGE_FAILURES = 2;
  * and the next ones still go.
  */
 export async function sendPhotos(parts: PhotoParts): Promise<ExchangeOutcome> {
+  const { store } = parts;
   const tried = new Set<string>();
   let storageFailures = 0;
   let outcome: ExchangeOutcome = 'done';
@@ -48,8 +50,8 @@ export async function sendPhotos(parts: PhotoParts): Promise<ExchangeOutcome> {
     tried.add(photoId);
     const step = await sendPhoto(parts, token, photoId);
     if (step === 'unreachable') return 'unreachable';
-    if (step === 'signed-out') await parts.store.endSession(token);
-    if (step === 'sent') await parts.store.markSent(photoId);
+    if (step === 'signed-out') await withRoom(store, () => store.endSession(token));
+    if (step === 'sent') await withRoom(store, () => store.markSent(photoId));
     if (step === 'refused') await parts.discard(photoId);
     storageFailures = step.startsWith('storage') ? storageFailures + 1 : 0;
     outcome = worst(outcome, step);

@@ -63,7 +63,7 @@ async function askAddresses(
   const answer = await api.photoAddresses(token, photoIds);
   if (answer.ok) return new Map(answer.value.map(({ photoId, url }) => [photoId, url]));
   if (answer.reason === 'unauthenticated') {
-    await store.endSession(token);
+    await withRoom(store, () => store.endSession(token));
     await refresh();
   }
   return null;
