@@ -1,12 +1,12 @@
 import type { DatabaseAccess } from '../../../../platform/database';
-import { type PhotoRefusal, refusalOf } from '../photo-refusal';
+import { type PhotoFileProblem, photoFileProblem } from '../photo-file-problem';
 import type { PhotoStorage } from '../ports/photo-storage';
 import { findPhotoFile } from '../queries/find-photo-file';
 
 type Input = { farmId: string; photoId: string };
 
 type Outcome =
-  { ok: true; uploadedAt: string } | { ok: false; error: 'NOT_FOUND' | 'NO_FILE' | PhotoRefusal };
+  { ok: true; uploadedAt: string } | { ok: false; error: 'NOT_FOUND' | PhotoFileProblem };
 
 /** Marks a photo as uploaded, after looking at the file that reached the storage. */
 export class ConfirmPhotoUpload {
@@ -24,14 +24,8 @@ export class ConfirmPhotoUpload {
     if (!photo) return { ok: false, error: 'NOT_FOUND' };
     if (photo.uploadedAt) return { ok: true, uploadedAt: photo.uploadedAt.toISOString() };
 
-    const file = await this.storage.findFile(photo.key);
-    // An empty file is an upload that failed: the phone sends it again.
-    if (!file || file.size === 0) return { ok: false, error: 'NO_FILE' };
-    const refusal = refusalOf(file);
-    if (refusal) {
-      await this.storage.deleteFile(photo.key);
-      return { ok: false, error: refusal };
-    }
+    const problem = await photoFileProblem(this.storage, photo.key);
+    if (problem) return { ok: false, error: problem };
 
     // Of two confirmations at once, both answer the first instant.
     const { rows } = await this.database.query<{ uploadedAt: Date }>(

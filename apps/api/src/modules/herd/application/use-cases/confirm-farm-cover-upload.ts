@@ -1,12 +1,12 @@
 import type { DatabaseAccess } from '../../../../platform/database';
 import { farmCoverKey } from '../farm-cover-key';
-import { type PhotoRefusal, refusalOf } from '../photo-refusal';
+import { type PhotoFileProblem, photoFileProblem } from '../photo-file-problem';
 import type { PhotoStorage } from '../ports/photo-storage';
 import { findFarmCoverId } from '../queries/find-farm-cover-id';
 
 type Input = { farmId: string; photoId: string };
 
-type Outcome = { ok: true; farmCoverId: string } | { ok: false; error: 'NO_FILE' | PhotoRefusal };
+type Outcome = { ok: true; farmCoverId: string } | { ok: false; error: PhotoFileProblem };
 
 /** Changes the cover of the farm, after looking at the file that reached the storage. */
 export class ConfirmFarmCoverUpload {
@@ -24,14 +24,8 @@ export class ConfirmFarmCoverUpload {
     if ((await findFarmCoverId(this.database, photo.farmId)) === photo.photoId) return confirmed;
 
     const key = farmCoverKey(photo);
-    const file = await this.storage.findFile(key);
-    // An empty file is an upload that failed: the phone sends it again.
-    if (!file || file.size === 0) return { ok: false, error: 'NO_FILE' };
-    const refusal = refusalOf(file);
-    if (refusal) {
-      await this.storage.deleteFile(key);
-      return { ok: false, error: refusal };
-    }
+    const problem = await photoFileProblem(this.storage, key);
+    if (problem) return { ok: false, error: problem };
 
     await this.database.query('UPDATE farms SET cover_photo_key = $2 WHERE id = $1', [
       photo.farmId,
