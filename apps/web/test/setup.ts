@@ -16,3 +16,15 @@ afterEach(() => {
 
 // jsdom does not lay out pages, so it has no scrolling.
 window.scrollTo = () => undefined;
+
+// Nor does it open images or draw. Here every file is an image, and drawing it gives a JPEG.
+URL.createObjectURL = () => 'blob:image';
+URL.revokeObjectURL = () => undefined;
+HTMLImageElement.prototype.decode = () => Promise.resolve();
+HTMLCanvasElement.prototype.getContext = (() => ({
+  fillRect: () => undefined,
+  drawImage: () => undefined,
+})) as unknown as HTMLCanvasElement['getContext'];
+HTMLCanvasElement.prototype.toBlob = (done, type) => {
+  done(new Blob(['drawn'], type === undefined ? {} : { type }));
+};
