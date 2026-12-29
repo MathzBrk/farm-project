@@ -39,8 +39,9 @@ Why: `docs/adr/0013-phone-store-and-replay.md`.
 Why: `docs/adr/0016-photos-on-the-phone.md`.
 
 - Choose a photo only with `PhotoField`, inside a `FormScreen`: it reduces the photo, takes the place out of the file and makes the form wait.
-- Lists show the small image (`cover.small`). Only a photo shown large reads the file, with `AnimalPhoto` or `usePhotoFile`. Why: a list of whole files may not fit in the memory of an iPhone.
+- Lists show the small image (`cover.small`). Only a photo shown large reads the file, with `LargePhoto` or `usePhotoFile`. Why: a list of whole files may not fit in the memory of an iPhone.
 - A photo may not be on this phone. `PhotoView.missing` says why, and the screen shows a frame of the same size, never a broken image.
+- The photo of the farm (`isFarmCover`) has no record, so `herd.photos` does not have it. Whatever looks for photos that are gone, that wait or that can be removed must count it. Why: `docs/adr/0019-farm-cover.md`.
 - Records never wait for photos: nothing of the files goes in `exchange.ts`.
 - Whatever the records or a waiting photo need to write goes through `withRoom`, which makes room on a full phone. Never remove a photo that waits: no one else has it.
 - The session never goes to the storage, which is another company.

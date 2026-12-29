@@ -1,6 +1,6 @@
 # ADR 0013: The phone keeps the last farm and a queue
 
-- **Status:** Accepted. [ADR 0016](0016-photos-on-the-phone.md) adds the photos to the store.
+- **Status:** Accepted. [ADR 0016](0016-photos-on-the-phone.md) adds the photos to the store, and [ADR 0019](0019-farm-cover.md) a second moment that writes in the last farm received.
 - **Date:** 2026-12-28
 
 ## Context

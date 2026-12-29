@@ -1,6 +1,6 @@
 # ADR 0016: The phone keeps photos in two sizes, and sends them after the records
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 0019](0019-farm-cover.md) adds the photo of the farm.
 - **Date:** 2026-12-29
 
 ## Context

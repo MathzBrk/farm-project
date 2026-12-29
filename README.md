@@ -41,7 +41,7 @@ The goal is an app that:
 
 ### Home screen and events
 
-- **Home screen** with a photo of the farm, a search bar, and a single line telling who is expected to calve soon.
+- **Home screen** with a photo of the farm, which anyone in the family can change, a search bar, and a single line telling who is expected to calve soon.
 - **Events as photo tiles.** Common questions (who is pregnant, who is due soon, who was inseminated recently, and so on) appear as tiles with the animals' photos, each opening the matching list.
 
 ### Diary
@@ -94,7 +94,7 @@ In development the API works without it: the photos just wait on the phone. In p
 1. Create the development bucket and its key, following [infra/README.md](infra/README.md).
 2. Fill in the four `R2_*` variables in `apps/api/.env` and restart the API.
 
-Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md) for the storage and [ADR 0016](docs/adr/0016-photos-on-the-phone.md) for the phone.
+Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md) for the storage, [ADR 0016](docs/adr/0016-photos-on-the-phone.md) for the phone, and [ADR 0019](docs/adr/0019-farm-cover.md) for the photo of the farm.
 
 ## Setting up a phone
 
@@ -125,7 +125,7 @@ To see the app with the herd of the design and no server: `pnpm --filter @family
 | Web app (PWA) | Cloudflare Workers, static files only                    |
 | API           | Cloudflare Workers, or any server with Node.js           |
 | Database      | Neon (managed serverless PostgreSQL)                     |
-| Animal photos | Cloudflare R2 object storage, served through signed URLs |
+| Photos        | Cloudflare R2 object storage, served through signed URLs |
 | DNS           | Cloudflare                                               |
 | CI/CD         | GitHub Actions                                           |
 
