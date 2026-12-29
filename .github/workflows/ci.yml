@@ -156,9 +156,38 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
-  # Skipped until the repository variable exists: see "Hosting" in README.md
-  deploy-web:
+  # Both deploys are skipped until the repository variable exists: see "Hosting" in README.md.
+  # `concurrency` above lets only one run of main work at a time, so two deploys never overlap.
+  deploy-api:
     needs: [check, infra, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VITE_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Runs only what the database does not have yet. If it fails, nothing is published
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - run: pnpm --filter @family-herd/api run deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # After the API, because the web app may need what the API has just gained
+  deploy-web:
+    needs: [deploy-api]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VITE_API_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10

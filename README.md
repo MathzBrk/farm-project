@@ -131,13 +131,13 @@ To see the app with the herd of the design and no server: `pnpm --filter @family
 
 ### Web app
 
-CI builds the web app and sends it to Cloudflare on every push to `main` that passes all the checks (job `deploy-web`). The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
+CI builds the web app and sends it to Cloudflare on every push to `main` that passes all the checks (job `deploy-web`), after the API. The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
 
 1. Add `cadernodocurral.com.br` to the Cloudflare account, and in Registro.br change its DNS servers to the two that Cloudflare shows. Wait until Cloudflare lists the domain as active: before that, the deploy fails. The address of the app, `app.cadernodocurral.com.br`, is in `apps/web/wrangler.jsonc`, and the deploy creates its DNS record.
 2. In the Cloudflare panel, create an API token with the permission **Edit Cloudflare Workers**.
 3. In GitHub, under **Settings → Secrets and variables → Actions**, create the secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 4. Give the app's address (`https://app.cadernodocurral.com.br`) to the API, in `CORS_ORIGINS` and `APP_URL`. The production photo bucket already uses it ([infra/README.md](infra/README.md)).
-5. With the API running, create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. Nothing is published at that moment: the next push to `main` does it. The address is written into the build, so changing it also needs a new push.
+5. With the API running and its secret `DATABASE_URL` in GitHub (step 7 of the API), create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. It turns on the deploy of both the API and the web app. Nothing is published at that moment: the next push to `main` does it. The address is written into the build, so changing it also needs a new push.
 
 **Do not change the address of the app after someone installs it.** The browser keeps the records by address: with a new one, each person installs and enters again, and what was not sent yet stays behind.
 
@@ -145,7 +145,7 @@ CI builds the web app and sends it to Cloudflare on every push to `main` that pa
 
 ### API
 
-The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.ts` is the same API for a server, and what `pnpm dev` runs. Why, and how to move to a server: [ADR 0018](docs/adr/0018-api-on-workers.md). It is published by hand for now, from `apps/api`:
+The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.ts` is the same API for a server, and what `pnpm dev` runs. Why, and how to move to a server: [ADR 0018](docs/adr/0018-api-on-workers.md). The first time, it is published by hand, from `apps/api`:
 
 1. Sign in with `pnpm exec wrangler login`.
 2. In Neon, create the project in **AWS South America (São Paulo)**. The region cannot be changed later, and `placement` in `apps/api/wrangler.jsonc` has to name the same one. Copy the connection string **without** connection pooling, and apply the migrations: `DATABASE_URL='<string>' pnpm db:migrate`.
@@ -159,7 +159,13 @@ The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.
 5. Write the four `R2_*` variables ([infra/README.md](infra/README.md)) in a file outside the repository, and publish: `pnpm run deploy --secrets-file <file>`. The next deploys do not need the file.
 6. Check that `https://api.cadernodocurral.com.br/readyz` answers `ready`. It answers only to the web app at `https://app.cadernodocurral.com.br`, so that address has to exist too. Then send 50 records at once and look at the CPU time in the Cloudflare panel: the free plan allows 10 ms for each request.
 
-New migrations are applied before the deploy that needs them. The access script also runs on your computer, with the `DATABASE_URL` of production and `APP_URL=https://app.cadernodocurral.com.br`.
+7. In GitHub, in the same page as the Cloudflare secrets, create the secret `DATABASE_URL` with the connection string of step 2, the one **without** connection pooling.
+
+From then on, CI does it: on every push to `main` that passes all the checks, the job `deploy-api` applies the new migrations and then publishes the API. If a migration fails, nothing is published. The job is skipped until the variable `VITE_API_URL` exists (step 5 of the web app).
+
+For some moments the old version of the API runs on the new tables, so a migration must work with both. To remove or rename a column, first publish an API that does not use it, and remove it in a later push.
+
+The access script also runs on your computer, with the `DATABASE_URL` of production and `APP_URL=https://app.cadernodocurral.com.br`.
 
 ## Roadmap
 
