@@ -39,6 +39,8 @@ export class FakeApi implements SyncApi {
 
   /** The first result of each operation, by its id. */
   private readonly results = new Map<string, Result>();
+  /** The records that someone undid: undone again, nothing changes and nobody is told. */
+  private readonly undone = new Set<string>();
 
   constructor(farm: PullResponse, session: SignInResponse) {
     this.farm = farm;
@@ -88,8 +90,19 @@ export class FakeApi implements SyncApi {
 
   /** As in the server, an operation runs once: sent again, it gets its first result. */
   private apply(operation: RecordedOperation, registeredBy: string): Result {
-    const result = this.results.get(operation.id) ?? this.record(operation, registeredBy);
+    const result = this.results.get(operation.id) ?? this.runOnce(operation, registeredBy);
     this.results.set(operation.id, result);
+    return result;
+  }
+
+  private runOnce(operation: RecordedOperation, registeredBy: string): Result {
+    if (operation.type !== 'voidRecord') return this.record(operation, registeredBy);
+    const { recordId } = operation.data;
+    if (this.undone.has(recordId)) {
+      return { operationId: operation.id, status: 'applied', warnings: [] };
+    }
+    const result = this.record(operation, registeredBy);
+    if (result.status === 'applied') this.undone.add(recordId);
     return result;
   }
 

@@ -51,6 +51,11 @@ const CASES: [string, HerdOperation, string | null | undefined][] = [
     },
     cow?.name,
   ],
+  [
+    'the animal of a deleted photo',
+    { type: 'voidRecord', data: { recordType: 'photo', recordId: herd.photos[0]?.id ?? '' } },
+    'Estrela',
+  ],
 ];
 
 describe('operationAnimalLabel', () => {

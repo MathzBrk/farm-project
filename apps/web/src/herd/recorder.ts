@@ -15,7 +15,9 @@ import {
   registerPregnancyLoss,
   registerWeaning,
   type Result,
+  setCoverPhoto,
   undoExit,
+  undoRecord,
   updateAnimal,
 } from '@family-herd/domain/herd';
 
@@ -148,6 +150,18 @@ const RECORDERS: Recorders = {
         photos: [...herd.photos, photo],
       })),
     ),
+  setCoverPhoto: (herd, { animalId, photoId }) =>
+    withAnimal(herd, animalId, (records) =>
+      withRecord(setCoverPhoto(records, photoId), (animal) => replaceAnimal(herd, animal)),
+    ),
+  voidRecord: (herd, { recordType, recordId }) => {
+    const record = findById(herd.photos, recordId);
+    if (!record) return NOT_FOUND;
+    return withRecord(undoRecord({ recordType, record }), () => ({
+      ...herd,
+      photos: herd.photos.filter(({ id }) => id !== recordId),
+    }));
+  },
   registerNote: (herd, data, recording) =>
     withAnimal(herd, data.animalId, () =>
       withRecord(registerNote(data, recording), (note) => ({
