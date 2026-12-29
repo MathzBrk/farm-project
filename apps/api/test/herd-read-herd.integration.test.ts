@@ -13,6 +13,7 @@ import {
   insertPregnancy,
   insertPregnancyLoss,
   insertWeaning,
+  setFarmCover,
   voidedBy,
 } from './helpers/herd';
 import { waitUntilBlocked } from './helpers/locks';
@@ -20,6 +21,7 @@ import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
 const EMPTY = {
+  farmCoverId: null,
   animals: [],
   photos: [],
   inseminations: [],
@@ -88,6 +90,24 @@ describe('ReadHerd (integration)', () => {
     expect(herd).toEqual(EMPTY);
   });
 
+  it('returns the id of the cover of this farm, not its key', async () => {
+    const [photoId, ofNeighbor] = [randomUUID(), randomUUID()];
+    await setFarmCover(database, member, photoId);
+    await setFarmCover(database, neighbor, ofNeighbor);
+
+    const herd = await useCase.execute(member.farmId);
+
+    expect(herd).toEqual({ ...EMPTY, farmCoverId: photoId });
+  });
+
+  it('returns no cover when only another farm has one', async () => {
+    await setFarmCover(database, neighbor, randomUUID());
+
+    const herd = await useCase.execute(member.farmId);
+
+    expect(herd.farmCoverId).toBeNull();
+  });
+
   it('leaves undone records out', async () => {
     await insertEverything(member, voidedBy(member));
 
@@ -116,6 +136,7 @@ describe('ReadHerd (integration)', () => {
       const herd = await readHerd.execute(member.farmId);
 
       expect(herd).toEqual({
+        farmCoverId: null,
         animals: [
           {
             id: ids.cow,

@@ -6,7 +6,7 @@ import { FakePhotoStorage } from '../src/modules/herd/application/ports/photo-st
 import { ReadPhotoUrls } from '../src/modules/herd/application/use-cases/read-photo-urls';
 import { Database } from '../src/platform/database';
 import { truncateAll } from './helpers/db';
-import { insertPhoto, voidedBy } from './helpers/herd';
+import { insertPhoto, setFarmCover, voidedBy } from './helpers/herd';
 import { createMemoryLogger } from './helpers/memory-logger';
 import { insertAnimal, insertMember, type Member } from './helpers/records';
 
@@ -51,6 +51,37 @@ describe('ReadPhotoUrls (integration)', () => {
     const urls = await useCase.execute({ ...member, photoIds });
 
     expect(urls).toEqual([{ photoId: shown, url: 'https://storage.test/get/farm/photo' }]);
+  });
+
+  it('gives the address of the current cover together with photos of animals', async () => {
+    const photoId = await insertPhoto(database, member, animal, { ...uploaded, storage_key: KEY });
+    const [cover, coverBefore] = [randomUUID(), randomUUID()];
+    await setFarmCover(database, member, coverBefore);
+    await setFarmCover(database, member, cover);
+
+    const urls = await useCase.execute({ ...member, photoIds: [coverBefore, cover, photoId] });
+
+    expect(urls).toEqual([
+      { photoId, url: 'https://storage.test/get/farm/photo' },
+      { photoId: cover, url: `https://storage.test/get/${member.farmId}/farm/${cover}` },
+    ]);
+  });
+
+  it('gives no address of a cover that was not asked for', async () => {
+    await setFarmCover(database, member, randomUUID());
+
+    const urls = await useCase.execute({ ...member, photoIds: [randomUUID()] });
+
+    expect(urls).toEqual([]);
+  });
+
+  it('gives no address of the cover of another farm', async () => {
+    const cover = randomUUID();
+    await setFarmCover(database, neighbor, cover);
+
+    const urls = await useCase.execute({ ...member, photoIds: [cover] });
+
+    expect(urls).toEqual([]);
   });
 
   it('gives several addresses with one query', async () => {
