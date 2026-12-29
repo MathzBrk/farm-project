@@ -9,6 +9,9 @@
   "alias": { "pino": "./node_modules/pino/pino.js" },
   // An address of ours, so the phones do not notice if the API moves to a server.
   "routes": [{ "pattern": "api.cadernodocurral.com.br", "custom_domain": true }],
+  // Next to the database. A full push runs hundreds of statements, one after the other. Without this,
+  // the Worker runs near the phone and each of them travels. It must be the region of Neon.
+  "placement": { "region": "aws:sa-east-1" },
   "observability": { "enabled": true },
   // Nothing is published while one of them is missing.
   "secrets": {

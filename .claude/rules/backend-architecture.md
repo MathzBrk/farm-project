@@ -30,7 +30,7 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 ## Layers and imports
 
 - `application` must not import `infrastructure`, `http`, `pg`, `express` or `@aws-sdk/*`. Use cases query the database through `DatabaseAccess` and reach other external systems through ports. **[ARCH-03]**
-- `http` must not import `infrastructure`, `platform/database.ts` or `pg`. Routers only talk to use cases. **[ARCH-03]**
+- `http` must not import `infrastructure`, `platform/database.ts`, `platform/request-database.ts` or `pg`. Routers only talk to use cases. **[ARCH-03]**
 - Only `platform/database.ts` imports `pg`, and only `modules/<m>/infrastructure/` imports `@aws-sdk/*`. **[ARCH-03]**
 - Module A imports module B only through `modules/B/B.module.ts`. Anything else couples A to B's internals. **[ARCH-04]**
 - The API never imports from `apps/web`. Both apps may import `@family-herd/domain` and `@family-herd/contracts`. **[ARCH-05]**
