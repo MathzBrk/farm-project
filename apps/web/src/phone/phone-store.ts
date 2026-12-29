@@ -46,6 +46,11 @@ interface StoredPhoto {
   readonly state: 'waiting' | 'sent';
   /** The bytes that it takes. */
   readonly size: number;
+  /**
+   * It is the photo of the farm, which has no record: these are the only files of a new one. At
+   * most one waits and one was sent.
+   */
+  readonly isFarmCover?: true;
 }
 
 /** Not a `Blob`: some versions of Safari fail to store or read one. */
@@ -161,10 +166,7 @@ export class PhoneStore {
     // Before the transaction, which would end while this waits.
     const images = await Promise.all([...photos].map(imagesOf));
     await this.write(async (tx) => {
-      const session = await tx.objectStore('session').get(ONLY);
-      if (!session || !isSameOwner(session, owner)) {
-        throw new Error('Someone else is on this phone now');
-      }
+      await checkOwner(tx, owner);
       const outbox = tx.objectStore('outbox');
       for (const entry of entries) {
         await outbox.add({ ...entry, state: 'waiting' });
@@ -173,7 +175,28 @@ export class PhoneStore {
           await removePhoto(tx, entry.operation.data.recordId);
         }
       }
-      for (const photo of images) await putPhoto(tx, photo, 'waiting');
+      for (const photo of images) await putPhoto(tx, photo, { state: 'waiting' });
+    });
+  }
+
+  /**
+   * Keeps the photo that `owner` chose for the farm, in the place of one that still waits. The
+   * one that the family has stays until this one is sent. It fails as `add` does.
+   */
+  async addFarmCover(photoId: string, files: PhotoFiles, owner: PhoneSession): Promise<void> {
+    const images = await imagesOf([photoId, files]);
+    await this.write(async (tx) => {
+      await checkOwner(tx, owner);
+      await removeFarmCovers(tx, 'waiting');
+      await putPhoto(tx, images, { state: 'waiting', isFarmCover: true });
+    });
+  }
+
+  /** The server will never accept it. Nothing changes if another was chosen in the meantime. */
+  async removeFarmCover(photoId: string): Promise<void> {
+    await this.write(async (tx) => {
+      const photo = await tx.objectStore('photos').get(photoId);
+      if (photo?.isFarmCover && photo.state === 'waiting') await removePhoto(tx, photoId);
     });
   }
 
@@ -235,7 +258,7 @@ export class PhoneStore {
       if (!(await isInFarm(tx, photoId))) return;
       const before = replaced === null ? undefined : await tx.objectStore('photos').get(replaced);
       if (before?.state === 'sent') await removePhoto(tx, before.id);
-      await putPhoto(tx, photo, 'sent');
+      await putPhoto(tx, photo, { state: 'sent' });
     });
   }
 
@@ -362,10 +385,10 @@ const blobOf = ({ bytes, type }: StoredImage) => new Blob([bytes], { type });
 async function putPhoto(
   tx: Writing,
   { full, small }: PhotoImages,
-  state: StoredPhoto['state'],
+  row: Pick<StoredPhoto, 'state' | 'isFarmCover'>,
 ): Promise<void> {
   const size = full.bytes.byteLength + small.bytes.byteLength;
-  await tx.objectStore('photos').put({ id: full.id, state, size });
+  await tx.objectStore('photos').put({ ...row, id: full.id, size });
   await tx.objectStore('smallPhotos').put(small);
   await tx.objectStore('photoFiles').put(full);
 }
@@ -390,6 +413,12 @@ async function removePhoto(tx: Writing, photoId: string): Promise<void> {
   for (const name of PHOTO_STORES) await tx.objectStore(name).delete(photoId);
 }
 
+async function removeFarmCovers(tx: Writing, state: StoredPhoto['state']): Promise<void> {
+  for (const photo of await tx.objectStore('photos').getAll()) {
+    if (photo.isFarmCover && photo.state === state) await removePhoto(tx, photo.id);
+  }
+}
+
 /** An older version of the app may have written it. Then it is null, and received again. */
 const readableFarm = (receipt: Receipt | undefined): PullResponse | null =>
   pullResponseSchema.safeParse(receipt?.farm).data ?? null;
@@ -407,13 +436,22 @@ async function isInFarm(tx: Writing, photoId: string): Promise<boolean> {
   );
 }
 
+/** The photo of the farm is not among them, and is only changed for another. */
 async function removeDeletedPhotos(tx: Writing, { photos }: PullResponse): Promise<void> {
   const known = new Set(photos.map(({ id }) => id));
   for (const { operation } of await tx.objectStore('outbox').getAll()) {
     if (operation.type === 'registerPhoto') known.add(operation.data.photoId);
   }
-  for (const photoId of await tx.objectStore('photos').getAllKeys()) {
-    if (!known.has(photoId)) await removePhoto(tx, photoId);
+  for (const { id, isFarmCover } of await tx.objectStore('photos').getAll()) {
+    if (!isFarmCover && !known.has(id)) await removePhoto(tx, id);
+  }
+}
+
+/** Another tab may have let someone else in. */
+async function checkOwner(tx: Writing, owner: PhoneSession): Promise<void> {
+  const session = await tx.objectStore('session').get(ONLY);
+  if (!session || !isSameOwner(session, owner)) {
+    throw new Error('Someone else is on this phone now');
   }
 }
 
