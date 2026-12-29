@@ -157,6 +157,140 @@ describe('PhoneStore, with the photo of the farm', () => {
     expect((await saved()).photos).toEqual([]);
   });
 
+  describe('when the family has it', () => {
+    it('takes the place of the one before, also in the farm', async () => {
+      const store = await phoneOfRosana();
+      await store.addFarmCover(A, photoFiles(), aSession());
+      await store.markSent(A);
+      await store.addFarmCover(B, photoFiles(), aSession());
+
+      await store.markSent(B);
+
+      const { photos, herd: farm } = await saved();
+      expect(photos).toMatchObject([{ id: B, state: 'sent', isFarmCover: true }]);
+      expect(farm).toEqual({ ...herd, farmCoverId: B });
+      expect(await smallIds()).toEqual([B]);
+      expect(await fileOf(A)).toBeNull();
+    });
+
+    it('refuses a farm asked for before that', async () => {
+      const store = await phoneOfRosana();
+      await store.addFarmCover(A, photoFiles(), aSession());
+      const asked = await store.load();
+      await store.markSent(A);
+
+      const isReceived = await store.receive({ ...herd, farmCoverId: null }, asked);
+
+      expect(isReceived).toBe(false);
+      expect((await saved()).herd?.farmCoverId).toBe(A);
+    });
+
+    it('changes nothing when it was replaced in the meantime', async () => {
+      const store = await phoneOfRosana();
+      await store.addFarmCover(A, photoFiles(), aSession());
+      await store.addFarmCover(B, photoFiles(), aSession());
+      const before = await saved();
+
+      await store.markSent(A);
+
+      expect(await saved()).toEqual(before);
+    });
+
+    it('changes nothing when another tab marked it and received a newer one', async () => {
+      const store = await phoneOfRosana();
+      await store.addFarmCover(A, photoFiles(), aSession());
+      const other = new PhoneStore();
+      await other.markSent(A);
+      await other.receive({ ...herd, farmCoverId: B }, await other.load());
+      const before = await saved();
+
+      await store.markSent(A);
+
+      expect(await saved()).toEqual(before);
+    });
+
+    it('refuses a farm asked for before, also when the last one cannot be read', async () => {
+      const store = await phoneOfRosana();
+      const database = await openDB('family-herd', 2);
+      const unreadable = { id: 'receipt', farm: { from: 'another version' } };
+      await database.put('herd', unreadable, 'current');
+      await store.addFarmCover(A, photoFiles(), aSession());
+      const asked = await store.load();
+
+      await store.markSent(A);
+
+      expect(await database.get('herd', 'current')).toMatchObject({ farm: unreadable.farm });
+      expect(await store.receive({ ...herd, farmCoverId: B }, asked)).toBe(false);
+      expect((await saved()).photos).toMatchObject([{ id: A, state: 'sent' }]);
+      database.close();
+    });
+  });
+
+  describe('received from the family', () => {
+    /** The phone of Rosana, with the photo A in a farm that now has B. */
+    async function phoneWithTheOneBefore(): Promise<PhoneStore> {
+      const store = await phoneOfRosana();
+      await store.receive({ ...herd, farmCoverId: A }, await store.load());
+      await store.keepReceived(A, photoFiles('before'), aSession());
+      await store.receive({ ...herd, farmCoverId: B }, await store.load());
+      return store;
+    }
+
+    it('keeps the one before until the new one is here', async () => {
+      await phoneWithTheOneBefore();
+
+      const file = await new PhoneStore().readPhotoFile(A);
+
+      expect(await file?.text()).toBe('full before');
+    });
+
+    it('takes the place of the one before', async () => {
+      const store = await phoneWithTheOneBefore();
+
+      await store.keepReceived(B, photoFiles('new'), aSession());
+
+      expect((await saved()).photos).toMatchObject([{ id: B, state: 'sent', isFarmCover: true }]);
+      expect(await smallIds()).toEqual([B]);
+      expect(await fileOf(A)).toBeNull();
+      expect(await fileOf(B)).toBe('full new');
+    });
+
+    it('keeps the one before when the new one cannot be written', async () => {
+      const store = await phoneWithTheOneBefore();
+
+      const keeping = store.keepReceived(B, unwritableFiles(), aSession());
+
+      await expect(keeping).rejects.toThrow();
+      expect((await saved()).photos).toMatchObject([{ id: A }]);
+      expect(await fileOf(A)).toBe('full before');
+    });
+
+    it('never removes one that waits', async () => {
+      const store = await phoneWithTheOneBefore();
+      const mine = '019b0000-0000-7000-8000-000000000003';
+      await store.addFarmCover(mine, photoFiles('mine'), aSession());
+
+      await store.keepReceived(B, photoFiles(), aSession());
+
+      expect((await saved()).photos).toMatchObject([
+        { id: B, state: 'sent' },
+        { id: mine, state: 'waiting' },
+      ]);
+      expect(await fileOf(mine)).toBe('full mine');
+    });
+
+    it('is not kept when it is no longer the one of the farm', async () => {
+      const store = await phoneWithTheOneBefore();
+      const newer = '019b0000-0000-7000-8000-000000000003';
+      await store.receive({ ...herd, farmCoverId: newer }, await store.load());
+
+      await store.keepReceived(B, photoFiles(), aSession());
+
+      expect((await saved()).photos).toMatchObject([{ id: A }]);
+      expect(await fileOf(B)).toBeNull();
+    });
+  });
+
   describe('refused by the server', () => {
     it('leaves alone, and the one before stays', async () => {
       const store = await phoneOfRosana();

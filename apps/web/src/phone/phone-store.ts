@@ -231,18 +231,26 @@ export class PhoneStore {
     });
   }
 
-  /** The family has it now. Nothing changes if it was deleted in the meantime. */
+  /**
+   * The family has it now. Nothing changes if it was deleted or replaced in the meantime, or if
+   * another tab marked it. The photo of the farm takes the place of the one before.
+   */
   async markSent(photoId: string): Promise<void> {
     await this.write(async (tx) => {
       const photo = await tx.objectStore('photos').get(photoId);
-      if (photo) await tx.objectStore('photos').put({ ...photo, state: 'sent' });
+      if (photo?.state !== 'waiting') return;
+      if (photo.isFarmCover) {
+        await removeFarmCovers(tx, 'sent');
+        await changeFarmCover(tx, photoId);
+      }
+      await tx.objectStore('photos').put({ ...photo, state: 'sent' });
     });
   }
 
   /**
    * Keeps a photo of the family. Nothing if, while it arrived, someone else entered from another
    * tab or the photo was deleted. `replaced`: a photo that leaves at the same time, so it stays if
-   * the new one does not fit.
+   * the new one does not fit. The photo of the farm always takes the place of the one before.
    */
   async keepReceived(
     photoId: string,
@@ -255,7 +263,13 @@ export class PhoneStore {
       const session = await tx.objectStore('session').get(ONLY);
       if (!session || !isSameOwner(session, owner)) return;
       if (await tx.objectStore('photos').get(photoId)) return;
-      if (!(await isInFarm(tx, photoId))) return;
+      const farm = readableFarm(await tx.objectStore('herd').get(ONLY));
+      if (farm?.farmCoverId === photoId) {
+        await removeFarmCovers(tx, 'sent');
+        await putPhoto(tx, photo, { state: 'sent', isFarmCover: true });
+        return;
+      }
+      if (!(await isInFarm(tx, farm, photoId))) return;
       const before = replaced === null ? undefined : await tx.objectStore('photos').get(replaced);
       if (before?.state === 'sent') await removePhoto(tx, before.id);
       await putPhoto(tx, photo, { state: 'sent' });
@@ -423,10 +437,21 @@ async function removeFarmCovers(tx: Writing, state: StoredPhoto['state']): Promi
 const readableFarm = (receipt: Receipt | undefined): PullResponse | null =>
   pullResponseSchema.safeParse(receipt?.farm).data ?? null;
 
-/** Whether the last farm received has it, and nobody deleted it on this phone since then. */
-async function isInFarm(tx: Writing, photoId: string): Promise<boolean> {
+/**
+ * Writes in the farm what the server just confirmed. The new receipt makes `receive` refuse a
+ * farm asked for before, which may still have the photo before.
+ */
+async function changeFarmCover(tx: Writing, farmCoverId: string): Promise<void> {
   const receipt = await tx.objectStore('herd').get(ONLY);
-  const farm = readableFarm(receipt);
+  if (!receipt) return;
+  const readable = readableFarm(receipt);
+  // One that this version cannot read stays as it is until the next pull.
+  const farm = readable ? { ...readable, farmCoverId } : receipt.farm;
+  await tx.objectStore('herd').put({ id: newId(), farm }, ONLY);
+}
+
+/** Whether the last farm received has it, and nobody deleted it on this phone since then. */
+async function isInFarm(tx: Writing, farm: PullResponse | null, photoId: string): Promise<boolean> {
   const queue = await tx.objectStore('outbox').getAll();
   return (
     farm?.photos.some(({ id }) => id === photoId) === true &&
