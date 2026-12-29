@@ -10,11 +10,11 @@ The plan was Cloudflare Pages. Before anything was created there, we checked the
 ## Decision
 
 - **Workers Static Assets, without Worker code.** `apps/web/wrangler.jsonc` points to the build and opens `index.html` for the addresses of the screens.
-- **CI publishes, after every check passes on `main`.** Cloudflare does not build the app, so the build uses the same Node, pnpm and lockfile as the checks.
+- **CI publishes when the developer pushes a version tag, after every check passes.** The tag must point to a commit of `main`. The developer chooses when the family gets a change, and can merge several before that. Cloudflare does not build the app, so the build uses the same Node, pnpm and lockfile as the checks.
 - **The job is skipped until the variable `VITE_API_URL` exists.** The app cannot work without the address of the API, so the variable also says that production is ready.
 - `wrangler` is a development dependency, so the lockfile fixes its version.
 
-Rejected: Pages, which would mean a migration later; Workers Builds, Cloudflare's own CI, which would publish without waiting for our checks.
+Rejected: Pages, which would mean a migration later; Workers Builds, Cloudflare's own CI, which would publish without waiting for our checks; publishing on every push to `main`, which leaves no choice of when; a production branch, one more branch to keep up to date, and which does not name the version.
 
 ## Consequences
 
