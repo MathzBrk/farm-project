@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { sampleHerd } from '@/mock/sample-herd';
 
 import { aNote, aPhoto, aSession, photoFiles } from '../../test/phone-data';
-import { PhoneStore } from './phone-store';
+import { type NewEntry, PhoneStore } from './phone-store';
 
 const herd = sampleHerd('2026-12-14');
 const JUNIOR = aSession({ person: { id: 'junior', name: 'Junior' } });
@@ -17,10 +17,21 @@ async function phoneOfRosana(): Promise<PhoneStore> {
   return store;
 }
 
+const deletionOf = (photoId: string): NewEntry => ({
+  animal: 'Mimosa',
+  operation: {
+    id: 'deletion',
+    registeredAt: '2026-12-14T12:00:00.000Z',
+    type: 'voidRecord',
+    data: { recordType: 'photo', recordId: photoId },
+  },
+});
+
 /** What is on the disk: another store reads it, as the app does when it opens again. */
 const saved = () => new PhoneStore().load();
 const fileOf = async (photoId: string) =>
   (await new PhoneStore().readPhotoFile(photoId))?.text() ?? null;
+const smallIds = async () => [...(await new PhoneStore().readSmallPhotos()).keys()];
 
 describe('PhoneStore, with photos', () => {
   beforeEach(() => {
@@ -79,6 +90,150 @@ describe('PhoneStore, with photos', () => {
 
     expect(isIn).toBe(false);
     expect(await fileOf('photo')).toBe('full cow');
+  });
+
+  describe('that are gone', () => {
+    it.each(['waiting', 'sent'])(
+      'removes the files of a %s photo when it is deleted',
+      async (state) => {
+        const store = await phoneOfRosana();
+        await store.add([aPhoto('photo')], aSession(), new Map([['photo', photoFiles()]]));
+        if (state === 'sent') await store.markSent('photo');
+
+        await store.add([deletionOf('photo')], aSession());
+
+        expect((await saved()).photos).toEqual([]);
+        expect(await fileOf('photo')).toBeNull();
+        expect(await smallIds()).toEqual([]);
+      },
+    );
+
+    it('removes a photo whose record was refused, and only that one', async () => {
+      const store = await phoneOfRosana();
+      const files = new Map([
+        ['good', photoFiles()],
+        ['refused', photoFiles()],
+      ]);
+      await store.add([aPhoto('good'), aPhoto('refused')], aSession(), files);
+
+      await store.settle([
+        { seq: 1, isApplied: true, notices: [] },
+        { seq: 2, isApplied: false, notices: [] },
+      ]);
+
+      expect(await smallIds()).toEqual(['good']);
+    });
+
+    it('removes a photo that someone else deleted', async () => {
+      const store = await phoneOfRosana();
+      const [photo] = herd.photos;
+      const photoId = photo?.id ?? '';
+      await store.keepReceived(photoId, photoFiles(), aSession());
+
+      await store.receive({ ...herd, photos: herd.photos.slice(1) }, await store.load());
+
+      expect(await smallIds()).toEqual([]);
+    });
+
+    it('keeps a photo of the farm', async () => {
+      const store = await phoneOfRosana();
+      const photoId = herd.photos[0]?.id ?? '';
+      await store.keepReceived(photoId, photoFiles(), aSession());
+
+      await store.receive(herd, await store.load());
+
+      expect(await smallIds()).toEqual([photoId]);
+    });
+
+    it('keeps a photo whose record is not in the farm yet', async () => {
+      const store = await phoneOfRosana();
+      await store.add([aPhoto('waiting')], aSession(), new Map([['waiting', photoFiles()]]));
+
+      await store.receive(herd, await store.load());
+
+      expect(await smallIds()).toEqual(['waiting']);
+    });
+
+    it('keeps a photo recorded or accepted after the farm was asked for', async () => {
+      const store = await phoneOfRosana();
+      await store.add([aPhoto('accepted')], aSession(), new Map([['accepted', photoFiles()]]));
+      const asked = await store.load();
+      await store.settle([{ seq: 1, isApplied: true, notices: [] }]);
+      await store.add([aPhoto('new')], aSession(), new Map([['new', photoFiles()]]));
+
+      await store.receive(herd, asked);
+
+      expect(await smallIds()).toEqual(['accepted', 'new']);
+    });
+  });
+
+  it('marks a photo as sent', async () => {
+    const store = await phoneOfRosana();
+    await store.add([aPhoto('photo')], aSession(), new Map([['photo', photoFiles()]]));
+
+    await store.markSent('photo');
+
+    expect((await saved()).photos).toMatchObject([{ id: 'photo', state: 'sent' }]);
+  });
+
+  it('does not bring back a photo that was deleted while it was sent', async () => {
+    const store = await phoneOfRosana();
+
+    await store.markSent('deleted');
+
+    expect((await saved()).photos).toEqual([]);
+  });
+
+  it('keeps a photo of the family as already sent', async () => {
+    const store = await phoneOfRosana();
+
+    await store.keepReceived('photo', photoFiles(), aSession());
+
+    expect((await saved()).photos).toMatchObject([{ id: 'photo', state: 'sent' }]);
+    expect(await fileOf('photo')).toBe('full cow');
+  });
+
+  it('does not give a photo to who entered in the meantime', async () => {
+    const store = await phoneOfRosana();
+    await new PhoneStore().signIn(JUNIOR);
+
+    await store.keepReceived('photo', photoFiles(), aSession());
+
+    expect((await saved()).photos).toEqual([]);
+  });
+
+  it('gives an empty phone to another person when every photo was sent', async () => {
+    const store = await phoneOfRosana();
+    await store.keepReceived('photo', photoFiles(), aSession());
+
+    const isIn = await store.signIn(JUNIOR);
+
+    expect(isIn).toBe(true);
+    expect((await saved()).photos).toEqual([]);
+    expect(await smallIds()).toEqual([]);
+    expect(await fileOf('photo')).toBeNull();
+  });
+
+  describe('makeRoom', () => {
+    it('removes in order, and only what is needed', async () => {
+      const store = await phoneOfRosana();
+      for (const id of ['a', 'b', 'c']) await store.keepReceived(id, photoFiles(), aSession());
+
+      const hasFreed = await store.makeRoom(['c', 'a', 'b'], 20);
+
+      expect(hasFreed).toBe(true);
+      expect(await smallIds()).toEqual(['b']);
+    });
+
+    it('never removes a photo that waits, even when asked to', async () => {
+      const store = await phoneOfRosana();
+      await store.add([aPhoto('photo')], aSession(), new Map([['photo', photoFiles()]]));
+
+      const hasFreed = await store.makeRoom(['photo'], 1);
+
+      expect(hasFreed).toBe(false);
+      expect(await fileOf('photo')).toBe('full cow');
+    });
   });
 
   it('keeps what a phone without photos had', async () => {

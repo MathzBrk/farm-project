@@ -159,7 +159,13 @@ export class PhoneStore {
         throw new Error('Someone else is on this phone now');
       }
       const outbox = tx.objectStore('outbox');
-      for (const entry of entries) await outbox.add({ ...entry, state: 'waiting' });
+      for (const entry of entries) {
+        await outbox.add({ ...entry, state: 'waiting' });
+        // A photo that was deleted has nothing left to send or to show.
+        if (entry.operation.type === 'voidRecord') {
+          await removePhoto(tx, entry.operation.data.recordId);
+        }
+      }
       for (const photo of images) await putPhoto(tx, photo, 'waiting');
     });
   }
@@ -170,21 +176,14 @@ export class PhoneStore {
    */
   async settle(settlements: readonly Settlement[]): Promise<void> {
     await this.write(async (tx) => {
-      const outbox = tx.objectStore('outbox');
-      for (const { seq, isApplied, notices } of settlements) {
-        const entry = await outbox.get(seq);
-        const isWaiting = entry?.state === 'waiting';
-        if (!isWaiting && !isApplied) continue;
-        if (isWaiting && isApplied) await outbox.put({ ...entry, state: 'applied' });
-        if (!isApplied) await outbox.delete(seq);
-        for (const notice of notices) await tx.objectStore('notices').add(notice);
-      }
+      for (const settlement of settlements) await settleOne(tx, settlement);
     });
   }
 
   /**
    * `asked` is what the phone had when it asked for this farm. The records applied until then are
-   * in it, so they leave the queue. False when another tab received a farm in the meantime: this
+   * in it, so they leave the queue. A photo that is neither in it nor in the queue was deleted by
+   * someone, so its files leave too. False when another tab received a farm in the meantime: this
    * one may be older, and has to be asked for again.
    */
   async receive(farm: PullResponse, asked: PhoneData): Promise<boolean> {
@@ -197,7 +196,45 @@ export class PhoneStore {
       for (const { seq, state } of asked.queue) {
         if (state === 'applied') await tx.objectStore('outbox').delete(seq);
       }
+      await removeDeletedPhotos(tx, farm);
       return true;
+    });
+  }
+
+  /** The family has it now. Nothing changes if it was deleted in the meantime. */
+  async markSent(photoId: string): Promise<void> {
+    await this.write(async (tx) => {
+      const photo = await tx.objectStore('photos').get(photoId);
+      if (photo) await tx.objectStore('photos').put({ ...photo, state: 'sent' });
+    });
+  }
+
+  /** Keeps a photo of the family. If someone else entered from another tab, nothing. */
+  async keepReceived(photoId: string, files: PhotoFiles, owner: PhoneSession): Promise<void> {
+    const photo = await imagesOf([photoId, files]);
+    await this.write(async (tx) => {
+      const session = await tx.objectStore('session').get(ONLY);
+      if (!session || !isSameOwner(session, owner)) return;
+      if (await tx.objectStore('photos').get(photoId)) return;
+      await putPhoto(tx, photo, 'sent');
+    });
+  }
+
+  /**
+   * Removes these photos, in order, until `bytes` are free, and answers whether any was removed.
+   * One that waits is never removed: only this phone has it.
+   */
+  async makeRoom(photoIds: readonly string[], bytes: number): Promise<boolean> {
+    return this.write(async (tx) => {
+      let freed = 0;
+      for (const photoId of photoIds) {
+        if (freed >= bytes) break;
+        const photo = await tx.objectStore('photos').get(photoId);
+        if (photo?.state !== 'sent') continue;
+        await removePhoto(tx, photoId);
+        freed += photo.size;
+      }
+      return freed > 0;
     });
   }
 
@@ -310,6 +347,36 @@ async function putPhoto(
   await tx.objectStore('photos').put({ id: full.id, state, size });
   await tx.objectStore('smallPhotos').put(small);
   await tx.objectStore('photoFiles').put(full);
+}
+
+async function settleOne(tx: Writing, { seq, isApplied, notices }: Settlement): Promise<void> {
+  const outbox = tx.objectStore('outbox');
+  const entry = await outbox.get(seq);
+  const isWaiting = entry?.state === 'waiting';
+  if (!isWaiting && !isApplied) return;
+  if (isWaiting && isApplied) await outbox.put({ ...entry, state: 'applied' });
+  if (isWaiting && !isApplied) await removeRefused(tx, seq, entry);
+  for (const notice of notices) await tx.objectStore('notices').add(notice);
+}
+
+/** The photo of a refused record will never be sent. */
+async function removeRefused(tx: Writing, seq: number, { operation }: NewEntry): Promise<void> {
+  await tx.objectStore('outbox').delete(seq);
+  if (operation.type === 'registerPhoto') await removePhoto(tx, operation.data.photoId);
+}
+
+async function removePhoto(tx: Writing, photoId: string): Promise<void> {
+  for (const name of PHOTO_STORES) await tx.objectStore(name).delete(photoId);
+}
+
+async function removeDeletedPhotos(tx: Writing, { photos }: PullResponse): Promise<void> {
+  const known = new Set(photos.map(({ id }) => id));
+  for (const { operation } of await tx.objectStore('outbox').getAll()) {
+    if (operation.type === 'registerPhoto') known.add(operation.data.photoId);
+  }
+  for (const photoId of await tx.objectStore('photos').getAllKeys()) {
+    if (!known.has(photoId)) await removePhoto(tx, photoId);
+  }
 }
 
 const isSameOwner = (one: PhoneSession, other: PhoneSession) =>
