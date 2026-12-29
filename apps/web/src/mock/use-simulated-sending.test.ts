@@ -5,6 +5,7 @@ import { useSimulatedSending } from './use-simulated-sending';
 
 /** Longer than the simulated sending. */
 const A_WHILE = 3000;
+const ONE_RECORD = { count: 1, photoCount: 0 };
 
 describe('useSimulatedSending', () => {
   beforeEach(() => {
@@ -24,7 +25,7 @@ describe('useSimulatedSending', () => {
     });
 
     act(() => {
-      result.current.addWaiting();
+      result.current.addWaiting(ONE_RECORD);
     });
 
     expect(result.current.sending).toEqual({ status: 'failed', count: 3, photoCount: 0 });
@@ -34,7 +35,7 @@ describe('useSimulatedSending', () => {
     const { result } = renderHook(() => useSimulatedSending(2));
     act(() => {
       result.current.sendNow();
-      result.current.addWaiting();
+      result.current.addWaiting(ONE_RECORD);
     });
 
     act(() => {
@@ -52,7 +53,7 @@ describe('useSimulatedSending', () => {
     });
 
     act(() => {
-      result.current.addWaiting();
+      result.current.addWaiting(ONE_RECORD);
     });
 
     expect(result.current.sending).toEqual({ status: 'waiting', count: 1, photoCount: 0 });

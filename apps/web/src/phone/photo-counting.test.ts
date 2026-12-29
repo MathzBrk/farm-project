@@ -86,6 +86,37 @@ describe('Phone, counting what waits', () => {
     });
   });
 
+  it('only waits, after a failure, when there is no internet any more', async () => {
+    const { phone, api } = await phoneWithPhoto();
+    api.problem = null;
+    api.storageProblem = 'failed';
+    await phone.sync();
+    await vi.waitUntil(() => sendingOf(phone).status === 'failed');
+    api.problem = 'unreachable';
+
+    await phone.sync();
+
+    expect(sendingOf(phone)).toEqual({ status: 'waiting', count: 0, photoCount: 1 });
+  });
+
+  it('says that a photo failed while others of the family arrive', async () => {
+    const { phone, api } = await phoneWithPhoto();
+    api.problem = null;
+    api.confirmProblems.set(PHOTO, 'failed');
+    api.farm = {
+      ...herd,
+      photos: herd.photos.map((photo) => ({ ...photo, uploadedAt: '2026-12-14T12:00:00.000Z' })),
+    };
+    const slow = Promise.withResolvers<undefined>();
+    api.duringReceive = () => slow.promise;
+
+    await phone.sync();
+
+    await vi.waitUntil(() => phone.getSnapshot().photosHere.isReceiving);
+    expect(sendingOf(phone).status).toBe('failed');
+    slow.resolve(undefined);
+  });
+
   it('says that it is sending from the records to the last photo, without a blink', async () => {
     const { phone, api } = await phoneWithPhoto();
     api.problem = null;

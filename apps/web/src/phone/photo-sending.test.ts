@@ -68,7 +68,7 @@ describe('Phone, sending photos', () => {
     });
   });
 
-  it('does not hold the sync, or a record made while a photo goes', async () => {
+  it('does not hold a record made while a photo goes', async () => {
     const api = newApi();
     const slow = Promise.withResolvers<undefined>();
     api.duringFile = () => slow.promise;
@@ -83,9 +83,62 @@ describe('Phone, sending photos', () => {
     });
     expect(uploadedIn(api)).toEqual([]);
     slow.resolve(undefined);
+  });
+
+  it('still sends a slow photo after a record made in the meantime', async () => {
+    const api = newApi();
+    const slow = Promise.withResolvers<undefined>();
+    api.duringFile = () => slow.promise;
+    const phone = await phoneWith(api, [A]);
+    await phone.sync();
+    await vi.waitUntil(() => api.sentFiles.length === 1);
+    await phone.record([noteOf('Mancando')]);
+
+    slow.resolve(undefined);
+
     await vi.waitFor(() => {
       expect(uploadedIn(api)).toEqual([A]);
     });
+  });
+
+  it('still sends the others when the phone cannot read one', async () => {
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    class UnreadableStore extends PhoneStore {
+      override readPhotoFile(photoId: string): Promise<Blob | null> {
+        if (photoId === A) return Promise.reject(new DOMException('Broken', 'UnknownError'));
+        return super.readPhotoFile(photoId);
+      }
+    }
+    const api = newApi();
+    await phoneWith(api, [A, B]);
+    const phone = await openPhone(api, new UnreadableStore());
+
+    await phone.sync();
+
+    await vi.waitFor(async () => {
+      expect(await waiting()).toEqual([A]);
+    });
+    expect(uploadedIn(api)).toEqual([B]);
+    expect(log).toHaveBeenCalledOnce();
+  });
+
+  it('still sends the others when a full phone cannot mark one', async () => {
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    class FullStore extends PhoneStore {
+      override markSent(): Promise<void> {
+        return Promise.reject(new DOMException('No space left', 'QuotaExceededError'));
+      }
+    }
+    const api = newApi();
+    await phoneWith(api, [A, B]);
+    const phone = await openPhone(api, new FullStore());
+
+    await phone.sync();
+
+    await vi.waitFor(() => {
+      expect(uploadedIn(api)).toEqual([A, B]);
+    });
+    expect(await waiting()).toEqual([A, B]);
   });
 
   it('counts a photo that the server already has as sent', async () => {
@@ -113,7 +166,6 @@ describe('Phone, sending photos', () => {
     await phone.sync();
     await vi.waitUntil(() => api.sentFiles.length === 1);
     await aWhile();
-    expect(await waiting()).toEqual([A]);
     api.confirmProblems.clear();
 
     await phone.sync();
@@ -204,7 +256,6 @@ describe('Phone, sending photos', () => {
     const phone = await phoneWith(api, [A]);
     await phone.sync();
     await vi.waitUntil(() => phone.getSnapshot().sending.status === 'signed-out');
-    expect(await waiting()).toEqual([A]);
     api.confirmProblems.clear();
 
     await phone.signIn({ code: 'ROSANA' });

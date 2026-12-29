@@ -1,3 +1,5 @@
+import { logger } from '@/lib/logger';
+
 import type { ApiClient, PhotoFailure } from './api-client';
 import type { ExchangeOutcome } from './exchange';
 import type { PhoneData, PhoneStore } from './phone-store';
@@ -48,15 +50,27 @@ export async function sendPhotos(parts: PhotoParts): Promise<ExchangeOutcome> {
     const photoId = nextToSend(data, tried);
     if (photoId === null) return outcome;
     tried.add(photoId);
-    const step = await sendPhoto(parts, token, photoId);
+    const step = await sendAndMark(parts, token, photoId);
     if (step === 'unreachable') return 'unreachable';
     if (step === 'signed-out') await withRoom(store, () => store.endSession(token));
-    if (step === 'sent') await withRoom(store, () => store.markSent(photoId));
-    if (step === 'refused') await parts.discard(photoId);
     storageFailures = step.startsWith('storage') ? storageFailures + 1 : 0;
     outcome = worst(outcome, step);
   }
   return outcome;
+}
+
+/** A photo that this phone cannot read, or mark as sent, must not hold the others. */
+async function sendAndMark(parts: PhotoParts, token: string, photoId: string): Promise<Step> {
+  const { store } = parts;
+  try {
+    const step = await sendPhoto(parts, token, photoId);
+    if (step === 'sent') await withRoom(store, () => store.markSent(photoId));
+    if (step === 'refused') await parts.discard(photoId);
+    return step;
+  } catch (error) {
+    logger.error('Could not use the phone while sending a photo', { error, photoId });
+    return 'failed';
+  }
 }
 
 /**

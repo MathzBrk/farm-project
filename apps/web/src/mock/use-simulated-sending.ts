@@ -4,7 +4,6 @@ import type { Sending, Waiting } from '@/herd/herd-context';
 
 const SENDING_MS = 1800;
 const NOTHING: Waiting = { count: 0, photoCount: 0 };
-const ONE_RECORD: Waiting = { count: 1, photoCount: 0 };
 
 const sum = (a: Waiting, b: Waiting): Waiting => ({
   count: a.count + b.count,
@@ -22,7 +21,7 @@ export function useSimulatedSending(initialCount: number) {
   /** Recorded after the sending started, so they are not in it. */
   const late = useRef(NOTHING);
 
-  const addWaiting = useCallback((added: Waiting = ONE_RECORD) => {
+  const addWaiting = useCallback((added: Waiting) => {
     late.current = sum(late.current, added);
     setSending(({ status, ...before }) => ({
       status: status === 'sent' ? 'waiting' : status,

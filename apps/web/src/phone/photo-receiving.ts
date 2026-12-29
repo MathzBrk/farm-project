@@ -17,14 +17,31 @@ const BATCH_SIZE = 5;
 
 interface Wanted {
   readonly id: string;
-  readonly isCover: boolean;
+  /** The animal that it is the cover of, if it is one. */
+  readonly coverOf: string | null;
+}
+
+/** What went wrong since the app opened, so the same files are not received at each sync. */
+export class ReceivingMemory {
+  /** The photos that could not be opened, or did not fit. */
+  readonly skipped = new Set<string>();
+  /**
+   * What still fits: any photo, only covers (in the place of other photos) or, on a phone full of
+   * covers, only one that takes the place of the cover before it.
+   */
+  room: 'any' | 'covers' | 'newer-covers' = 'any';
+
+  forget(): void {
+    this.skipped.clear();
+    this.room = 'any';
+  }
 }
 
 interface Round {
+  readonly memory: ReceivingMemory;
+  readonly mustStop: () => boolean;
   readonly tried: Set<string>;
   storageFailures: number;
-  /** Only covers still go in, in the place of other photos. */
-  isPhoneFull: boolean;
 }
 
 /**
@@ -32,8 +49,12 @@ interface Round {
  * cover of each one. A failure is silent, as the place of each photo already says that it is
  * missing. `mustStop`: there is something new, and it may have to go before.
  */
-export async function receivePhotos(parts: PhotoParts, mustStop: () => boolean): Promise<void> {
-  const round: Round = { tried: new Set(), storageFailures: 0, isPhoneFull: false };
+export async function receivePhotos(
+  parts: PhotoParts,
+  memory: ReceivingMemory,
+  mustStop: () => boolean,
+): Promise<void> {
+  const round: Round = { memory, mustStop, tried: new Set(), storageFailures: 0 };
   while (!mustStop()) {
     const data = await parts.refresh();
     const batch = photosToReceive(data, round).slice(0, BATCH_SIZE);
@@ -41,16 +62,33 @@ export async function receivePhotos(parts: PhotoParts, mustStop: () => boolean):
     if (!session?.token || batch.length === 0) return;
     const addresses = await askAddresses(parts, session.token, batch);
     if (!addresses) return;
-    for (const photo of batch) {
-      if (mustStop()) return;
-      round.tried.add(photo.id);
-      const address = addresses.get(photo.id);
-      const canGoOn =
-        address === undefined ||
-        (await receivePhoto(parts, { photo, address, owner: session }, round));
-      if (!canGoOn) return;
-    }
+    if (!(await receiveBatch(parts, { batch, addresses, owner: session }, round))) return;
   }
+}
+
+interface Batch {
+  readonly batch: readonly Wanted[];
+  readonly addresses: ReadonlyMap<string, string>;
+  readonly owner: PhoneSession;
+}
+
+/** False when there is no reason to go on with the next batch. */
+async function receiveBatch(
+  parts: PhotoParts,
+  { batch, addresses, owner }: Batch,
+  round: Round,
+): Promise<boolean> {
+  const { room } = round.memory;
+  for (const photo of batch) {
+    if (round.mustStop()) return false;
+    // The others of the batch may not fit any more.
+    if (round.memory.room !== room) return true;
+    round.tried.add(photo.id);
+    const address = addresses.get(photo.id);
+    if (address === undefined) continue;
+    if (!(await receivePhoto(parts, { photo, address, owner }, round))) return false;
+  }
+  return true;
 }
 
 /** Where to receive each photo. One deleted in the meantime has none. Null without an answer. */
@@ -69,32 +107,48 @@ async function askAddresses(
   return null;
 }
 
-function photosToReceive(data: PhoneData, { tried, isPhoneFull }: Round): Wanted[] {
+function photosToReceive(data: PhoneData, { tried, memory }: Round): Wanted[] {
   const herd = shownHerd(data);
   if (!herd) return [];
   const here = new Set(data.photos.map(({ id }) => id));
-  const covers = new Set(coversOf(herd, here));
+  const covers = coversOf(herd, here, memory.skipped);
+  const withPhoto = new Set(
+    herd.photos.filter(({ id }) => here.has(id)).map(({ animalId }) => animalId),
+  );
   const opened = herd.photos
     .filter(({ animalId, uploadedAt }) => animalId === data.recentIds[0] && uploadedAt !== null)
     .map((photo) => ({ id: photo.id, order: eventOrder(photo.takenOn, photo) }))
     .toSorted(latestFirst)
     .map(({ id }) => id);
-  return [...new Set([...opened, ...covers])]
-    .filter((id) => !here.has(id) && !tried.has(id))
-    .map((id) => ({ id, isCover: covers.has(id) }))
-    .filter(({ isCover }) => isCover || !isPhoneFull);
+  return [...new Set([...opened, ...covers.keys()])]
+    .filter((id) => !here.has(id) && !tried.has(id) && !memory.skipped.has(id))
+    .map((id) => ({ id, coverOf: covers.get(id) ?? null }))
+    .filter(({ coverOf }) => {
+      if (memory.room === 'any') return true;
+      return coverOf !== null && (memory.room === 'covers' || withPhoto.has(coverOf));
+    });
 }
 
-/** Of the animals on the farm, and then of those that left. While one was not sent, the next. */
-function coversOf(herd: PullResponse, here: ReadonlySet<string>): string[] {
-  const canBeSeen = ({ id, uploadedAt }: AnimalPhoto) => uploadedAt !== null || here.has(id);
-  return herd.animals
-    .toSorted((a, b) => Number(a.exit !== null) - Number(b.exit !== null))
-    .flatMap(({ id }) => {
-      const records = recordsOf(herd, id);
-      const cover = records && coverAmong(records, canBeSeen);
-      return cover ? [cover.id] : [];
-    });
+/**
+ * The cover of each animal on the farm, and then of those that left. While one was not sent, or
+ * cannot be opened, it is the next.
+ */
+function coversOf(
+  herd: PullResponse,
+  here: ReadonlySet<string>,
+  skipped: ReadonlySet<string>,
+): ReadonlyMap<string, string> {
+  const canBeSeen = ({ id, uploadedAt }: AnimalPhoto) =>
+    here.has(id) || (uploadedAt !== null && !skipped.has(id));
+  return new Map(
+    herd.animals
+      .toSorted((a, b) => Number(a.exit !== null) - Number(b.exit !== null))
+      .flatMap(({ id }) => {
+        const records = recordsOf(herd, id);
+        const cover = records && coverAmong(records, canBeSeen);
+        return cover ? [[cover.id, id] as const] : [];
+      }),
+  );
 }
 
 interface Receiving {
@@ -118,27 +172,30 @@ async function receivePhoto(
   const small = await smallCopy(answer.value);
   if (!small) {
     logger.warn('Could not open a photo that arrived', { photoId: photo.id });
+    round.memory.skipped.add(photo.id);
     return true;
   }
-  const isKept = await keep(parts, photo, { full: answer.value, small }, owner);
-  if (!isKept) round.isPhoneFull = true;
+  if (!(await keep(parts, photo, { full: answer.value, small }, owner))) {
+    round.memory.skipped.add(photo.id);
+    round.memory.room = photo.coverOf === null ? 'covers' : 'newer-covers';
+  }
   await parts.refresh();
-  return isKept || !photo.isCover;
+  return true;
 }
 
 /** False when it does not fit. A cover may take the place of photos that are not. */
 async function keep(
   { store }: PhotoParts,
-  { id, isCover }: Wanted,
+  { id, coverOf }: Wanted,
   files: PhotoFiles,
   owner: PhoneSession,
 ): Promise<boolean> {
   const write = () => store.keepReceived(id, files, owner);
   try {
-    if (!isCover) await write();
+    if (coverOf === null) await write();
     else {
       const bytes = files.full.size + files.small.size;
-      await withRoom(store, write, { bytes, canRemoveCovers: false });
+      await withRoom(store, write, { bytes, coverOf });
     }
     return true;
   } catch (error) {
