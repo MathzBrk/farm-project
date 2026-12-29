@@ -11,5 +11,7 @@ export default defineConfig(
       parserOptions: { tsconfigRootDir: import.meta.dirname },
     },
   },
+  // Part of the Workers runtime, not packages. The types are in src/cloudflare.d.ts.
+  { settings: { 'import-x/core-modules': ['cloudflare:node', 'cloudflare:workers'] } },
   apiConfig({ root: import.meta.dirname }),
 );

@@ -13,6 +13,8 @@ export default defineConfig({
         'src/**/*.test.ts',
         // Exercised by test/main.integration.test.ts in a child process, which coverage cannot instrument
         'src/main.ts',
+        // Runs only inside the Workers runtime: test/worker.integration.test.ts
+        'src/worker.ts',
       ],
     },
     projects: [

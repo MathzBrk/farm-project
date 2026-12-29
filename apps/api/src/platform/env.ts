@@ -64,6 +64,13 @@ export type Env = z.infer<typeof SettingsSchema>;
 /** Where the photo files are kept. */
 export type R2Settings = NonNullable<Env['r2']>;
 
+/** Not in `loadEnv`, which the access script also uses: it never needs the photos. */
+export function requirePhotoStorage(env: Env): void {
+  if (env.NODE_ENV === 'production' && !env.r2) {
+    throw new Error(`Set ${R2_VARIABLES.join(', ')}: production needs the photo storage`);
+  }
+}
+
 /** Validates the environment, throwing one error that lists every invalid variable. */
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const result = SettingsSchema.safeParse(source);

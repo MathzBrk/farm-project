@@ -234,6 +234,64 @@ describe('POST /api/access/sign-in (integration)', () => {
     expect(response.status).toBe(401);
   });
 
+  describe('with a counter of attempts, as on Cloudflare Workers', () => {
+    /** Accepts one attempt of each address. */
+    function aCounter() {
+      const seen = new Set<string>();
+      return {
+        limit: ({ key }: { key: string }) =>
+          Promise.resolve({ success: seen.size !== seen.add(key).size }),
+      };
+    }
+
+    beforeEach(() => {
+      app = express();
+      app.use(pinoHttp({ logger }));
+      const signIn = new SignIn(database);
+      app.use('/api', json(), createAccessRouter({ signIn, signInAttempts: aCounter() }));
+      app.use(createErrorHandler({ exposeDetails: false }));
+    });
+
+    it('answers 429 when the counter refuses the address, without using the code up', async () => {
+      const invitation = await anInvitationFor(await insertMember(database));
+      await request(app).post(SIGN_IN).set('CF-Connecting-IP', '203.0.113.7').send({ code: 'NO' });
+
+      const response = await request(app)
+        .post(SIGN_IN)
+        .set('CF-Connecting-IP', '203.0.113.7')
+        .send(invitation.byCode);
+
+      expect(response.status).toBe(429);
+      expect(response.body).toMatchObject({ status: 429, code: 'TOO_MANY_REQUESTS' });
+      expect(response.headers['retry-after']).toBe('60');
+      const { rows } = await database.query('SELECT code_used_at FROM invitations');
+      expect(rows).toEqual([{ code_used_at: null }]);
+    });
+
+    it('counts the addresses of one IPv6 network together', async () => {
+      await request(app).post(SIGN_IN).set('CF-Connecting-IP', '2001:db8::1').send({ code: 'NO' });
+
+      const response = await request(app)
+        .post(SIGN_IN)
+        .set('CF-Connecting-IP', '2001:db8::2')
+        .send({ code: 'NO' });
+
+      expect(response.status).toBe(429);
+    });
+
+    it('lets another address in', async () => {
+      const invitation = await anInvitationFor(await insertMember(database));
+      await request(app).post(SIGN_IN).set('CF-Connecting-IP', '203.0.113.7').send({ code: 'NO' });
+
+      const response = await request(app)
+        .post(SIGN_IN)
+        .set('CF-Connecting-IP', '203.0.113.8')
+        .send(invitation.byCode);
+
+      expect(response.status).toBe(200);
+    });
+  });
+
   it('answers 400 to a body that is neither a link nor a code', async () => {
     const response = await request(app).post(SIGN_IN).send({ name: 'Maria' });
 

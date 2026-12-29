@@ -14,7 +14,7 @@
       ]
     },
     "apps/api": {
-      "ignoreDependencies": ["pino-pretty"]
+      "ignoreDependencies": ["pino-pretty", "cloudflare"]
     }
   }
 }
