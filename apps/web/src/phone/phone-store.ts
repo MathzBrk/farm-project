@@ -9,6 +9,7 @@ import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB } from '
 
 import type { RecordedOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
+import type { PhotoFiles } from '@/lib/reduce-image';
 
 /** Who is on this phone. Without a token the session ended, but the records are still theirs. */
 export interface PhoneSession {
@@ -38,6 +39,22 @@ export interface StoredNotice extends NewNotice {
   readonly id: number;
 }
 
+/** A photo whose files are on this phone. */
+interface StoredPhoto {
+  readonly id: string;
+  /** `waiting`: only this phone has it. */
+  readonly state: 'waiting' | 'sent';
+  /** The bytes that it takes. */
+  readonly size: number;
+}
+
+/** Not a `Blob`: some versions of Safari fail to store or read one. */
+interface StoredImage {
+  readonly id: string;
+  readonly bytes: ArrayBuffer;
+  readonly type: string;
+}
+
 /** What the server answered about one entry of the queue. */
 export interface Settlement {
   readonly seq: number;
@@ -60,6 +77,8 @@ export interface PhoneData {
   readonly recentIds: readonly string[];
   readonly queue: readonly QueueEntry[];
   readonly notices: readonly StoredNotice[];
+  /** Oldest first. The images are read apart, only when needed. */
+  readonly photos: readonly StoredPhoto[];
 }
 
 const ONLY = 'current';
@@ -70,26 +89,33 @@ interface PhoneSchema extends DBSchema {
   recent: { key: typeof ONLY; value: readonly string[] };
   outbox: { key: number; value: Omit<QueueEntry, 'seq'> & { readonly seq?: number } };
   notices: { key: number; value: NewNotice & { readonly id?: number } };
+  photos: { key: string; value: StoredPhoto };
+  smallPhotos: { key: string; value: StoredImage };
+  photoFiles: { key: string; value: StoredImage };
 }
 
-type StoreName = 'session' | 'herd' | 'recent' | 'outbox' | 'notices';
+const PHOTO_STORES = ['photos', 'smallPhotos', 'photoFiles'] as const;
+const RECORD_STORES = ['session', 'herd', 'recent', 'outbox', 'notices'] as const;
+type StoreName = (typeof PHOTO_STORES | typeof RECORD_STORES)[number];
 type Writing = IDBPTransaction<PhoneSchema, StoreName[], 'readwrite'>;
 
-const STORES: StoreName[] = ['session', 'herd', 'recent', 'outbox', 'notices'];
-const VERSION = 1;
+const STORES: StoreName[] = [...RECORD_STORES, ...PHOTO_STORES];
+const VERSION = 2;
 
 /** The records on the phone. Each method is one transaction: all of it is written, or nothing. */
 export class PhoneStore {
   private connection: Promise<IDBPDatabase<PhoneSchema>> | null = null;
 
   async load(): Promise<PhoneData> {
-    const tx = (await this.connect()).transaction(STORES);
-    const [session, receipt, recentIds, queue, notices] = await Promise.all([
+    const tx = (await this.connect()).transaction([...RECORD_STORES, 'photos']);
+    const [session, receipt, recentIds, queue, notices, photos] = await Promise.all([
       tx.objectStore('session').get(ONLY),
       tx.objectStore('herd').get(ONLY),
       tx.objectStore('recent').get(ONLY),
       tx.objectStore('outbox').getAll(),
       tx.objectStore('notices').getAll(),
+      // The ids have the moment in them, so this is the order in which they were chosen.
+      tx.objectStore('photos').getAll(),
       tx.done,
     ]);
     return {
@@ -101,14 +127,32 @@ export class PhoneStore {
       // The browser fills in the key of both when it writes them.
       queue: queue as QueueEntry[],
       notices: notices as StoredNotice[],
+      photos,
     };
   }
 
+  /** The small image of every photo of this phone, by the id of the photo. */
+  async readSmallPhotos(): Promise<ReadonlyMap<string, Blob>> {
+    const images = await (await this.connect()).getAll('smallPhotos');
+    return new Map(images.map((image) => [image.id, blobOf(image)]));
+  }
+
+  async readPhotoFile(photoId: string): Promise<Blob | null> {
+    const image = await (await this.connect()).get('photoFiles', photoId);
+    return image ? blobOf(image) : null;
+  }
+
   /**
-   * Puts them at the end of the queue of `owner`. It ends only when they are on the disk, and
-   * fails if someone else entered from another tab: the queue is of who is on the phone.
+   * Puts them at the end of the queue of `owner`, with the files of the photos registered in
+   * them, by id. It ends only when everything is on the disk, and fails if someone else entered from another tab: the queue is of who is on the phone.
    */
-  async add(entries: readonly NewEntry[], owner: PhoneSession): Promise<void> {
+  async add(
+    entries: readonly NewEntry[],
+    owner: PhoneSession,
+    photos: ReadonlyMap<string, PhotoFiles> = new Map(),
+  ): Promise<void> {
+    // Before the transaction, which would end while this waits.
+    const images = await Promise.all([...photos].map(imagesOf));
     await this.write(async (tx) => {
       const session = await tx.objectStore('session').get(ONLY);
       if (!session || !isSameOwner(session, owner)) {
@@ -116,6 +160,7 @@ export class PhoneStore {
       }
       const outbox = tx.objectStore('outbox');
       for (const entry of entries) await outbox.add({ ...entry, state: 'waiting' });
+      for (const photo of images) await putPhoto(tx, photo, 'waiting');
     });
   }
 
@@ -165,7 +210,8 @@ export class PhoneStore {
       const before = await tx.objectStore('session').get(ONLY);
       if (before && !isSameOwner(before, session)) {
         const queue = await tx.objectStore('outbox').getAll();
-        if (queue.some(({ state }) => state === 'waiting')) return false;
+        const photos = await tx.objectStore('photos').getAll();
+        if ([...queue, ...photos].some(({ state }) => state === 'waiting')) return false;
         for (const name of STORES) await tx.objectStore(name).clear();
       }
       await tx.objectStore('session').put(session, ONLY);
@@ -216,10 +262,15 @@ export class PhoneStore {
       this.connection = null;
     };
     this.connection ??= openDB<PhoneSchema>('family-herd', VERSION, {
-      upgrade(db) {
-        for (const name of ['session', 'herd', 'recent'] as const) db.createObjectStore(name);
-        db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
-        db.createObjectStore('notices', { keyPath: 'id', autoIncrement: true });
+      upgrade(db, before) {
+        if (before < 1) {
+          for (const name of ['session', 'herd', 'recent'] as const) db.createObjectStore(name);
+          db.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+          db.createObjectStore('notices', { keyPath: 'id', autoIncrement: true });
+        }
+        if (before < 2) {
+          for (const name of PHOTO_STORES) db.createObjectStore(name, { keyPath: 'id' });
+        }
       },
       // Another tab has a newer version of the app, and cannot open until this one closes.
       blocking(_current, _blocked, event) {
@@ -233,6 +284,32 @@ export class PhoneStore {
     });
     return this.connection;
   }
+}
+
+interface PhotoImages {
+  readonly full: StoredImage;
+  readonly small: StoredImage;
+}
+
+async function imagesOf([id, files]: readonly [string, PhotoFiles]): Promise<PhotoImages> {
+  const { full, small } = files;
+  return {
+    full: { id, bytes: await full.arrayBuffer(), type: full.type },
+    small: { id, bytes: await small.arrayBuffer(), type: small.type },
+  };
+}
+
+const blobOf = ({ bytes, type }: StoredImage) => new Blob([bytes], { type });
+
+async function putPhoto(
+  tx: Writing,
+  { full, small }: PhotoImages,
+  state: StoredPhoto['state'],
+): Promise<void> {
+  const size = full.bytes.byteLength + small.bytes.byteLength;
+  await tx.objectStore('photos').put({ id: full.id, state, size });
+  await tx.objectStore('smallPhotos').put(small);
+  await tx.objectStore('photoFiles').put(full);
 }
 
 const isSameOwner = (one: PhoneSession, other: PhoneSession) =>
