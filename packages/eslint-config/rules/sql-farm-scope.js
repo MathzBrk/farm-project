@@ -6,9 +6,9 @@ const DOC = '.claude/rules/database.md';
 const text = (what) => `[ARCH-11] ${what}. See ${DOC}`;
 
 // Statement shapes, not bare keywords, so prose such as 'Update the photo later' is not SQL.
-const SQL =
+export const SQL =
   /^\s*(?:WITH\b[\s\S]*?\b)?(?:SELECT\s+\S[\s\S]*?\bFROM\b|INSERT\s+INTO\b|UPDATE\s+\S+\s+SET\b|DELETE\s+FROM\b)/i;
-const COMMENTS = /--[^\n]*|\/\*[\s\S]*?\*\//g;
+export const COMMENTS = /--[^\n]*|\/\*[\s\S]*?\*\//g;
 const TABLE = /\b(?:FROM|JOIN|INTO|UPDATE)\s+"?([A-Za-z_][\w.]*)"?/gi;
 const FARM_ID = /\bfarm_id\b/i;
 

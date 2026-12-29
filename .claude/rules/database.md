@@ -18,7 +18,7 @@ PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations
 - Only `platform/database.ts` imports `pg`. **[ARCH-03]**
 - One statement is already atomic and needs no transaction. Writes that must succeed together go in `database.transaction(async (tx) => { … })`, all through `tx`; lint rejects `database` inside the callback, because it would write outside the transaction. Throwing rolls back; returning commits, so return a business failure before the first write. Above `read committed`, the caller must repeat the whole transaction on SQLSTATE `40001`. Never send `BEGIN` through `database.query()`, because each call may use a different connection.
 - **Lock the animal before reading its history.** A use case that changes an animal or its events starts its transaction with `SELECT … FROM animals WHERE farm_id = $1 AND id = $2 FOR UPDATE`, then reads the events, calls the domain and writes. A second operation on the same animal waits and reads the updated data. This works only if every such use case does it; the isolation level stays `read committed`.
-- Always parameterized queries (`$1`, `$2`). Never build SQL by concatenating or interpolating values.
+- Always parameterized queries (`$1`, `$2`). Never build SQL by concatenating or interpolating values: a value inside the text can change the statement (SQL injection). Only constants of the same file that hold fixed text may be interpolated, such as a shared column list; for a table or an order that varies, choose between whole statements. Lint does not follow text through functions (`join`, `replace`), so review still checks those. **[ARCH-15]**
 - Map rows to domain or contract types next to the query; snake_case columns never leave the use case or query function.
 - Query logs at `debug` include the SQL and its duration, never the parameters (they may hold personal data).
 
@@ -49,4 +49,4 @@ Every record belongs to one farm, and one family must never see another farm's a
 
 ## Enforced by
 
-`family-herd/sql-farm-scope` (ARCH-11) and `apiConfig()` (ARCH-03) in `packages/eslint-config/architecture.js`; `scripts/check-migrations.ts` via `pnpm check:migrations` in CI (ARCH-12); the `pre-edit-guard` hook for agents.
+`family-herd/sql-farm-scope` (ARCH-11), `family-herd/sql-parameters` (ARCH-15) and `apiConfig()` (ARCH-03) in `packages/eslint-config/architecture.js`; `scripts/check-migrations.ts` via `pnpm check:migrations` in CI (ARCH-12); the `pre-edit-guard` hook for agents.

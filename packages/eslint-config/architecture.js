@@ -5,7 +5,7 @@ import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescrip
 import { createNodeResolver } from 'eslint-plugin-import-x';
 
 /**
- * Architecture fitness functions (ARCH-01..07, ARCH-11). Each builder is the single
+ * Architecture fitness functions (ARCH-01..07, ARCH-11, ARCH-15). Each builder is the single
  * owner, for its files, of the rules it sets: in flat config a later object that sets
  * the same rule replaces the earlier options, so app configs call only their builder.
  */
@@ -288,7 +288,7 @@ function apiSyntax({ ports }) {
 }
 
 /**
- * ARCH-03 to ARCH-07 and ARCH-11 for apps/api; the single owner there of no-restricted-paths,
+ * ARCH-03 to ARCH-07, ARCH-11 and ARCH-15 for apps/api; the single owner there of no-restricted-paths,
  * no-restricted-imports and no-restricted-syntax. `root` is the apps/api directory.
  */
 export function apiConfig({ root }) {
@@ -311,8 +311,9 @@ export function apiConfig({ root }) {
     })),
     {
       files: [API.src],
-      // Tables that are legitimately not farm-scoped, each with the reason.
       rules: {
+        'family-herd/sql-parameters': 'error',
+        // Tables that are legitimately not farm-scoped, each with the reason.
         'family-herd/sql-farm-scope': [
           'error',
           {
