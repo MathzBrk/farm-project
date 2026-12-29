@@ -139,13 +139,13 @@ git tag v1.0.0 origin/main
 git push origin v1.0.0
 ```
 
-CI runs all the checks again on that commit, applies the new migrations, publishes the API and then the web app, in this order. A step that fails stops the ones after it. A tag on a commit that is not on `main` is refused.
+The workflow `deploy.yml` runs all the checks of `ci.yml` on that commit, applies the new migrations, publishes the API and then the web app, in this order. A step that fails stops the ones after it. A tag on a commit that is not on `main` is refused. Until the variable `VITE_API_URL` exists, the workflow does nothing, so create it last (step 5 of the web app).
 
 Use a new number each time (`v1.0.1`, `v1.1.0`); other formats publish nothing. The first version needs the steps below.
 
 ### Web app
 
-For each version, CI builds the web app and sends it to Cloudflare (job `deploy-web`), after the API. The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
+For each version, the job `web` builds the web app and sends it to Cloudflare, after the API. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
 
 1. Add `cadernodocurral.com.br` to the Cloudflare account, and in Registro.br change its DNS servers to the two that Cloudflare shows. Wait until Cloudflare lists the domain as active: before that, the deploy fails. The address of the app, `app.cadernodocurral.com.br`, is in `apps/web/wrangler.jsonc`, and the deploy creates its DNS record.
 2. In the Cloudflare panel, create an API token with the permission **Edit Cloudflare Workers**.
@@ -175,7 +175,7 @@ The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.
 
 7. In GitHub, in the same page as the Cloudflare secrets, create the secret `DATABASE_URL` with the connection string of step 2, the one **without** connection pooling.
 
-From then on, CI does it: for each version, the job `deploy-api` applies the new migrations and then publishes the API. If a migration fails, nothing is published. The job is skipped until the variable `VITE_API_URL` exists (step 5 of the web app).
+From then on, the job `api` does it for each version: it applies the new migrations and then publishes the API. If a migration fails, nothing is published.
 
 For some moments the old version of the API runs on the new tables, so a migration must work with both. To remove or rename a column, first publish a version whose API does not use it, and remove it in a later version.
 
