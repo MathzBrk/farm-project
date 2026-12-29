@@ -8,6 +8,7 @@ import type { AnimalView } from '@/herd/animal-view';
 import { ERROR_MESSAGES, NOT_SAVED_MESSAGE } from '@/herd/error-messages';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
+import type { PhotoFiles } from '@/lib/reduce-image';
 import { useGoBack } from '@/lib/use-go-back';
 
 /** The animal of a form, found by the route `AnimalForms` above it. */
@@ -35,10 +36,13 @@ export function useSaving(saving: Saving) {
   const { check, record } = useHerd();
   const [isBusy, setIsBusy] = useState(false);
   const isOnScreen = useIsOnScreen();
+  const photoIds = photos.map(({ photo }) => photo.id).join();
+  /** Which photos did not fit. Others may, so choosing another one takes the message away. */
+  const [tooLarge, setTooLarge] = useState<string | null>(null);
   // While it saves, and until the screen changes, a second tap must not record it again.
-  if (isBusy) return { isBusy, problem: null, onSave: () => undefined };
+  if (isBusy) return { isBusy, problem: null, noSpace: null, onSave: () => undefined };
   if (typeof operations === 'string') {
-    return { isBusy, problem: operations, onSave: () => undefined };
+    return { isBusy, problem: operations, noSpace: null, onSave: () => undefined };
   }
   const all: readonly HerdOperation[] = [
     ...operations,
@@ -47,15 +51,17 @@ export function useSaving(saving: Saving) {
       data: { photoId: photo.id, animalId, takenOn },
     })),
   ];
-  const save = async () => {
+  const save = async (toRecord: typeof all, files: ReadonlyMap<string, PhotoFiles>) => {
     setIsBusy(true);
-    const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.files])));
+    setTooLarge(null);
+    const problem = await record(toRecord, files);
     if (problem === null) {
       if (!nextScreenSaysIt || !isOnScreen.current) toast.success(message);
       if (isOnScreen.current) leave();
       return;
     }
     setIsBusy(false);
+    if (problem === 'NO_SPACE_FOR_PHOTO') setTooLarge(photoIds);
     if (problem === 'NOT_SAVED') toast.error(NOT_SAVED_MESSAGE);
   };
   const refusal = check(all);
@@ -64,8 +70,15 @@ export function useSaving(saving: Saving) {
     problem: all.some(hasWrongYear)
       ? 'Confira o ano dessa data'
       : refusal && ERROR_MESSAGES[refusal],
+    noSpace:
+      tooLarge === photoIds
+        ? {
+            saveWithoutPhoto:
+              operations.length === 0 ? null : () => void save(operations, new Map()),
+          }
+        : null,
     onSave: () => {
-      void save();
+      void save(all, new Map(photos.map(({ photo }) => [photo.id, photo.files])));
     },
   };
 }

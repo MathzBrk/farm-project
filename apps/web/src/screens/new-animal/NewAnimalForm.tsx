@@ -41,6 +41,7 @@ export function NewAnimalForm() {
       step={{ current: index + 1, count: steps.length }}
       isBusy={saving.isBusy}
       problem={saving.problem}
+      noSpace={isLast ? saving.noSpace : null}
       submitLabel={isLast ? 'Salvar' : 'Continuar'}
       onSave={isLast ? saving.onSave : goOn}
       onBack={index > 0 ? goBack : null}

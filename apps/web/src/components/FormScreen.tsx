@@ -19,6 +19,8 @@ interface FormScreenProps {
   readonly problem: string | null;
   /** It is being saved: an answer changed now would be lost. */
   readonly isBusy: boolean;
+  /** The photo did not fit on the phone, with a way to save the rest when there is one. */
+  readonly noSpace?: NoSpaceNoticeProps | null;
   /** Only in a form with several steps. */
   readonly step?: Step;
   /** Back to the step before; null in the first one. */
@@ -31,7 +33,7 @@ interface FormScreenProps {
 export function FormScreen(props: FormScreenProps) {
   const { animal, title, onClose, onSave, step, onBack, children } = props;
   const { submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
-  const { isBusy, obstacle, setIsPreparing } = useObstacle(props);
+  const { isBusy, obstacle, noSpace, setIsPreparing } = useObstacle(props);
   const { ignoreDoubleTap, forgetTap } = useDoubleTapGuard();
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
@@ -54,6 +56,7 @@ export function FormScreen(props: FormScreenProps) {
         <fieldset disabled={isBusy} className="contents">
           <PhotoPreparing value={setIsPreparing}>{children}</PhotoPreparing>
         </fieldset>
+        {noSpace && <NoSpaceNotice {...noSpace} />}
         <div className="mt-auto flex gap-2.5">
           {onBack && <StepBackButton isBusy={isBusy} onBack={onBack} />}
           <Button
@@ -71,6 +74,26 @@ export function FormScreen(props: FormScreenProps) {
   );
 }
 
+interface NoSpaceNoticeProps {
+  /** Null in a form only for a photo: without it there is nothing to save. */
+  readonly saveWithoutPhoto: (() => void) | null;
+}
+
+function NoSpaceNotice({ saveWithoutPhoto }: NoSpaceNoticeProps) {
+  return (
+    <div role="alert" className="flex flex-col gap-2.5">
+      <p className="text-lg font-semibold text-destructive-foreground">
+        A foto não coube neste celular. Nada foi salvo ainda.
+      </p>
+      {saveWithoutPhoto && (
+        <Button variant="outline" size="lg" onClick={saveWithoutPhoto}>
+          Salvar sem a foto
+        </Button>
+      )}
+    </div>
+  );
+}
+
 interface StepBackButtonProps {
   readonly isBusy: boolean;
   readonly onBack: () => void;
@@ -82,12 +105,15 @@ const StepBackButton = ({ isBusy, onBack }: StepBackButtonProps) => (
   </Button>
 );
 
+type ObstacleProps = Pick<FormScreenProps, 'isBusy' | 'problem' | 'noSpace'>;
+
 /** While a photo is prepared, saving would leave it out and an answer given now could be lost. */
-function useObstacle({ isBusy, problem }: Pick<FormScreenProps, 'isBusy' | 'problem'>) {
+function useObstacle({ isBusy, problem, noSpace = null }: ObstacleProps) {
   const [isPreparing, setIsPreparing] = useState(false);
   return {
     isBusy: isBusy || isPreparing,
     obstacle: isPreparing ? 'Preparando a foto…' : problem,
+    noSpace: isPreparing ? null : noSpace,
     setIsPreparing,
   };
 }

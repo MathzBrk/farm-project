@@ -48,6 +48,7 @@ export function CalvingForm() {
       step={{ current: step, count: stepCount }}
       isBusy={saving.isBusy}
       problem={saving.problem}
+      noSpace={isLast ? saving.noSpace : null}
       submitLabel={isLast ? 'Salvar parto' : 'Continuar'}
       onSave={isLast ? saving.onSave : goOn}
       onBack={step > 1 ? goBack : null}
