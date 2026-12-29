@@ -1,4 +1,3 @@
-import { ErrorCode } from '@family-herd/contracts/errors';
 import {
   photoParamsSchema,
   photoUploadRequestSchema,
@@ -6,11 +5,12 @@ import {
 } from '@family-herd/contracts/herd';
 import { Router } from 'express';
 
-import { HttpError, notFound, parse } from '../../../platform/errors';
+import { notFound, parse } from '../../../platform/errors';
 import { sessionOf } from '../../../platform/session';
 import type { ConfirmPhotoUpload } from '../application/use-cases/confirm-photo-upload';
 import type { ReadPhotoUrls } from '../application/use-cases/read-photo-urls';
 import type { RequestPhotoUpload } from '../application/use-cases/request-photo-upload';
+import { fileRefusal } from './photo-refusals';
 
 type PhotoUseCases = {
   requestPhotoUpload: RequestPhotoUpload;
@@ -18,17 +18,10 @@ type PhotoUseCases = {
   readPhotoUrls: ReadPhotoUrls;
 };
 
-const REFUSALS = {
-  ALREADY_UPLOADED: () => new HttpError(409, ErrorCode.CONFLICT, 'This photo was already uploaded'),
-  NO_FILE: () => new HttpError(409, ErrorCode.CONFLICT, 'The file did not reach the storage'),
-  TOO_LARGE: () => new HttpError(413, ErrorCode.PAYLOAD_TOO_LARGE, 'The photo is too large'),
-  WRONG_TYPE: () =>
-    new HttpError(415, ErrorCode.UNSUPPORTED_MEDIA_TYPE, 'The file is not an accepted image'),
-};
+type Refusal = 'NOT_FOUND' | Parameters<typeof fileRefusal>[0];
 
-function refusal(error: 'NOT_FOUND' | keyof typeof REFUSALS, photoId: string): HttpError {
-  return error === 'NOT_FOUND' ? notFound('Photo', photoId) : REFUSALS[error]();
-}
+const refusal = (error: Refusal, photoId: string) =>
+  error === 'NOT_FOUND' ? notFound('Photo', photoId) : fileRefusal(error);
 
 /** The files of the photos. Their records arrive through the sync. Mount behind the session check. */
 export function createPhotoRouter(useCases: PhotoUseCases): Router {
