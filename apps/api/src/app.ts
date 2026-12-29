@@ -6,7 +6,8 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
 import { createHealthRouter } from './http/health';
-import type { Database } from './platform/database';
+import type { AttemptCounter } from './modules/access/access.module';
+import type { DatabaseAccess } from './platform/database';
 import type { Env } from './platform/env';
 import { createErrorHandler, notFoundHandler } from './platform/errors';
 import type { Logger } from './platform/logger';
@@ -15,19 +16,21 @@ import { createApiRouter } from './routes';
 export type AppDeps = {
   env: Env;
   logger: Logger;
-  database: Database;
+  database: DatabaseAccess;
+  /** Without it, wrong sign-in attempts are counted in memory, which needs a single process. */
+  signInAttempts?: AttemptCounter | undefined;
 };
 
 /** Fifty notes of 5,000 characters take up to 1.5 MB: JSON may need 6 bytes for one character. */
 const PUSH_BODY_LIMIT = '2mb';
 
 /** Builds the Express app without listening, so tests can drive it directly. */
-export function createApp({ env, logger, database }: AppDeps) {
+export function createApp({ env, logger, database, signInAttempts }: AppDeps) {
   const app = express();
 
   app.disable('x-powered-by');
-  // One proxy (Caddy) stands in front. Without this, every phone would have the proxy's address and
-  // share one limit of wrong sign-in attempts.
+  // On a server, one proxy (such as Caddy) stands in front. Without this, every phone would have the
+  // proxy's address and share one limit of wrong sign-in attempts.
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
@@ -54,7 +57,7 @@ export function createApp({ env, logger, database }: AppDeps) {
   app.use(
     '/api',
     json({ limit: env.BODY_LIMIT }),
-    createApiRouter({ database, logger, r2: env.r2 }),
+    createApiRouter({ database, logger, r2: env.r2, signInAttempts }),
   );
 
   app.use(notFoundHandler);

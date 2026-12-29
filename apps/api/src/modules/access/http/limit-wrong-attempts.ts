@@ -5,7 +5,7 @@ import { HttpError } from '../../../platform/errors';
 
 /**
  * Makes guessing a code hopeless: ten wrong attempts per address in 15 minutes. The count is
- * in memory, which is enough for one API process, and starts again when it restarts.
+ * in memory, which is enough for one API process on a server, and starts again when it restarts.
  * The app must set `trust proxy` to 1: otherwise everyone behind the proxy shares one address, and
  * ten wrong attempts by anyone lock everybody out.
  */

@@ -1,16 +1,13 @@
 import { createApp } from './app';
 import { Database } from './platform/database';
-import { loadEnv, R2_VARIABLES } from './platform/env';
+import { loadEnv, requirePhotoStorage } from './platform/env';
 import { createLogger } from './platform/logger';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 function main(): void {
   const env = loadEnv();
-  // Not in `loadEnv`, which the access script also uses: it never needs the photos.
-  if (env.NODE_ENV === 'production' && !env.r2) {
-    throw new Error(`Set ${R2_VARIABLES.join(', ')}: production needs the photo storage`);
-  }
+  requirePhotoStorage(env);
   const logger = createLogger({ level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' });
   const database = new Database(env.DATABASE_URL, logger);
   const app = createApp({ env, logger, database });

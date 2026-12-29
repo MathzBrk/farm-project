@@ -1,0 +1,33 @@
+// The API on Cloudflare Workers. See "Hosting" in README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-herd-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Wrangler would pick the version of pino for browsers, which pino-http cannot use.
+  "alias": { "pino": "./node_modules/pino/pino.js" },
+  // An address of ours, so the phones do not notice if the API moves to a server.
+  "routes": [{ "pattern": "api.cadernodocurral.com.br", "custom_domain": true }],
+  "observability": { "enabled": true },
+  // Nothing is published while one of them is missing.
+  "secrets": {
+    "required": ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    // The address of the web app.
+    "CORS_ORIGINS": "https://app.cadernodocurral.com.br",
+  },
+  // Neon through the connection pool of Cloudflare, with its cache off. Replace the id by the one
+  // `wrangler hyperdrive create` prints: with this one, nothing can be published.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  // Sign-in attempts of one address. The period can only be 10 or 60 seconds.
+  "ratelimits": [
+    {
+      "name": "SIGN_IN_ATTEMPTS",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+}
