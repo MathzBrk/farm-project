@@ -1,3 +1,6 @@
+import { useCallback } from 'react';
+import { Link, useLocation } from 'react-router';
+
 import { RegisteredBy } from '@/components/RegisteredBy';
 import type { AnimalView, PhotoView } from '@/herd/animal-view';
 import { fullDate } from '@/herd/dates';
@@ -30,17 +33,34 @@ export function HistoryTab({ animal }: { readonly animal: AnimalView }) {
   );
 }
 
+/**
+ * How far to the side the photos were, by visit. The browser only remembers the place of the page,
+ * and closing a photo must bring back the one that was opened.
+ */
+const placeOfVisit = new Map<string, number>();
+
 function missingText(missing: PhotoView['missing'], author: string): string {
   if (missing === 'not-sent') return `Ainda não chegou do celular de ${author}`;
   return missing === 'receiving' ? 'Chegando…' : 'Aparece quando tiver internet';
 }
 
 /** From the latest to the first, to see how the animal grew. */
-function Photos({ animal: { label, photos } }: { readonly animal: AnimalView }) {
+function Photos({ animal: { id, label, photos } }: { readonly animal: AnimalView }) {
   const { memberName } = useHerd();
+  const { key } = useLocation();
+  const returnToPlace = useCallback(
+    (list: HTMLUListElement | null) => {
+      if (list) list.scrollLeft = placeOfVisit.get(key) ?? 0;
+    },
+    [key],
+  );
   if (photos.length === 0) return null;
   return (
-    <ul className="-mx-5 flex scrollbar-none gap-2.5 overflow-x-auto px-5">
+    <ul
+      ref={returnToPlace}
+      onScroll={({ currentTarget }) => placeOfVisit.set(key, currentTarget.scrollLeft)}
+      className="-mx-5 flex scrollbar-none gap-2.5 overflow-x-auto px-5"
+    >
       {photos.map(({ photo, small, missing }) => (
         <li key={photo.id} className="flex w-35 shrink-0 flex-col gap-1">
           {small === null ? (
@@ -48,11 +68,16 @@ function Photos({ animal: { label, photos } }: { readonly animal: AnimalView }) 
               {missingText(missing, memberName(photo.registeredBy))}
             </p>
           ) : (
-            <img
-              src={small}
-              alt={`Foto de ${label} em ${fullDate(photo.takenOn)}`}
-              className="h-26 w-35 rounded-lg object-cover"
-            />
+            <Link
+              to={`/animals/${id}/photos/${photo.id}`}
+              className="rounded-lg outline-ring -outline-offset-3 focus-visible:outline-3"
+            >
+              <img
+                src={small}
+                alt={`Foto de ${label} em ${fullDate(photo.takenOn)}`}
+                className="h-26 w-35 rounded-lg object-cover"
+              />
+            </Link>
           )}
           <p className="text-xs text-muted-foreground">
             {fullDate(photo.takenOn)} · {memberName(photo.registeredBy)}

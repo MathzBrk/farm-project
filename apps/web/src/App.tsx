@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
@@ -31,6 +32,9 @@ import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
 
+/** Apart from the rest of the app, with the library that zooms. */
+const PhotoScreen = lazy(() => import('./screens/photo/PhotoScreen'));
+
 /** Every screen. It needs a provider of `HerdContext` above it. */
 export function App() {
   // Searches live in the address: a transition would make the field lag behind the typing.
@@ -61,6 +65,14 @@ export function App() {
           <Route path="notebook/pregnancy" element={<NotebookPregnancy />} />
           <Route path="notebook/calving" element={<NotebookCalving />} />
           <Route path="notebook/weaning" element={<NotebookWeaning />} />
+          <Route
+            path="photos/:photoId"
+            element={
+              <Suspense fallback={<div className="min-h-dvh bg-foreground" />}>
+                <PhotoScreen />
+              </Suspense>
+            }
+          />
           <Route path="record/insemination" element={<InseminationForm />} />
           <Route path="record/pregnancy" element={<PregnancyForm />} />
           <Route path="record/existing-pregnancy" element={<ExistingPregnancyForm />} />

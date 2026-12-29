@@ -47,6 +47,7 @@ const SCREENS = [
   `${INSEMINATED}/record/pregnancy`,
   `${PREGNANT}/record/pregnancy-loss`,
   `${CALF}/record/weaning`,
+  `${PREGNANT}/photos/00000005-0000-4000-8000-000000000000`,
 ];
 
 /** Runs in the page: the buttons with more text than room, and whether the page moves sideways. */

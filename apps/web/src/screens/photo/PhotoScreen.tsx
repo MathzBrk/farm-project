@@ -1,0 +1,61 @@
+import { X } from 'lucide-react';
+import { useEffect } from 'react';
+import { useParams } from 'react-router';
+
+import { Button } from '@/components/ui/button';
+import { fullDate } from '@/herd/dates';
+import { useHerd } from '@/herd/herd-context';
+import { useGoBack } from '@/lib/use-go-back';
+import { NotFoundScreen } from '@/screens/not-found/NotFoundScreen';
+import { useFormAnimal } from '@/screens/record/use-recording';
+
+import { ZoomablePhoto } from './ZoomablePhoto';
+
+/** One photo of an animal in full screen. A default export, because it is loaded apart. */
+export default function PhotoScreen() {
+  const animal = useFormAnimal();
+  const { photoId } = useParams();
+  const { memberName } = useHerd();
+  const close = useGoBack(`/animals/${animal.id}`);
+  useEscape(close);
+  const view = animal.photos.find(({ photo }) => photo.id === photoId);
+  if (!view?.small) {
+    return <NotFoundScreen>Não achamos esta foto.</NotFoundScreen>;
+  }
+
+  const { photo, small } = view;
+  const date = fullDate(photo.takenOn);
+  return (
+    <main className="flex h-dvh flex-col overflow-y-auto bg-foreground text-background">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3">
+        <div>
+          <h1 className="text-xl font-semibold">{date}</h1>
+          <p>registrado por {memberName(photo.registeredBy)}</p>
+        </div>
+        <Button variant="outline" size="lg" onClick={close} className="px-5 text-foreground">
+          <X aria-hidden />
+          Fechar
+        </Button>
+      </header>
+      <div className="min-h-60 flex-1">
+        <ZoomablePhoto
+          key={photo.id}
+          photo={{ photoId: photo.id, small }}
+          alt={`Foto de ${animal.label} em ${date}`}
+        />
+      </div>
+    </main>
+  );
+}
+
+function useEscape(onEscape: () => void) {
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onEscape();
+    };
+    document.addEventListener('keydown', listen);
+    return () => {
+      document.removeEventListener('keydown', listen);
+    };
+  }, [onEscape]);
+}
