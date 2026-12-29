@@ -14,6 +14,7 @@ const { root, remove } = makeTree({
   'apps/api/src/modules/a/infrastructure/storage.ts': EXPORT,
   'apps/api/src/modules/a/http/router.ts': EXPORT,
   'apps/api/src/platform/database.ts': EXPORT,
+  'apps/api/src/platform/request-database.ts': EXPORT,
 });
 const api = join(root, 'apps', 'api');
 
@@ -38,6 +39,11 @@ describe('ARCH-03 layering', () => {
     [USE_CASE, "export { x } from '../../http/router.ts';", 'application → http'],
     [ROUTER, "export { x } from '../infrastructure/storage.ts';", 'http → infrastructure'],
     [ROUTER, "export { x } from '../../../platform/database.ts';", 'http → database'],
+    [
+      ROUTER,
+      "export { x } from '../../../platform/request-database.ts';",
+      'http → database of a request',
+    ],
   ])('rejects %s importing a forbidden layer (%s)', async (file, code) => {
     expect(archMessages(await lintApi(`${code}\n`, file), PATHS, 'ARCH-03')).toHaveLength(1);
   });
