@@ -56,7 +56,7 @@ export type HerdModule = {
   /** Photo files and the diary search: what cannot wait in the phone's queue. */
   router: Router;
   operations: OperationHandlers;
-  /** Every record of the farm that was not undone. */
+  /** The cover of the farm and every record that was not undone. */
   readHerd: (farmId: string) => Promise<Omit<PullResponse, 'farm' | 'members'>>;
 };
 

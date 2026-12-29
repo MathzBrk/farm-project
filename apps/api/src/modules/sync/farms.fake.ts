@@ -60,7 +60,7 @@ export function anAnimal(registeredBy: string): Herd['animals'][number] {
   };
 }
 
-/** A farm with one member and one record of each kind. */
+/** A farm with one member, a cover and one record of each kind. */
 export function aFarm(name: string): PullResponse {
   const member = { id: randomUUID(), name: 'Maria' };
   const cow = anAnimal(member.id);
@@ -71,6 +71,7 @@ export function aFarm(name: string): PullResponse {
   return {
     farm: { id: randomUUID(), name },
     members: [member],
+    farmCoverId: randomUUID(),
     animals: [cow],
     photos: [
       {

@@ -18,7 +18,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { truncateAll } from './helpers/db';
-import { aNewAnimal, aNewCalf, anOperation, REGISTERED_AT, TODAY } from './helpers/herd';
+import {
+  aNewAnimal,
+  aNewCalf,
+  anOperation,
+  REGISTERED_AT,
+  setFarmCover,
+  TODAY,
+} from './helpers/herd';
 import { holdOpen, waitUntilBlocked } from './helpers/locks';
 import { insertMember, insertRow, type Member } from './helpers/records';
 import { signedIn } from './helpers/sign-in';
@@ -99,6 +106,7 @@ describe('sync from sign-in to pull (integration)', () => {
     expect(pullResponseSchema.parse(response.body)).toEqual({
       farm: { id: member.farmId, name: 'Fazenda' },
       members: [{ id: member.userId, name: 'Maria' }],
+      farmCoverId: null,
       animals: [],
       photos: [],
       inseminations: [],
@@ -108,6 +116,18 @@ describe('sync from sign-in to pull (integration)', () => {
       weanings: [],
       notes: [],
     });
+  });
+
+  it('gives the cover of the farm to the whole family, without its storage key', async () => {
+    const maria = await insertMember(server.database);
+    const anaPhone = await signedIn(server, await insertRelative(maria));
+    const cover = randomUUID();
+    await setFarmCover(server.database, maria, cover);
+
+    const response = await request(server.app).get(PULL).set('Authorization', anaPhone);
+
+    expect(pullResponseSchema.parse(response.body).farmCoverId).toBe(cover);
+    expect(response.text).not.toContain(`/farm/${cover}`);
   });
 
   it('refuses a record about an animal of another farm', async () => {
