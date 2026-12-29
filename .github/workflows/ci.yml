@@ -140,6 +140,10 @@ jobs:
       # Chromium for Android phones, WebKit for iPhones
       - run: pnpm --filter @family-herd/web exec playwright install --with-deps chromium webkit
 
+      # On a slow machine WebKit sometimes aborts a process it left behind, which breaks no test.
+      # Ubuntu would then write gigabytes of its memory to the disk until none is left.
+      - run: sudo sysctl -w kernel.core_pattern=/dev/null
+
       - run: pnpm e2e
 
       # The app of the family with the real API, also without internet
