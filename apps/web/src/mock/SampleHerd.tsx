@@ -81,7 +81,12 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
         if (!outcome.ok) return Promise.resolve(outcome.error);
         setData(outcome.value);
         addWaiting();
-        setPhotos((known) => withPhotos(known, chosen));
+        // Here and not in the updater, which must be pure: React may run it twice.
+        const small = [...chosen].map(addressOf);
+        setPhotos((known) => ({
+          small: new Map([...known.small, ...small]),
+          files: new Map([...known.files, ...[...chosen].map(fileOf)]),
+        }));
         return Promise.resolve(null);
       },
     };
@@ -89,14 +94,6 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
 
   return <HerdContext value={herd}>{children}</HerdContext>;
 }
-
-const withPhotos = (
-  { small, files }: SamplePhotos,
-  chosen: ReadonlyMap<string, PhotoFiles>,
-): SamplePhotos => ({
-  small: new Map([...small, ...[...chosen].map(addressOf)]),
-  files: new Map([...files, ...[...chosen].map(fileOf)]),
-});
 
 const addressOf = ([id, files]: [string, PhotoFiles]): [string, string] => [
   id,
