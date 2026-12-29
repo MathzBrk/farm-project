@@ -21,6 +21,7 @@ Two things of a server do not work there. A connection belongs to the request th
   | Address of a phone | `X-Forwarded-For`, written by one proxy     | `cf-connecting-ip`, written by Cloudflare             |
 
 - **Hyperdrive between the Worker and Neon**, with its cache off. It keeps the real connections open, so one `Database` for each request is cheap. Its cache would give a phone records up to a minute old, and accept a session that has just ended.
+- **The Worker runs in the region of the database**, São Paulo, and not near the phone. A push of 50 operations runs about 350 statements one after the other, and each one travels to the database.
 - **Migrations and the access script run outside the Worker**, straight against Neon.
 
 Rejected: `@neondatabase/serverless`, a second driver only for this host; a table to count sign-in attempts, when the counter of Cloudflare is enough against a code with 31^8 combinations.

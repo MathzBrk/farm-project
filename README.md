@@ -148,7 +148,7 @@ CI builds the web app and sends it to Cloudflare on every push to `main` that pa
 The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.ts` is the same API for a server, and what `pnpm dev` runs. Why, and how to move to a server: [ADR 0018](docs/adr/0018-api-on-workers.md). It is published by hand for now, from `apps/api`:
 
 1. Sign in with `pnpm exec wrangler login`.
-2. In Neon, copy the connection string **without** connection pooling, and apply the migrations: `DATABASE_URL='<string>' pnpm db:migrate`.
+2. In Neon, create the project in **AWS South America (São Paulo)**. The region cannot be changed later, and `placement` in `apps/api/wrangler.jsonc` has to name the same one. Copy the connection string **without** connection pooling, and apply the migrations: `DATABASE_URL='<string>' pnpm db:migrate`.
 3. Create the connection of the Worker, and put the id it prints in `apps/api/wrangler.jsonc`. Without `--caching-disabled`, the phones would receive old records:
 
    ```sh
