@@ -13,7 +13,7 @@ import { familyHerd } from './plugin.js';
  * `languageOptions.parserOptions.tsconfigRootDir` to their own directory.
  */
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '**/.turbo/']),
+  globalIgnores(['**/dist/', '**/coverage/', '**/.turbo/', '**/.wrangler/']),
   js.configs.recommended,
   tsConfigs.strictTypeChecked,
   tsConfigs.stylisticTypeChecked,
