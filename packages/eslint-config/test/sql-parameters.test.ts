@@ -51,6 +51,38 @@ describe('ARCH-15 SQL parameters', () => {
       'any statement given to query',
       'export const save = (tx: Tx, name: string) => tx.query(`SAVEPOINT ${name}`);',
     ],
+    [
+      'a statement in a variable',
+      'export const save = (tx: Tx, name: string) => {\n  const text = `SAVEPOINT ${name}`;\n  return tx.query(text);\n};',
+    ],
+    [
+      'a variable added to itself',
+      "export const find = (tx: Tx, name: string) => {\n  let text = 'SELECT id FROM animals WHERE farm_id = $1';\n  text = text + ' AND name = ' + name;\n  return tx.query(text);\n};",
+    ],
+    [
+      'a variable that interpolates itself',
+      "export const find = (tx: Tx, name: string) => {\n  let text = 'SELECT id FROM animals WHERE farm_id = $1';\n  text = `${text} AND name = '${name}'`;\n  return tx.query(text);\n};",
+    ],
+    [
+      'a variable that starts empty',
+      "export const find = (tx: Tx, name: string) => {\n  let text = '';\n  text += 'SELECT id FROM animals WHERE farm_id = $1 AND name = ';\n  text += name;\n  return tx.query(text);\n};",
+    ],
+    [
+      'an imported start in a variable',
+      "import { BASE } from './base';\nexport const find = (tx: Tx) => {\n  const text = `${BASE} AND name = $2`;\n  return tx.query(text);\n};",
+    ],
+    [
+      'one side of a choice given to query',
+      "export const save = (tx: Tx, name: string) => tx.query(name ? `SAVEPOINT ${name}` : 'SELECT 1');",
+    ],
+    [
+      'one side of a choice in a variable',
+      "export const save = (tx: Tx, name: string) => {\n  const text = name ? `SAVEPOINT ${name}` : 'SELECT 1';\n  return tx.query(text);\n};",
+    ],
+    [
+      'a statement behind a type assertion',
+      'export const save = (tx: Tx, name: string) => tx.query(`SAVEPOINT ${name}` as string);',
+    ],
   ])('rejects %s', async (_case, code) => {
     const messages = await lintAt(`${code}\n`, QUERY, CONFIGS, ROOT);
 
@@ -73,6 +105,10 @@ describe('ARCH-15 SQL parameters', () => {
     [
       'a choice between whole statements',
       "const FIND = { animal: 'SELECT id FROM animals WHERE farm_id = $1' } as const;\nexport const find = (tx: Tx, type: keyof typeof FIND) => tx.query(FIND[type]);",
+    ],
+    [
+      'a variable built from fixed text',
+      "export const find = (tx: Tx, named: boolean) => {\n  let text = 'SELECT id FROM animals WHERE farm_id = $1';\n  if (named) text = `${text} AND name = $2`;\n  text += ' ORDER BY id';\n  return tx.query(text);\n};",
     ],
     [
       'a value built in the parameters',

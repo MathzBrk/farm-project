@@ -60,11 +60,36 @@ const isSql = (pieces) =>
       .replace(COMMENTS, ' '),
   );
 
-/** The first argument of `database.query(…)` or `tx.query(…)` is SQL whatever it says. */
-const isQueryText = (node) =>
-  node.parent.type === 'CallExpression' &&
-  node.parent.arguments[0] === node &&
-  node.parent.callee.property?.name === 'query';
+/** The expressions a text may come from: both sides of a choice, without type assertions. */
+function sourcesOf(node) {
+  if (node.type === 'TSAsExpression') return sourcesOf(node.expression);
+  if (node.type === 'ConditionalExpression') {
+    return [...sourcesOf(node.consequent), ...sourcesOf(node.alternate)];
+  }
+  return [node];
+}
+
+/** The pieces of everything written to a variable, without the variable itself (`x = x + …`). */
+function writtenPieces(variable, sourceCode) {
+  const own = new Set(variable.references.map(({ identifier }) => identifier));
+  return variable.references
+    .filter(({ writeExpr }) => writeExpr)
+    .flatMap(({ identifier, writeExpr }) => {
+      const added = identifier.parent.operator === '+=';
+      return sourcesOf(writeExpr).filter((source) => added || isBuilt(source));
+    })
+    .flatMap((source) => piecesOf(source, sourceCode))
+    .filter((piece) => !own.has(piece));
+}
+
+/** What is given to `database.query(…)` or `tx.query(…)` is SQL whatever it says. */
+function queryPieces(argument, sourceCode) {
+  return sourcesOf(argument).flatMap((source) => {
+    if (isBuilt(source)) return piecesOf(source, sourceCode);
+    const variable = source.type === 'Identifier' && variableOf(source, sourceCode);
+    return variable ? writtenPieces(variable, sourceCode) : [];
+  });
+}
 
 export const sqlParameters = {
   meta: {
@@ -77,8 +102,11 @@ export const sqlParameters = {
   },
   create(context) {
     const { sourceCode } = context;
+    const reported = new Set();
     const report = (pieces) => {
-      for (const node of pieces.filter((piece) => typeof piece !== 'string')) {
+      for (const node of pieces) {
+        if (typeof node === 'string' || reported.has(node)) continue;
+        reported.add(node);
         context.report({ node, messageId: 'value', data: { code: sourceCode.getText(node) } });
       }
     };
@@ -86,9 +114,12 @@ export const sqlParameters = {
       // Part of a larger text, which is checked as a whole.
       if (isBuilt(node.parent)) return;
       const pieces = piecesOf(node, sourceCode);
-      if (isQueryText(node) || isSql(pieces)) report(pieces);
+      if (isSql(pieces)) report(pieces);
     };
     return {
+      "CallExpression[callee.property.name='query'][arguments.length>0]"(node) {
+        report(queryPieces(node.arguments[0], sourceCode));
+      },
       TemplateLiteral: checkText,
       "BinaryExpression[operator='+']": checkText,
       "AssignmentExpression[operator='+='][left.type='Identifier']"({ left, right }) {
