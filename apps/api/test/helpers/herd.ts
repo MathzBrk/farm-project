@@ -154,3 +154,15 @@ export async function rowOf(database: Database, table: string, id: string): Prom
   if (!rows[0]) throw new Error(`No row ${id} in ${table}`);
   return rows[0].row;
 }
+
+/** Makes a photo the cover of the farm, as a confirmed upload does. */
+export async function setFarmCover(
+  database: Database,
+  { farmId }: Member,
+  photoId: string,
+): Promise<void> {
+  await database.query('UPDATE farms SET cover_photo_key = $2 WHERE id = $1', [
+    farmId,
+    `${farmId}/farm/${photoId}`,
+  ]);
+}
