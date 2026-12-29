@@ -9,7 +9,13 @@ import { withRoom } from './with-room';
 /** What the phone asks about the files of the photos. */
 export type PhotoApi = Pick<
   ApiClient,
-  'photoUploadAddress' | 'sendPhotoFile' | 'confirmPhoto' | 'photoAddresses' | 'receivePhotoFile'
+  | 'photoUploadAddress'
+  | 'confirmPhoto'
+  | 'farmCoverUploadAddress'
+  | 'confirmFarmCover'
+  | 'sendPhotoFile'
+  | 'photoAddresses'
+  | 'receivePhotoFile'
 >;
 
 export interface PhotoParts {

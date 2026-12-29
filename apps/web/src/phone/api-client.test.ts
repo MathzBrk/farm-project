@@ -177,6 +177,58 @@ describe('ApiClient', () => {
       expect(answer).toEqual({ ok: false, reason });
     });
 
+    it('asks where to send the photo of the farm', async () => {
+      const ask = serverThatAnswers(200, { url: STORAGE });
+
+      const answer = await new ApiClient('').farmCoverUploadAddress('secret', 'photo');
+
+      expect(answer).toEqual({ ok: true, value: STORAGE });
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe('/api/herd/photos/farm-cover/photo/upload');
+      expect(request).toMatchObject({
+        method: 'POST',
+        headers: { authorization: 'Bearer secret' },
+        body: '{"contentType":"image/jpeg"}',
+      });
+    });
+
+    it('tells the server that the photo of the farm is there', async () => {
+      const farmCoverId = '01890000-0000-7000-8000-000000000001';
+      const ask = serverThatAnswers(200, { farmCoverId });
+
+      const answer = await new ApiClient('').confirmFarmCover('secret', farmCoverId);
+
+      expect(answer).toEqual({ ok: true, value: { farmCoverId } });
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe(`/api/herd/photos/farm-cover/${farmCoverId}/uploaded`);
+      expect(request).toMatchObject({ method: 'POST', body: '{}' });
+    });
+
+    describe.each([
+      [401, 'unauthenticated'],
+      [404, 'failed'],
+      [409, 'conflict'],
+      [413, 'refused'],
+      [415, 'refused'],
+      [500, 'failed'],
+    ])('when the server answers %i about the photo of the farm', (status, reason) => {
+      it('gives the reason when asked where to send it', async () => {
+        serverThatAnswers(status, {});
+
+        const answer = await new ApiClient('').farmCoverUploadAddress('secret', 'photo');
+
+        expect(answer).toEqual({ ok: false, reason });
+      });
+
+      it('gives the reason when told that it is there', async () => {
+        serverThatAnswers(status, {});
+
+        const answer = await new ApiClient('').confirmFarmCover('secret', 'photo');
+
+        expect(answer).toEqual({ ok: false, reason });
+      });
+    });
+
     it('says that the storage refused', async () => {
       serverThatAnswers(403, '');
 
