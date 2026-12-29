@@ -2,12 +2,12 @@ import type { PhotosHere } from '@/herd/animal-view';
 import type { Herd } from '@/herd/herd-context';
 
 /** A phone that has no photo and receives none. */
-export const NO_PHOTOS: PhotosHere = { small: new Map(), farmCoverId: null, isReceiving: false };
+export const NO_PHOTOS: PhotosHere = { small: new Map(), isReceiving: false, farmCoverId: null };
 
 /** A herd that only shows what the test puts in it and accepts every record. */
 export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
   today: '2026-12-14',
-  farm: { name: 'Fazenda Boa Vista', photo: '/farm.jpg' },
+  farm: { name: 'Fazenda Boa Vista', cover: null },
   animals: [],
   recent: [],
   semenNames: [],

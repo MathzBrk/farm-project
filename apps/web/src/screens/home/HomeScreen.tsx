@@ -2,7 +2,9 @@ import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import farmPicture from '@/assets/farm.jpg';
 import { AnimalRow } from '@/components/AnimalRow';
+import { LargePhoto } from '@/components/LargePhoto';
 import { Button } from '@/components/ui/button';
 import { tagLabel } from '@/herd/animal-labels';
 import { greetingAt, weekdayAndDay } from '@/herd/dates';
@@ -67,12 +69,18 @@ export function HomeScreen() {
   );
 }
 
+const coverLook = 'absolute inset-0 size-full object-cover';
+
 function Greeting() {
   const { farm, member, today } = useHerd();
   const [greeting] = useState(() => greetingAt(new Date()));
   return (
     <div className="relative flex min-h-62.5 flex-col justify-end text-white">
-      <img src={farm.photo} alt="" className="absolute inset-0 size-full object-cover" />
+      {farm.cover ? (
+        <LargePhoto photo={farm.cover} alt="" className={coverLook} />
+      ) : (
+        <img src={farmPicture} alt="" className={coverLook} />
+      )}
       <div className="absolute inset-0 bg-linear-to-b from-black/35 via-black/5 via-40% to-black/55" />
       <Link
         to="/settings"

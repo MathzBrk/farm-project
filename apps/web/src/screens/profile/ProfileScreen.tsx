@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 
-import { AnimalPhoto } from '@/components/AnimalPhoto';
 import { BackButton } from '@/components/BackButton';
 import { CowDrawing } from '@/components/CowDrawing';
+import { LargePhoto } from '@/components/LargePhoto';
 import { Badge } from '@/components/ui/badge';
 import { animalDescription, tagLabel } from '@/herd/animal-labels';
 import type { AnimalView } from '@/herd/animal-view';
@@ -43,7 +43,7 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
           to={`/animals/${id}/photos/${cover.photoId}`}
           className="rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <AnimalPhoto
+          <LargePhoto
             key={cover.photoId}
             photo={cover}
             alt={`Foto de ${label}`}

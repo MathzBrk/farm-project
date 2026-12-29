@@ -3,7 +3,7 @@ import { createContext, use } from 'react';
 
 import type { PhotoFiles } from '@/lib/reduce-image';
 
-import type { AnimalView } from './animal-view';
+import type { AnimalView, Cover } from './animal-view';
 import type { Notice } from './notices';
 import type { HerdOperation } from './operations';
 
@@ -40,7 +40,11 @@ export type RecordProblem = HerdErrorCode | 'NO_SPACE_FOR_PHOTO' | 'NOT_SAVED';
  */
 export interface Herd {
   readonly today: LocalDate;
-  readonly farm: { readonly name: string; readonly photo: string };
+  readonly farm: {
+    readonly name: string;
+    /** Null while this phone has none: the screens then show the picture of the app. */
+    readonly cover: Cover | null;
+  };
   readonly animals: readonly AnimalView[];
   /** The last three animals opened on this phone, latest first. */
   readonly recent: readonly AnimalView[];

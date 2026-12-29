@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
+import farmPicture from '@/assets/farm.jpg';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { logger } from '@/lib/logger';
 import { sampleHerd } from '@/mock/sample-herd';
@@ -79,6 +80,21 @@ describe('PhoneHerd', () => {
 
     expect(await screen.findByText(/^1 anotação ainda não foi/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
+  });
+
+  it('opens a farm kept before farms had a cover, with the picture of the app', async () => {
+    await prepareRosana();
+    const api = newApi();
+    api.problem = 'unreachable';
+    startAt('/');
+
+    render(<App />, { wrapper: on(phoneAt(api)) });
+
+    await screen.findByRole('heading', { name: 'Bom dia, Rosana' });
+    const pictures = screen
+      .getAllByRole('presentation')
+      .map((picture) => picture.getAttribute('src'));
+    expect(pictures).toContain(farmPicture);
   });
 
   it('says first that it is looking for the animals', async () => {
