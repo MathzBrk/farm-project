@@ -24,6 +24,7 @@ const SCREENS = [
   '/events/exits',
   '/events/latest',
   '/settings',
+  '/settings/farm-photo',
   PREGNANT,
   INSEMINATED,
   OPEN,

@@ -1,5 +1,5 @@
 import type { LocalDate } from '@family-herd/domain/herd';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 
@@ -10,6 +10,7 @@ import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 import type { PhotoFiles } from '@/lib/reduce-image';
 import { useGoBack } from '@/lib/use-go-back';
+import { useIsOnScreen } from '@/lib/use-is-on-screen';
 
 /** The animal of a form, found by the route `AnimalForms` above it. */
 export const useFormAnimal = () => useOutletContext<AnimalView>();
@@ -86,18 +87,6 @@ export function useSaving(saving: Saving) {
       void save(all, new Map(photos.map(({ photo }) => [photo.id, photo.files])));
     },
   };
-}
-
-/** The phone can still be saving when the person goes back to another screen. */
-function useIsOnScreen() {
-  const isOnScreen = useRef(false);
-  useEffect(() => {
-    isOnScreen.current = true;
-    return () => {
-      isOnScreen.current = false;
-    };
-  }, []);
-  return isOnScreen;
 }
 
 /** A year typed halfway, such as 0026. The server would refuse it. */
