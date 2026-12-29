@@ -97,4 +97,109 @@ describe('ApiClient', () => {
     expect(await asking).toEqual({ ok: false, reason: 'unreachable' });
     expect(timeout).toHaveBeenCalledWith(30_000);
   });
+
+  describe('photos', () => {
+    const STORAGE = 'https://storage.example/farm/photo?signature=abc';
+
+    it('asks where to send a photo', async () => {
+      const ask = serverThatAnswers(200, { url: STORAGE });
+
+      const answer = await new ApiClient('').photoUploadAddress('secret', 'photo');
+
+      expect(answer).toEqual({ ok: true, value: STORAGE });
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe('/api/herd/photos/photo/upload');
+      expect(request).toMatchObject({
+        method: 'POST',
+        headers: { authorization: 'Bearer secret' },
+        body: '{"contentType":"image/jpeg"}',
+      });
+    });
+
+    it('sends the file with its type and without the session', async () => {
+      const ask = serverThatAnswers(200, '');
+      const file = new Blob(['cow'], { type: 'image/jpeg' });
+
+      const answer = await new ApiClient('https://api.farm').sendPhotoFile(STORAGE, file);
+
+      expect(answer.ok).toBe(true);
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe(STORAGE);
+      expect(request).toMatchObject({ method: 'PUT', body: file });
+      expect(request?.headers).toEqual({ 'content-type': 'image/jpeg' });
+    });
+
+    it('receives a file without the session', async () => {
+      const ask = serverThatAnswers(200, 'cow');
+
+      const answer = await new ApiClient('').receivePhotoFile(STORAGE);
+
+      expect(answer.ok && (await answer.value.text())).toBe('cow');
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe(STORAGE);
+      expect(request?.headers).toBeUndefined();
+    });
+
+    it('tells the server that the file is there', async () => {
+      const ask = serverThatAnswers(200, { uploadedAt: '2026-12-14T15:00:00.000Z' });
+
+      const answer = await new ApiClient('').confirmPhoto('secret', 'photo');
+
+      expect(answer.ok).toBe(true);
+      expect(ask.mock.calls[0]?.[0]).toBe('/api/herd/photos/photo/uploaded');
+    });
+
+    it('asks where to receive photos', async () => {
+      const photoId = '01890000-0000-7000-8000-000000000001';
+      const photos = [{ photoId, url: STORAGE }];
+      const ask = serverThatAnswers(200, { photos });
+
+      const answer = await new ApiClient('').photoAddresses('secret', [photoId]);
+
+      expect(answer).toEqual({ ok: true, value: photos });
+      const [address, request] = ask.mock.calls[0] ?? [];
+      expect(address).toBe('/api/herd/photos/urls');
+      expect(request?.body).toBe(JSON.stringify({ photoIds: [photoId] }));
+    });
+
+    it.each([
+      [401, 'unauthenticated'],
+      [404, 'failed'],
+      [409, 'conflict'],
+      [413, 'refused'],
+      [415, 'refused'],
+      [500, 'failed'],
+    ])('gives the reason of %i about a photo', async (status, reason) => {
+      serverThatAnswers(status, {});
+
+      const answer = await new ApiClient('').confirmPhoto('secret', 'photo');
+
+      expect(answer).toEqual({ ok: false, reason });
+    });
+
+    it('says that the storage refused', async () => {
+      serverThatAnswers(403, '');
+
+      const answer = await new ApiClient('').receivePhotoFile(STORAGE);
+
+      expect(answer).toEqual({ ok: false, reason: 'failed' });
+    });
+
+    it('says that the storage is unreachable', async () => {
+      vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+
+      const answer = await new ApiClient('').sendPhotoFile(STORAGE, new Blob(['cow']));
+
+      expect(answer).toEqual({ ok: false, reason: 'unreachable' });
+    });
+
+    it('gives a file two minutes', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      serverThatAnswers(200, '');
+
+      await new ApiClient('').sendPhotoFile(STORAGE, new Blob(['cow']));
+
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(120_000);
+    });
+  });
 });

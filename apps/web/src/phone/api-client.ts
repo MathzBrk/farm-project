@@ -4,6 +4,11 @@ import {
   signInResponseSchema,
 } from '@family-herd/contracts/access';
 import {
+  photoUploadedResponseSchema,
+  photoUploadResponseSchema,
+  photoUrlsResponseSchema,
+} from '@family-herd/contracts/herd';
+import {
   type PullResponse,
   pullResponseSchema,
   type PushResponse,
@@ -21,10 +26,27 @@ export type FailureReason =
   /** The server answered, but not what it should. */
   | 'failed';
 
-type Answer<T> =
-  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: FailureReason };
+/** Why a photo did not go. */
+export type PhotoFailure =
+  | FailureReason
+  /** The server already has the file or, when confirming, does not have it. */
+  | 'conflict'
+  /** The server will never accept this file. */
+  | 'refused';
+
+type Answer<T, R = FailureReason> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: R };
+
+interface Question {
+  readonly token?: string;
+  readonly body?: unknown;
+}
 
 const TIME_LIMIT_MS = 30_000;
+/** A photo on a weak signal is slow, and not stopped. */
+const FILE_TIME_LIMIT_MS = 120_000;
+/** What the forms make of every photo. */
+const PHOTO_TYPE = 'image/jpeg';
 
 /** The only place that talks to the server. It never throws: every failure has a reason. */
 export class ApiClient {
@@ -47,11 +69,53 @@ export class ApiClient {
     return this.ask('/sync/pull', pullResponseSchema, { token });
   }
 
+  /** Where to send the file of a photo that the server already knows. */
+  async photoUploadAddress(token: string, photoId: string): Promise<Answer<string, PhotoFailure>> {
+    const path = `/herd/photos/${photoId}/upload`;
+    const question = { token, body: { contentType: PHOTO_TYPE } };
+    const answer = await this.ask(path, photoUploadResponseSchema, question, photoReasonOf);
+    return answer.ok ? { ok: true, value: answer.value.url } : answer;
+  }
+
+  /** Tells the server to look at the file, which is already in the storage. */
+  confirmPhoto(token: string, photoId: string): Promise<Answer<unknown, PhotoFailure>> {
+    const path = `/herd/photos/${photoId}/uploaded`;
+    return this.ask(path, photoUploadedResponseSchema, { token, body: {} }, photoReasonOf);
+  }
+
+  /** Where to receive the files of these photos. One without a file is left out. */
+  async photoAddresses(
+    token: string,
+    photoIds: readonly string[],
+  ): Promise<Answer<{ readonly photoId: string; readonly url: string }[]>> {
+    const question = { token, body: { photoIds } };
+    const answer = await this.ask('/herd/photos/urls', photoUrlsResponseSchema, question);
+    return answer.ok ? { ok: true, value: answer.value.photos } : answer;
+  }
+
+  /** Straight to the storage. It is another company: the session never goes with it. */
+  async sendPhotoFile(address: string, file: Blob): Promise<Answer<Blob>> {
+    const headers = { 'content-type': PHOTO_TYPE };
+    return callStorage(address, { method: 'PUT', headers, body: file });
+  }
+
+  async receivePhotoFile(address: string): Promise<Answer<Blob>> {
+    return callStorage(address, { method: 'GET' });
+  }
+
+  private ask<T>(path: string, schema: z.ZodType<T>, question: Question): Promise<Answer<T>>;
+  private ask<T, R>(
+    path: string,
+    schema: z.ZodType<T>,
+    question: Question,
+    reasonOfStatus: (status: number) => R,
+  ): Promise<Answer<T, R | FailureReason>>;
   private async ask<T>(
     path: string,
     schema: z.ZodType<T>,
-    { token, body }: { readonly token?: string; readonly body?: unknown },
-  ): Promise<Answer<T>> {
+    { token, body }: Question,
+    reasonOfStatus: (status: number) => unknown = reasonOf,
+  ): Promise<Answer<T, unknown>> {
     let response: Response;
     let text: string;
     try {
@@ -69,7 +133,7 @@ export class ApiClient {
     } catch {
       return { ok: false, reason: 'unreachable' };
     }
-    if (!response.ok) return { ok: false, reason: reasonOf(response.status) };
+    if (!response.ok) return { ok: false, reason: reasonOfStatus(response.status) };
     const { data } = schema.safeParse(parseJson(text));
     return data === undefined ? { ok: false, reason: 'failed' } : { ok: true, value: data };
   }
@@ -79,6 +143,24 @@ function reasonOf(status: number): FailureReason {
   if (status === 401) return 'unauthenticated';
   if (status === 429) return 'too-many-attempts';
   return 'failed';
+}
+
+function photoReasonOf(status: number): PhotoFailure {
+  if (status === 409) return 'conflict';
+  if (status === 413 || status === 415) return 'refused';
+  return reasonOf(status);
+}
+
+async function callStorage(address: string, request: RequestInit): Promise<Answer<Blob>> {
+  try {
+    const signal = AbortSignal.timeout(FILE_TIME_LIMIT_MS);
+    const response = await fetch(address, { ...request, cache: 'no-store', signal });
+    if (!response.ok) return { ok: false, reason: 'failed' };
+    return { ok: true, value: await response.blob() };
+  } catch {
+    // An address that expired ends here too: its answer does not let the browser read it.
+    return { ok: false, reason: 'unreachable' };
+  }
 }
 
 /** Undefined when it is not JSON, as the page of a Wi-Fi that asks for a login. */
