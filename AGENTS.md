@@ -98,11 +98,12 @@ Where things live:
 - **Domain** — `packages/domain/src/<context>/`: plain types and pure functions, shared by the API and the PWA. Imports nothing outside itself; no classes, `this`, `throw`, IO, clock or randomness (ids and dates are passed in). Created in M1.
 - **Contracts** — `packages/contracts`: Zod schemas and error codes shared by the API and its clients.
 - **API modules** — `apps/api/src/modules/<m>/`:
-  - `application/use-cases/` — one class per file, dependencies through the constructor, one public method `execute`. They run their own SQL through `Database`; there are no repositories.
+  - `application/use-cases/` — one class per file, dependencies through the constructor, one public method `execute`. They run their own SQL through `DatabaseAccess`; there are no repositories.
   - `application/ports/` — interfaces, only at a boundary with an external system other than the database (object storage, e-mail).
   - `infrastructure/` — adapter classes that implement a port (for example photo storage).
   - `http/` — thin Express routers: parse input with the contracts, call a use case, map the result.
   - `<m>.module.ts` — manual composition; the module's only public entry, mounted in `apps/api/src/routes.ts`.
+- **API entry files** — `apps/api/src/main.ts` (a server, `pnpm dev`) and `worker.ts` (Cloudflare Workers). Only they know where the app runs: `docs/adr/0018-api-on-workers.md`.
 - **API shared infrastructure** — `apps/api/src/platform/` (database, logger, errors, env). There is no `utils` folder.
 - **Web** — `apps/web/src`; env only through `src/lib/env.ts`. The screens know only `src/herd/herd-context.ts`. `src/phone/` keeps the records and syncs them; `src/mock/` is the sample herd of `--mode sample`.
 

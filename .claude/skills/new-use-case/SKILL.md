@@ -18,7 +18,7 @@ Add the use case `$1` to the module `$0`. Read `.claude/rules/backend-architectu
 
 ```ts
 // application/use-cases/<use-case>.ts
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 
 export type <UseCase>Input = {
   farmId: string;
@@ -27,9 +27,9 @@ export type <UseCase>Input = {
 };
 
 export class <UseCase> {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 
@@ -60,7 +60,7 @@ Cover the happy path, every expected failure, and that another farm's data is ne
 
 ## 5. Wire it
 
-- `$0.module.ts`: add the dependencies the module now needs (for example `{ database }: { database: Database }`), build the use case and pass it to the router. Update the call in `apps/api/src/routes.ts` (and `createApiRouter`'s parameters if it lacks the dependency).
+- `$0.module.ts`: add the dependencies the module now needs (for example `{ database }: { database: DatabaseAccess }`), build the use case and pass it to the router. Update the call in `apps/api/src/routes.ts` (and `createApiRouter`'s parameters if it lacks the dependency).
 - `http/$0.router.ts`: accept the use case, add the route: parse with the schema from `@family-herd/contracts` (via `parse` from `platform/errors.ts`), take `farmId` and `registeredBy` from the authenticated request (access arrives in M2; until then ask the developer), call `execute`, map the result to the wire format. Add the schema to `packages/contracts` first if it does not exist (see `.claude/rules/contracts.md`). Cover the route in an integration test.
 
 ## 6. Verify
