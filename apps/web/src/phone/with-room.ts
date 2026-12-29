@@ -41,7 +41,10 @@ export async function withRoom<T>(
   }
 }
 
-/** The photos that the server has too: the oldest first, and the covers after all others. */
+/**
+ * The photos that the server has too: the oldest first, the covers after all others, and the one
+ * of the farm at the end.
+ */
 function replaceablePhotos(data: PhoneData, canRemoveCovers: boolean): string[] {
   const { herd, photos } = data;
   // With what was recorded on this phone: a cover chosen here is a cover already.
@@ -54,10 +57,10 @@ function replaceablePhotos(data: PhoneData, canRemoveCovers: boolean): string[] 
   const photoIds = photos
     .filter(({ id, state }) => state === 'sent' && uploaded.has(id))
     .map(({ id }) => id);
-  return [
-    ...photoIds.filter((id) => !covers.has(id)),
-    ...photoIds.filter((id) => canRemoveCovers && covers.has(id)),
-  ];
+  const others = photoIds.filter((id) => !covers.has(id));
+  if (!canRemoveCovers) return others;
+  const farmCovers = photos.filter(({ isFarmCover, state }) => isFarmCover && state === 'sent');
+  return [...others, ...photoIds.filter((id) => covers.has(id)), ...farmCovers.map(({ id }) => id)];
 }
 
 /** The photo that shows this animal now, among those on this phone. */

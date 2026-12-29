@@ -15,9 +15,12 @@ import { coverHere, isFull, withRoom } from './with-room';
 /** Few, so no address expires on a slow signal, and an animal opened meanwhile goes next. */
 const BATCH_SIZE = 5;
 
+/** In the place of the id of an animal: the photo of the farm is a cover too. */
+const FARM = 'farm';
+
 interface Wanted {
   readonly id: string;
-  /** The animal that it is the cover of, if it is one. */
+  /** The animal that it is the cover of, or `FARM`, if it is one. */
   readonly coverOf: string | null;
 }
 
@@ -45,9 +48,9 @@ interface Round {
 }
 
 /**
- * Receives the photos that this phone should have: all those of the animal opened last, and the
- * cover of each one. A failure is silent, as the place of each photo already says that it is
- * missing. `mustStop`: there is something new, and it may have to go before.
+ * Receives the photos that this phone should have: all those of the animal opened last, the one of
+ * the farm, and the cover of each animal. A failure is silent, as the place of each photo already
+ * says that it is missing. `mustStop`: there is something new, and it may have to go before.
  */
 export async function receivePhotos(
   parts: PhotoParts,
@@ -111,10 +114,17 @@ function photosToReceive(data: PhoneData, { tried, memory }: Round): Wanted[] {
   const herd = shownHerd(data);
   if (!herd) return [];
   const here = new Set(data.photos.map(({ id }) => id));
-  const covers = coversOf(herd, here, memory.skipped);
+  const covers = new Map([
+    ...(herd.farmCoverId ? [[herd.farmCoverId, FARM] as const] : []),
+    ...coversOf(herd, here, memory.skipped),
+  ]);
   const withPhoto = new Set(
     herd.photos.filter(({ id }) => here.has(id)).map(({ animalId }) => animalId),
   );
+  // Only one already sent can give its place.
+  if (data.photos.some(({ isFarmCover, state }) => isFarmCover && state === 'sent')) {
+    withPhoto.add(FARM);
+  }
   const opened = herd.photos
     .filter(({ animalId, uploadedAt }) => animalId === data.recentIds[0] && uploadedAt !== null)
     .map((photo) => ({ id: photo.id, order: eventOrder(photo.takenOn, photo) }))
@@ -185,7 +195,7 @@ async function receivePhoto(
 
 /**
  * False when it does not fit. A cover may take the place of photos that are not, and then of the
- * cover before it.
+ * cover before it. The store already puts the photo of the farm in the place of the one before.
  */
 async function keep(
   { store }: PhotoParts,
@@ -196,10 +206,8 @@ async function keep(
   const write = (replaced?: string | null) => store.keepReceived(id, files, owner, replaced);
   const room = { bytes: files.full.size + files.small.size, canRemoveCovers: false };
   if (coverOf === null) return fits(write);
-  return (
-    (await fits(() => withRoom(store, () => write(), room))) ||
-    (await fits(async () => write(await coverBefore(store, coverOf))))
-  );
+  if (await fits(() => withRoom(store, () => write(), room))) return true;
+  return coverOf !== FARM && (await fits(async () => write(await coverBefore(store, coverOf))));
 }
 
 async function coverBefore(store: PhoneStore, animalId: string): Promise<string | null> {
