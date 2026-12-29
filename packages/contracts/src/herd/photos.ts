@@ -30,7 +30,10 @@ export const farmCoverUploadedResponseSchema = z.object({ farmCoverId: id });
 /** `POST /api/herd/photos/urls`, also for the photo of the farm. */
 export const photoUrlsRequestSchema = z.object({ photoIds: z.array(id).min(1).max(MAX_PHOTOS) });
 
-/** Photos that were not uploaded or were undone are left out. The addresses expire. */
+/**
+ * Photos that were not uploaded, were undone or are no longer the photo of the farm are left out.
+ * The addresses expire.
+ */
 export const photoUrlsResponseSchema = z.object({
   photos: z.array(z.object({ photoId: id, url: z.url() })),
 });
