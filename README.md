@@ -122,12 +122,29 @@ To see the app with the herd of the design and no server: `pnpm --filter @family
 
 | Piece         | Where                                                                        |
 | ------------- | ---------------------------------------------------------------------------- |
-| Web app (PWA) | Cloudflare Pages                                                             |
+| Web app (PWA) | Cloudflare Workers, static files only                                        |
 | API           | Node.js on a VPS, running with Docker Compose behind Caddy (automatic HTTPS) |
 | Database      | Neon (managed serverless PostgreSQL)                                         |
 | Animal photos | Cloudflare R2 object storage, served through signed URLs                     |
 | DNS           | Cloudflare                                                                   |
 | CI/CD         | GitHub Actions                                                               |
+
+### Web app
+
+CI builds the web app and sends it to Cloudflare on every push to `main` that passes all the checks (job `deploy-web`). The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
+
+1. **Choose the address before installing the app on any phone.** The browser keeps the records by address: with a new one, each person installs and enters again, and what was not sent yet stays behind. With the domain's DNS in Cloudflare, add the address to `apps/web/wrangler.jsonc`; until then the app opens only at its `workers.dev` address:
+
+   ```jsonc
+   "routes": [{ "pattern": "app.example.com", "custom_domain": true }]
+   ```
+
+2. In the Cloudflare panel, create an API token with the permission **Edit Cloudflare Workers**.
+3. In GitHub, under **Settings → Secrets and variables → Actions**, create the secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+4. Give the app's address (`https://app.example.com`) to the API, in `CORS_ORIGINS` and `APP_URL`, and to the photo bucket, in `app_origin` ([infra/README.md](infra/README.md)).
+5. With the API running, create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, like `https://api.example.com`. It is written into the build, so changing it needs a new deploy.
+
+`pnpm deploy:web` is what CI runs. Do not run it with a local `.env`, which would publish an app that looks for the API in the wrong place.
 
 ## Roadmap
 

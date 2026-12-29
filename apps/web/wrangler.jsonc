@@ -1,0 +1,11 @@
+// Cloudflare Workers, static files only: there is no Worker code. See "Hosting" in README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-herd",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // The addresses of the screens, as /entrar, are not files: they open index.html.
+    "not_found_handling": "single-page-application",
+  },
+}

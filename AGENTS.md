@@ -28,6 +28,7 @@ Run `nvm use` first: the repo needs the Node version in `.nvmrc`. Use pnpm only.
 | `pnpm smoke`                                              | Builds and runs the API against the database (CI also runs it)           |
 | `pnpm check:migrations`                                   | Fails if a migration already on `main` was changed (CI also runs it)     |
 | `pnpm check:infra`                                        | Checks the Terraform files in `infra/` (needs Terraform; also in CI)     |
+| `pnpm deploy:web`                                         | Publishes the web app; only CI runs it (see "Hosting" in `README.md`)    |
 
 If another PostgreSQL already uses port 5442, see "Local database" in `README.md` (`POSTGRES_PORT`, `TEST_DATABASE_URL`). Tests refuse any database not named `app_test`.
 

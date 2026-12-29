@@ -5,4 +5,5 @@ coverage/
 test-results/
 playwright-report/
 .playwright-cli/
+.wrangler/
 pnpm-lock.yaml
