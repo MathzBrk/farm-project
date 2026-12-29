@@ -1,5 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecordedOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
@@ -7,6 +7,7 @@ import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
 import { aNote, aSession, aSignIn, noteOf } from '../../test/phone-data';
+import { withLocks } from '../../test/with-locks';
 import { FakeApi } from './api.fake';
 import { Phone } from './phone';
 import { type NewEntry, PhoneStore } from './phone-store';
@@ -84,20 +85,6 @@ const renameTo = (name: string): NewEntry => ({
 });
 const nameOfMimosa = ({ farm }: FakeApi) =>
   farm.animals.find(({ id }) => id === ANIMAL.mimosa)?.name;
-
-/** The locks that a browser shares between its tabs, which jsdom does not have: one at a time. */
-function withLocks(): void {
-  let last: Promise<unknown> = Promise.resolve();
-  const request = (_name: string, work: () => Promise<unknown>) => {
-    const turn = last.then(work);
-    last = turn.catch(() => undefined);
-    return turn;
-  };
-  Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, 'locks');
-  });
-}
 
 /** Time for a tab that does not wait for its turn to send everything. */
 const enoughToOvertake = () => new Promise((resolve) => setTimeout(resolve, 100));
