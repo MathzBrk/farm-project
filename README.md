@@ -26,7 +26,7 @@ The goal is an app that:
 ### Herd and animal records
 
 - **Animal list with photos.** Every animal is shown with a real photo, so the herd can be browsed visually instead of by ear tag number.
-- **Photos come next.** Until the app can store and send them, animals show a drawing, and adding one starts at the name, with three steps.
+- **Photos without internet.** A photo taken in the pasture shows at once and reaches the family later, by itself. Tapping it opens it in full screen, to zoom in, make it the main photo or delete it. An animal without photos shows a drawing.
 - **Animal profile.** Each animal has its own page with a large photo and tabs for its **breeding cycle**, **offspring**, **family** (mother, father, calves) and **history**.
 - **Adding a new animal in four short steps:** photo (taken on the spot or picked from the gallery, or skipped), name and ear tag (optional, with duplicate tags blocked), sex and breed, and how it came to be here: born here, with the mother chosen by photo (or "I don't know") and the day, or already on the farm when the app started. Animals are born on the farm; the family does not buy them.
 
@@ -89,12 +89,12 @@ pnpm db:migrate    # applies apps/api/migrations to the app database
 
 ## Photo storage
 
-In development the API works without it: only the photo files do not. In production it is required, and the API does not start without it. To turn it on, you need a Cloudflare account with R2:
+In development the API works without it: the photos just wait on the phone. In production it is required, and the API does not start without it. To turn it on, you need a Cloudflare account with R2:
 
 1. Create the development bucket and its key, following [infra/README.md](infra/README.md).
 2. Fill in the four `R2_*` variables in `apps/api/.env` and restart the API.
 
-Tests never use the real storage. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md).
+Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md) for the storage and [ADR 0015](docs/adr/0015-photos-on-the-phone.md) for the phone.
 
 ## Setting up a phone
 
@@ -137,7 +137,7 @@ Milestones and what each one delivers are in [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Data model in PostgreSQL
 - [x] API and offline sync
 - [x] PWA with the approved screens, installable and working without internet
-- [ ] Photos taken in the app
+- [x] Photos taken in the app
 - [ ] First version in use on the farm
 - [ ] Demo farm for visitors to try the app
 - [ ] Sign-up for other farms

@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current milestone:** M3 — PWA with the approved screens
-**Status:** The app records, syncs and opens without internet; photos are left
+**Status:** Every feature is done; what needs real phones and HTTPS is still to be checked
 
 Each milestone ends with `pnpm check` green on `main` and CI passing. Product milestones follow the order in the README.
 
@@ -97,9 +97,12 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 - Decisions in `docs/adr/0013-phone-store-and-replay.md`
 
-**Photo files** — IN PROGRESS
+**Photo files** — DONE
 
-- The API gives addresses to send and read the files in Cloudflare R2, and the buckets are described with Terraform; the phone side is left, and until then the app of the family hides every photo control
+- The files go straight to Cloudflare R2, in buckets described with Terraform: `docs/adr/0014-photos-straight-to-r2.md`
+- The phone takes, keeps, sends and receives them, also those taken without internet: `docs/adr/0015-photos-on-the-phone.md`
+- A photo opens in full screen, where the family chooses the main one or deletes it
+- Still to check by hand on a real Android and a real iPhone, against the development bucket
 
 **Approved screens in pt-BR** — DONE
 
@@ -108,7 +111,7 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 **End-to-end tests, including offline scenarios** — DONE
 
 - `pnpm e2e` covers the main flows and every screen with larger text, on the sample herd
-- `pnpm e2e:phone` covers the app of the family with the real API: two phones, a refused record, the end of a session and opening without internet
+- `pnpm e2e:phone` covers the app of the family with the real API: two phones, photos, a refused record, the end of a session and opening without internet
 
 ---
 
