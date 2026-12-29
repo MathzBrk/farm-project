@@ -31,6 +31,9 @@ type Step =
   | 'storage-failed'
   | 'storage-unreachable';
 
+/** The server answered in `storage-unreachable`, so there is internet. */
+export type SendingOutcome = ExchangeOutcome | 'storage-unreachable';
+
 /** One can be the fault of the photo; two in a row are of the storage, or of the signal. */
 export const MAX_STORAGE_FAILURES = 2;
 
@@ -38,11 +41,11 @@ export const MAX_STORAGE_FAILURES = 2;
  * Sends the photos that wait, one at a time and the oldest first. One that fails keeps waiting,
  * and the next ones still go.
  */
-export async function sendPhotos(parts: PhotoParts): Promise<ExchangeOutcome> {
+export async function sendPhotos(parts: PhotoParts): Promise<SendingOutcome> {
   const { store } = parts;
   const tried = new Set<string>();
   let storageFailures = 0;
-  let outcome: ExchangeOutcome = 'done';
+  let outcome: SendingOutcome = 'done';
   while (storageFailures < MAX_STORAGE_FAILURES) {
     const data = await parts.refresh();
     const token = data.session?.token;
@@ -118,7 +121,7 @@ function stepOf(reason: PhotoFailure): Step {
   return reason === 'unauthenticated' ? 'signed-out' : 'failed';
 }
 
-function worst(outcome: ExchangeOutcome, step: Step): ExchangeOutcome {
+function worst(outcome: SendingOutcome, step: Step): SendingOutcome {
   if (outcome === 'failed' || step === 'failed' || step === 'storage-failed') return 'failed';
-  return step === 'storage-unreachable' ? 'unreachable' : outcome;
+  return step === 'storage-unreachable' ? step : outcome;
 }

@@ -211,6 +211,24 @@ describe('PhoneStore, with photos', () => {
     expect(await fileOf(A)).toBe('full cow');
   });
 
+  it('puts a photo in the place of another', async () => {
+    const store = await phoneWithReceived([A]);
+
+    await store.keepReceived(B, photoFiles(), aSession(), A);
+
+    expect((await saved()).photos.map(({ id }) => id)).toEqual([B]);
+  });
+
+  it('never puts a photo in the place of one that waits', async () => {
+    const store = await phoneWithReceived([]);
+    const mine = '019b0000-0000-7000-8000-000000000001';
+    await store.add([aPhoto(mine)], aSession(), new Map([[mine, photoFiles('mine')]]));
+
+    await store.keepReceived(B, photoFiles(), aSession(), mine);
+
+    expect(await fileOf(mine)).toBe('full mine');
+  });
+
   it('does not take a photo that waits as received', async () => {
     const store = await phoneOfRosana();
     await store.add([aPhoto(A)], aSession(), new Map([[A, photoFiles('mine')]]));

@@ -1,3 +1,5 @@
+import type { PullResponse } from '@family-herd/contracts/sync';
+
 import { recordsOf } from '@/herd/animal-records';
 import { coverAmong } from '@/herd/cover-among';
 import { logger } from '@/lib/logger';
@@ -15,11 +17,8 @@ export const isFull = (error: unknown): boolean =>
 interface Room {
   /** What is going to be written, when known. */
   readonly bytes?: number;
-  /**
-   * The animal that a cover of the family is of. It only takes the place of the cover before it:
-   * covers of different animals would push each other out for ever.
-   */
-  readonly coverOf?: string;
+  /** False for a cover of the family: covers would take the place of each other for ever. */
+  readonly canRemoveCovers?: boolean;
 }
 
 /**
@@ -29,13 +28,13 @@ interface Room {
 export async function withRoom<T>(
   store: PhoneStore,
   write: () => Promise<T>,
-  { bytes = 0, coverOf }: Room = {},
+  { bytes = 0, canRemoveCovers = true }: Room = {},
 ): Promise<T> {
   try {
     return await write();
   } catch (error) {
     if (!isFull(error)) throw error;
-    const photoIds = replaceablePhotos(await store.load(), coverOf);
+    const photoIds = replaceablePhotos(await store.load(), canRemoveCovers);
     if (!(await store.makeRoom(photoIds, Math.max(bytes, LEAST_ROOM)))) throw error;
     logger.info('Removed photos because the phone is full');
     return await write();
@@ -43,7 +42,7 @@ export async function withRoom<T>(
 }
 
 /** The photos that the server has too: the oldest first, and the covers after all others. */
-function replaceablePhotos(data: PhoneData, coverOf?: string): string[] {
+function replaceablePhotos(data: PhoneData, canRemoveCovers: boolean): string[] {
   const { herd, photos } = data;
   // With what was recorded on this phone: a cover chosen here is a cover already.
   const shown = shownHerd(data);
@@ -51,18 +50,23 @@ function replaceablePhotos(data: PhoneData, coverOf?: string): string[] {
   const uploaded = new Set(
     herd.photos.filter(({ uploadedAt }) => uploadedAt !== null).map(({ id }) => id),
   );
-  const here = new Set(photos.map(({ id }) => id));
-  const covers = new Map(
-    shown.animals.map(({ id }) => {
-      const records = recordsOf(shown, id);
-      return [records && coverAmong(records, (photo) => here.has(photo.id))?.id, id];
-    }),
-  );
+  const covers = new Set(shown.animals.map(({ id }) => coverHere(shown, photos, id)));
   const photoIds = photos
     .filter(({ id, state }) => state === 'sent' && uploaded.has(id))
     .map(({ id }) => id);
   return [
     ...photoIds.filter((id) => !covers.has(id)),
-    ...photoIds.filter((id) => covers.has(id) && (coverOf ?? covers.get(id)) === covers.get(id)),
+    ...photoIds.filter((id) => canRemoveCovers && covers.has(id)),
   ];
+}
+
+/** The photo that shows this animal now, among those on this phone. */
+export function coverHere(
+  herd: PullResponse,
+  photos: PhoneData['photos'],
+  animalId: string,
+): string | null {
+  const records = recordsOf(herd, animalId);
+  const here = new Set(photos.map(({ id }) => id));
+  return (records && coverAmong(records, ({ id }) => here.has(id))?.id) ?? null;
 }

@@ -7,10 +7,10 @@ import { eventOrder, latestFirst } from '@/herd/event-order';
 import { logger } from '@/lib/logger';
 import { type PhotoFiles, smallCopy } from '@/lib/reduce-image';
 
-import type { PhoneData, PhoneSession } from './phone-store';
+import type { PhoneData, PhoneSession, PhoneStore } from './phone-store';
 import { MAX_STORAGE_FAILURES, type PhotoParts } from './photo-exchange';
 import { shownHerd } from './shown-herd';
-import { isFull, withRoom } from './with-room';
+import { coverHere, isFull, withRoom } from './with-room';
 
 /** Few, so no address expires on a slow signal, and an animal opened meanwhile goes next. */
 const BATCH_SIZE = 5;
@@ -183,24 +183,38 @@ async function receivePhoto(
   return true;
 }
 
-/** False when it does not fit. A cover may take the place of photos that are not. */
+/**
+ * False when it does not fit. A cover may take the place of photos that are not, and then of the
+ * cover before it.
+ */
 async function keep(
   { store }: PhotoParts,
   { id, coverOf }: Wanted,
   files: PhotoFiles,
   owner: PhoneSession,
 ): Promise<boolean> {
-  const write = () => store.keepReceived(id, files, owner);
+  const write = (replaced?: string | null) => store.keepReceived(id, files, owner, replaced);
+  const room = { bytes: files.full.size + files.small.size, canRemoveCovers: false };
+  if (coverOf === null) return fits(write);
+  return (
+    (await fits(() => withRoom(store, () => write(), room))) ||
+    (await fits(async () => write(await coverBefore(store, coverOf))))
+  );
+}
+
+async function coverBefore(store: PhoneStore, animalId: string): Promise<string | null> {
+  const data = await store.load();
+  const herd = shownHerd(data);
+  return herd && coverHere(herd, data.photos, animalId);
+}
+
+async function fits(write: () => Promise<void>): Promise<boolean> {
   try {
-    if (coverOf === null) await write();
-    else {
-      const bytes = files.full.size + files.small.size;
-      await withRoom(store, write, { bytes, coverOf });
-    }
+    await write();
     return true;
   } catch (error) {
     if (!isFull(error)) throw error;
-    logger.info('There is no space for more photos of the family');
+    logger.info('There is no space for a photo of the family');
     return false;
   }
 }
