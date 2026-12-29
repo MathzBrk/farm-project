@@ -1,7 +1,6 @@
 import type { LocalDate } from '@family-herd/domain/herd';
 
 import herd from '@/assets/farm.jpg';
-import type { PhotoUrls } from '@/herd/animal-view';
 
 import boneca from './photos/boneca-small.jpg';
 import brownCow from './photos/brown-cow-small.jpg';
@@ -17,6 +16,12 @@ import mimosaSmall from './photos/mimosa-small.jpg';
 import pintada from './photos/pintada.jpg';
 import pintadaSmall from './photos/pintada-small.jpg';
 import { ANIMAL, photoId } from './sample-ids';
+
+/** Where the browser finds the two sizes of a photo. */
+interface PhotoUrls {
+  readonly full: string;
+  readonly small: string;
+}
 
 interface SamplePhoto {
   readonly id: string;

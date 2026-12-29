@@ -10,7 +10,7 @@ import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 import { SampleHerd } from '@/mock/SampleHerd';
 
-import { aHerd } from '../../../test/a-herd';
+import { aHerd, NO_PHOTOS } from '../../../test/a-herd';
 import { anAnimal } from '../../../test/an-animal';
 import { startAt } from '../../../test/start-at';
 import { UndoExitButton } from './UndoExitButton';
@@ -75,7 +75,7 @@ describe('UndoExitButton', () => {
   });
 
   it('says which exit it undoes', () => {
-    const [malhada] = animalViews(sampleHerd('2026-12-14'), new Map(), '2026-12-14').filter(
+    const [malhada] = animalViews(sampleHerd('2026-12-14'), NO_PHOTOS, '2026-12-14').filter(
       ({ id }) => id === ANIMAL.malhada,
     );
     if (!malhada) throw new Error('Malhada is in the sample');
@@ -114,7 +114,7 @@ describe('UndoExitButton', () => {
       ...sampleHerd('2026-12-14'),
       animals: [anAnimal({ ...tag, exit }), anAnimal({ id: 'other', earTag: '027' })],
     };
-    const [animal, ...others] = animalViews(herd, new Map(), '2026-12-14');
+    const [animal, ...others] = animalViews(herd, NO_PHOTOS, '2026-12-14');
     if (!animal) throw new Error('the herd has two animals');
     render(
       <HerdContext value={aHerd({ animals: [animal, ...others] })}>

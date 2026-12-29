@@ -7,7 +7,10 @@ import { sampleHerd } from './sample-herd';
 import { ANIMAL } from './sample-ids';
 import { SAMPLE_PHOTOS } from './sample-photos';
 
-const urls = new Map(SAMPLE_PHOTOS.map((photo) => [photo.id, photo.urls]));
+const photosHere = {
+  small: new Map(SAMPLE_PHOTOS.map((photo) => [photo.id, photo.urls.small])),
+  isReceiving: false,
+};
 
 describe.each(['2026-12-14', '2027-03-01', '2028-02-29'])('sample herd on %s', (today) => {
   it('is what the server would send', () => {
@@ -17,7 +20,7 @@ describe.each(['2026-12-14', '2027-03-01', '2028-02-29'])('sample herd on %s', (
   });
 
   it('has an animal in each state', () => {
-    const views = animalViews(sampleHerd(today), urls, today);
+    const views = animalViews(sampleHerd(today), photosHere, today);
 
     const states = new Map(views.map(({ id, stateLabel }) => [id, stateLabel]));
     expect(Object.fromEntries(states)).toMatchObject({
@@ -32,7 +35,7 @@ describe.each(['2026-12-14', '2027-03-01', '2028-02-29'])('sample herd on %s', (
   });
 
   it('has cows due in the next days, in the next weeks and later', () => {
-    const views = animalViews(sampleHerd(today), urls, today);
+    const views = animalViews(sampleHerd(today), photosHere, today);
 
     const groups = views.flatMap(({ breeding }) =>
       breeding.type === 'pregnant' ? breeding.expectedCalving.group : [],
@@ -47,14 +50,14 @@ describe.each(['2026-12-14', '2027-03-01', '2028-02-29'])('sample herd on %s', (
 
 describe('animalViews', () => {
   it('covers an animal with its latest photo, and leaves one without photos uncovered', () => {
-    const views = animalViews(sampleHerd('2026-12-14'), urls, '2026-12-14');
+    const views = animalViews(sampleHerd('2026-12-14'), photosHere, '2026-12-14');
 
-    expect(find(views, ANIMAL.estrela)?.cover?.full).toContain('estrela');
+    expect(find(views, ANIMAL.estrela)?.cover?.small).toContain('estrela');
     expect(find(views, ANIMAL.morena)?.cover).toBeNull();
   });
 
   it('tells the father from the insemination, or from the animal when there is none', () => {
-    const views = animalViews(sampleHerd('2026-12-14'), urls, '2026-12-14');
+    const views = animalViews(sampleHerd('2026-12-14'), photosHere, '2026-12-14');
 
     expect(find(views, ANIMAL.pintada)?.father).toBe('Jaguar');
     expect(find(views, ANIMAL.estrela)?.father).toBe('Radar');

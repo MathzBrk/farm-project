@@ -9,9 +9,9 @@ import { sampleHerd } from '@/mock/sample-herd';
 import { CalvingForm } from '@/screens/calving/CalvingForm';
 import { NoteForm } from '@/screens/note/NoteForm';
 
-import { aHerd } from '../../../test/a-herd';
+import { aHerd, NO_PHOTOS } from '../../../test/a-herd';
 
-const [animal] = animalViews(sampleHerd('2026-12-14'), new Map(), '2026-12-14');
+const [animal] = animalViews(sampleHerd('2026-12-14'), NO_PHOTOS, '2026-12-14');
 
 /** The form of a note, on a phone that answers the way the test wants. */
 function noteFormOn(herd: Herd) {

@@ -1,4 +1,8 @@
+import type { PhotosHere } from '@/herd/animal-view';
 import type { Herd } from '@/herd/herd-context';
+
+/** A phone that has no photo and receives none. */
+export const NO_PHOTOS: PhotosHere = { small: new Map(), isReceiving: false };
 
 /** A herd that only shows what the test puts in it and accepts every record. */
 export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
@@ -16,6 +20,7 @@ export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
   dismissNotice: () => undefined,
   member: { id: 'rosana', name: 'Rosana' },
   memberName: () => 'Rosana',
+  readPhoto: () => Promise.resolve(null),
   check: () => null,
   record: () => Promise.resolve(null),
   ...herd,

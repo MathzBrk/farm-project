@@ -1,5 +1,5 @@
 import { RegisteredBy } from '@/components/RegisteredBy';
-import type { AnimalView } from '@/herd/animal-view';
+import type { AnimalView, PhotoView } from '@/herd/animal-view';
 import { fullDate } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
 import { historyOf } from '@/herd/history';
@@ -30,19 +30,30 @@ export function HistoryTab({ animal }: { readonly animal: AnimalView }) {
   );
 }
 
+function missingText(missing: PhotoView['missing'], author: string): string {
+  if (missing === 'not-sent') return `Ainda não chegou do celular de ${author}`;
+  return missing === 'receiving' ? 'Chegando…' : 'Aparece quando tiver internet';
+}
+
 /** From the latest to the first, to see how the animal grew. */
 function Photos({ animal: { label, photos } }: { readonly animal: AnimalView }) {
   const { memberName } = useHerd();
   if (photos.length === 0) return null;
   return (
     <ul className="-mx-5 flex scrollbar-none gap-2.5 overflow-x-auto px-5">
-      {photos.map(({ photo, urls }) => (
+      {photos.map(({ photo, small, missing }) => (
         <li key={photo.id} className="flex w-35 shrink-0 flex-col gap-1">
-          <img
-            src={urls.full}
-            alt={`Foto de ${label} em ${fullDate(photo.takenOn)}`}
-            className="h-26 w-35 rounded-lg object-cover"
-          />
+          {small === null ? (
+            <p className="flex h-26 w-35 items-center justify-center rounded-lg bg-muted px-2.5 text-center text-xs text-muted-foreground">
+              {missingText(missing, memberName(photo.registeredBy))}
+            </p>
+          ) : (
+            <img
+              src={small}
+              alt={`Foto de ${label} em ${fullDate(photo.takenOn)}`}
+              className="h-26 w-35 rounded-lg object-cover"
+            />
+          )}
           <p className="text-xs text-muted-foreground">
             {fullDate(photo.takenOn)} · {memberName(photo.registeredBy)}
           </p>

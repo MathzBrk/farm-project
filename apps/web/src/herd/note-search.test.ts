@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
+import { NO_PHOTOS } from '../../test/a-herd';
 import { animalViews } from './animal-view';
 import { allNotes, searchNotes } from './note-search';
 
 const TODAY = '2026-12-14';
-const NOTES = allNotes(animalViews(sampleHerd(TODAY), new Map(), TODAY));
+const NOTES = allNotes(animalViews(sampleHerd(TODAY), NO_PHOTOS, TODAY));
 const NO_FILTER = { animalId: '', period: '', memberId: '' };
 
 describe('searchNotes', () => {
