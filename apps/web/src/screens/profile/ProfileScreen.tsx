@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router';
 
+import { AnimalPhoto } from '@/components/AnimalPhoto';
 import { BackButton } from '@/components/BackButton';
 import { CowDrawing } from '@/components/CowDrawing';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +39,7 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
         <Badge variant="outline">{tagLabel(records.animal)}</Badge>
       </div>
       {cover ? (
-        <img src={cover.full} alt={`Foto de ${label}`} className={photoLook} />
+        <AnimalPhoto photo={cover} alt={`Foto de ${label}`} className={photoLook} />
       ) : (
         <CowDrawing role="img" aria-label="Sem foto ainda" className={photoLook} />
       )}

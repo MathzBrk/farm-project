@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { sampleHerd } from '@/mock/sample-herd';
 
+import { NO_PHOTOS } from '../../test/a-herd';
 import { animalViews } from './animal-view';
 import { highlightParts, searchAnimals } from './search';
 
 const TODAY = '2026-12-14';
-const animals = animalViews(sampleHerd(TODAY), new Map(), TODAY);
+const animals = animalViews(sampleHerd(TODAY), NO_PHOTOS, TODAY);
 
 const found = ({ matches }: ReturnType<typeof searchAnimals>) =>
   matches.map(({ animal, reason }) => [animal.label, reason]);

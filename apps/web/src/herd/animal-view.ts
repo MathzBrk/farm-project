@@ -17,15 +17,26 @@ import { animalLabel, stateLabel } from './animal-labels';
 import { recordsOf } from './animal-records';
 import { eventOrder, latestFirst } from './event-order';
 
-/** Where to load a photo from. The small one is for lists. */
-export interface PhotoUrls {
-  readonly full: string;
-  readonly small: string;
+/** The photos that this phone can show. */
+export interface PhotosHere {
+  /** The address of each small image, by the id of the photo. */
+  readonly small: ReadonlyMap<string, string>;
+  /** Whether others are on their way. */
+  readonly isReceiving: boolean;
 }
 
-interface PhotoView {
+export interface PhotoView {
   readonly photo: AnimalPhoto;
-  readonly urls: PhotoUrls;
+  /** The small image. Null while it is not on this phone. */
+  readonly small: string | null;
+  /** Why it is not here. `not-sent`: it is still only on the phone of who took it. */
+  readonly missing: 'receiving' | 'needs-internet' | 'not-sent' | null;
+}
+
+/** The photo that identifies an animal. Its file is read apart, only where it is shown large. */
+export interface Cover {
+  readonly photoId: string;
+  readonly small: string;
 }
 
 /** One animal with its records and everything the domain works out from them. */
@@ -40,27 +51,30 @@ export interface AnimalView {
   readonly breeding: BreedingState;
   readonly isNursing: boolean;
   readonly actions: readonly Action[];
-  /** Latest first. */
+  /** Latest first, with those that are not on this phone yet. */
   readonly photos: readonly PhotoView[];
-  /** Null without a photo: the screens then show a drawing. */
-  readonly cover: PhotoUrls | null;
+  /**
+   * Chosen among the photos that this phone can show. Null without any: the screens then show a
+   * drawing.
+   */
+  readonly cover: Cover | null;
 }
 
 export function animalViews(
   herd: PullResponse,
-  photoUrls: ReadonlyMap<string, PhotoUrls>,
+  photosHere: PhotosHere,
   today: LocalDate,
 ): AnimalView[] {
   return herd.animals.flatMap(({ id }) => {
     const records = recordsOf(herd, id);
-    return records ? [animalView(herd, records, photoUrls, today)] : [];
+    return records ? [animalView(herd, records, photosHere, today)] : [];
   });
 }
 
 function animalView(
   herd: PullResponse,
   records: AnimalRecords,
-  photoUrls: ReadonlyMap<string, PhotoUrls>,
+  photosHere: PhotosHere,
   today: LocalDate,
 ): AnimalView {
   const { animal } = records;
@@ -72,13 +86,6 @@ function animalView(
   const breeding = breedingState(records, today);
   const calving = herd.calvings.find(({ id }) => id === animal.calvingId);
   const insemination = herd.inseminations.find(({ id }) => id === calving?.inseminationId) ?? null;
-  const cover = coverPhoto(records);
-  const photos = records.photos
-    .flatMap((photo) => {
-      const urls = photoUrls.get(photo.id);
-      return urls ? [{ photo, urls, order: eventOrder(photo.takenOn, photo) }] : [];
-    })
-    .toSorted(latestFirst);
   return {
     id: animal.id,
     label: animalLabel(animal, mother),
@@ -89,9 +96,30 @@ function animalView(
     breeding,
     isNursing,
     actions: availableActions(records, today),
-    photos,
-    cover: (cover && photoUrls.get(cover.id)) ?? null,
+    photos: photoViews(records, photosHere),
+    cover: coverHere(records, photosHere),
   };
+}
+
+const photoViews = ({ photos }: AnimalRecords, { small, isReceiving }: PhotosHere): PhotoView[] =>
+  photos
+    .map((photo) => ({ photo, order: eventOrder(photo.takenOn, photo) }))
+    .toSorted(latestFirst)
+    .map(({ photo }) => {
+      const address = small.get(photo.id);
+      if (address !== undefined) return { photo, small: address, missing: null };
+      if (photo.uploadedAt === null) return { photo, small: null, missing: 'not-sent' };
+      return { photo, small: null, missing: isReceiving ? 'receiving' : 'needs-internet' };
+    });
+
+/** Until the right one arrives, the best of those that are here. */
+function coverHere(records: AnimalRecords, { small }: PhotosHere): Cover | null {
+  const cover = coverPhoto({
+    ...records,
+    photos: records.photos.filter(({ id }) => small.has(id)),
+  });
+  const address = cover && small.get(cover.id);
+  return address ? { photoId: cover.id, small: address } : null;
 }
 
 /** It was not sold and did not die. */

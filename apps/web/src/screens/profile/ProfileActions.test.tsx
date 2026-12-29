@@ -8,14 +8,14 @@ import { HerdContext } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 
-import { aHerd } from '../../../test/a-herd';
+import { aHerd, NO_PHOTOS } from '../../../test/a-herd';
 import { ProfileScreen } from './ProfileScreen';
 
 const TODAY = '2026-12-14';
 
 /** Mimosa, who nurses Pintada, after a change in the sample. */
 const mimosaIn = (animals: PullResponse['animals']) => ({
-  herd: aHerd({ animals: animalViews({ ...sampleHerd(TODAY), animals }, new Map(), TODAY) }),
+  herd: aHerd({ animals: animalViews({ ...sampleHerd(TODAY), animals }, NO_PHOTOS, TODAY) }),
   address: `/animals/${ANIMAL.mimosa}`,
 });
 

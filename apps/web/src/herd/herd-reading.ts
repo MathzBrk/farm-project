@@ -3,12 +3,12 @@ import { type LocalDate, suggestFatherNames } from '@family-herd/domain/herd';
 
 import farmPhoto from '@/assets/farm.jpg';
 
-import { animalViews, type PhotoUrls } from './animal-view';
+import { animalViews, type PhotosHere } from './animal-view';
 import type { Herd } from './herd-context';
 
 interface Facts {
   readonly today: LocalDate;
-  readonly photoUrls: ReadonlyMap<string, PhotoUrls>;
+  readonly photosHere: PhotosHere;
   /** The last animals opened on this phone, latest first. */
   readonly recentIds: readonly string[];
 }
@@ -19,8 +19,8 @@ type HerdReading = Pick<
 >;
 
 /** What the screens read, worked out from the records of the farm. */
-export function readHerd(data: PullResponse, { today, photoUrls, recentIds }: Facts): HerdReading {
-  const animals = animalViews(data, photoUrls, today);
+export function readHerd(data: PullResponse, { today, photosHere, recentIds }: Facts): HerdReading {
+  const animals = animalViews(data, photosHere, today);
   return {
     today,
     farm: { name: data.farm.name, photo: farmPhoto },

@@ -56,6 +56,9 @@ export interface Herd {
   readonly sendNow: () => void;
   readonly markOpened: (animalId: string) => void;
 
+  /** The file of a photo, to show it large. Null when it is not on this phone. */
+  readonly readPhoto: (photoId: string) => Promise<Blob | null>;
+
   /** Why these operations would be refused, or null. Saves nothing. */
   readonly check: (operations: readonly HerdOperation[]) => HerdErrorCode | null;
   /**

@@ -4,6 +4,7 @@ import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 
 import { aCow } from '../../test/a-cow';
+import { NO_PHOTOS } from '../../test/a-herd';
 import { anAnimal } from '../../test/an-animal';
 import { type AnimalView, animalViews } from './animal-view';
 import { historyOf } from './history';
@@ -11,7 +12,7 @@ import { historyOf } from './history';
 const TODAY = '2026-12-14';
 const by = { registeredBy: 'junior', registeredAt: '2026-01-01T12:00:00.000Z' };
 const viewOf = (id: string) =>
-  animalViews(sampleHerd(TODAY), new Map(), TODAY).filter((view) => view.id === id);
+  animalViews(sampleHerd(TODAY), NO_PHOTOS, TODAY).filter((view) => view.id === id);
 
 const withRecords = (records: AnimalView['records']): AnimalView[] =>
   viewOf(ANIMAL.boneca).map((view) => ({ ...view, records }));

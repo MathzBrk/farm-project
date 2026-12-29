@@ -10,7 +10,7 @@ import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 import { SampleHerd } from '@/mock/SampleHerd';
 
-import { aHerd } from '../../../test/a-herd';
+import { aHerd, NO_PHOTOS } from '../../../test/a-herd';
 import { startAt } from '../../../test/start-at';
 import { HomeScreen } from './HomeScreen';
 
@@ -37,7 +37,7 @@ describe('HomeScreen', () => {
   });
 
   it('shows by name the only cow about to calve', () => {
-    const animals = animalViews(sampleHerd(TODAY), new Map(), TODAY);
+    const animals = animalViews(sampleHerd(TODAY), NO_PHOTOS, TODAY);
     const herd = aHerd({ animals: animals.filter(({ id }) => id === ANIMAL.estrela) });
 
     render(
