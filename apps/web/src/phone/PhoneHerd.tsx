@@ -100,9 +100,11 @@ function useSyncTriggers(phone: Phone): void {
     const syncIfVisible = () => {
       if (document.visibilityState === 'visible') sync();
     };
-    phone.open().then(sync, (error: unknown) => {
+    phone.open().catch((error: unknown) => {
       setFailure({ error });
     });
+    // Not after opening: the first screen would say, for a moment, that the animals did not come.
+    sync();
     window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', syncIfVisible);
     return () => {

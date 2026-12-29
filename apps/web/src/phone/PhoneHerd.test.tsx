@@ -81,6 +81,16 @@ describe('PhoneHerd', () => {
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
   });
 
+  it('says first that it is looking for the animals', async () => {
+    await new PhoneStore().signIn(aSession());
+    startAt('/');
+
+    render(<App />, { wrapper: on(phoneAt(newApi())) });
+
+    const firstTitle = await waitFor(() => screen.getByRole('heading').textContent);
+    expect(firstTitle).toBe('Buscando os animais…');
+  });
+
   it('explains when the first farm does not come, and tries again', async () => {
     const api = newApi();
     api.pullProblem = 'unreachable';
