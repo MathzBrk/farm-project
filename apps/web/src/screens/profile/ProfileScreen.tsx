@@ -39,9 +39,20 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
         <Badge variant="outline">{tagLabel(records.animal)}</Badge>
       </div>
       {cover ? (
-        <AnimalPhoto photo={cover} alt={`Foto de ${label}`} className={photoLook} />
+        <AnimalPhoto
+          key={cover.photoId}
+          photo={cover}
+          alt={`Foto de ${label}`}
+          className={photoLook}
+        />
       ) : (
-        <CowDrawing role="img" aria-label="Sem foto ainda" className={photoLook} />
+        <CowDrawing
+          role="img"
+          aria-label={
+            animal.photos.length === 0 ? 'Sem foto ainda' : 'A foto ainda não chegou neste celular'
+          }
+          className={photoLook}
+        />
       )}
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2.5">

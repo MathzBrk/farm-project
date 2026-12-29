@@ -48,17 +48,21 @@ class SmallStore extends PhoneStore {
   }
 }
 
-/** Each photo takes 3 MB, so making room removes two. */
-const largeFiles = () => ({
-  full: new Blob([new Uint8Array(3 * 1024 * 1024)], { type: 'image/jpeg' }),
+/** With 3 MB in each photo, making room removes two; with 5 MB, one. */
+const largeFiles = (megabytes: number) => ({
+  full: new Blob([new Uint8Array(megabytes * 1024 * 1024)], { type: 'image/jpeg' }),
   small: new Blob(['small'], { type: 'image/jpeg' }),
 });
 
 /** The phone of Rosana, without internet, with the farm and these photos already received. */
-async function phoneOfRosana(received: readonly string[] = [], store = new SmallStore()) {
+async function phoneOfRosana(
+  received: readonly string[] = [],
+  store = new SmallStore(),
+  megabytes = 3,
+) {
   await store.signIn(aSession());
   await store.receive(herd, await store.load());
-  for (const id of received) await store.keepReceived(id, largeFiles(), aSession());
+  for (const id of received) await store.keepReceived(id, largeFiles(megabytes), aSession());
   const api = new FakeApi(herd, aSignIn());
   api.problem = 'unreachable';
   const phone = new Phone(store, api, now);
@@ -145,18 +149,46 @@ describe('Phone, with photos', () => {
     expect(await phone.readPhoto(coverOfEstrela)).toBeNull();
   });
 
+  it('never shows an older reading of the phone after a newer one', async () => {
+    const { phone, store } = await phoneOfRosana();
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    vi.spyOn(store, 'load').mockImplementationOnce(async () => {
+      const data = await new PhoneStore().load();
+      await promise;
+      return data;
+    });
+    const slow = phone.dismiss(1);
+    const recording = phone.record([noteOf('Mancando')]);
+
+    resolve(undefined);
+    await Promise.all([slow, recording]);
+
+    expect(phone.getSnapshot().herd?.notes.at(-1)?.body).toBe('Mancando');
+  });
+
   describe('when it is full', () => {
     it('removes a photo that is not a cover to save a new one', async () => {
-      const { phone, store } = await phoneOfRosana([olderOfEstrela, coverOfEstrela]);
+      const received = [olderOfEstrela, coverOfEstrela];
+      const { phone, store } = await phoneOfRosana(received, new SmallStore(), 5);
       store.capacity = 2;
-      vi.spyOn(store, 'makeRoom').mockImplementation((ids) =>
-        PhoneStore.prototype.makeRoom.call(store, ids, 1),
-      );
 
       const problem = await phone.record([photoOf('new')], new Map([['new', photoFiles()]]));
 
       expect(problem).toBeNull();
       expect((await photoIds()).toSorted()).toEqual([coverOfEstrela, 'new'].toSorted());
+    });
+
+    it('takes a photo chosen on this phone as a cover already', async () => {
+      const received = [olderOfEstrela, coverOfEstrela];
+      const { phone, store } = await phoneOfRosana(received, new SmallStore(), 5);
+      await phone.record([
+        { type: 'setCoverPhoto', data: { animalId: ANIMAL.estrela, photoId: olderOfEstrela } },
+      ]);
+      store.capacity = 1;
+
+      await phone.record([noteOf('Mancando')]);
+
+      expect(await photoIds()).toEqual([olderOfEstrela]);
     });
 
     it('removes covers when nothing else is left', async () => {
