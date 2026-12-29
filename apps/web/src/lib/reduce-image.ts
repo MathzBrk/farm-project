@@ -18,7 +18,7 @@ export async function preparePhoto(file: Blob): Promise<PhotoFiles | null> {
   return full && small && { full, small };
 }
 
-export const smallCopy = (image: Blob): Promise<Blob | null> => reduceImage(image, SMALL_SIDE);
+const smallCopy = (image: Blob): Promise<Blob | null> => reduceImage(image, SMALL_SIDE);
 
 /**
  * Writes the image again as a JPEG, at most `maxSide` wide and tall. One that is already small

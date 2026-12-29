@@ -103,13 +103,14 @@ describe('CalvingForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha o sêmen' })).toBeDisabled();
   });
 
-  it('goes on after going back with a photo and no sex', () => {
+  it('goes on after going back with a photo and no sex', async () => {
     startAt(`/animals/${ANIMAL.boneca}/calving`);
     render(<App />, { wrapper: SampleHerd });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Tirar foto'), {
       target: { files: [new File(['calf'], 'calf.jpg', { type: 'image/jpeg' })] },
     });
+    await screen.findByRole('img', { name: 'Foto escolhida' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
 
