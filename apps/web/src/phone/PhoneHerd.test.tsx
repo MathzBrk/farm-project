@@ -164,7 +164,7 @@ describe('PhoneHerd', () => {
     expect(phone.getSnapshot().sending.status).toBe('sent');
   });
 
-  it('records with a form, without any control for photos', async () => {
+  it('records with a form, and offers a photo', async () => {
     await prepareRosana();
     const api = newApi();
     startAt(`/animals/${ANIMAL.mimosa}/note`);
@@ -176,9 +176,36 @@ describe('PhoneHerd', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar anotação' }));
 
     expect(await screen.findByRole('heading', { name: 'Mimosa' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Foto' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Foto' })).toBeInTheDocument();
     await waitFor(() => {
       expect(api.farm.notes.at(-1)?.body).toBe('Tossiu');
+    });
+  });
+
+  it('asks for a photo first in a new animal', async () => {
+    await prepareRosana();
+    startAt('/animals/new');
+
+    render(<App />, { wrapper: on(phoneAt(newApi())) });
+
+    expect(await screen.findByText('Passo 1 de 4')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tirar foto')).toBeInTheDocument();
+  });
+
+  it('shows a photo as soon as it is saved, and sends it', async () => {
+    await prepareRosana();
+    const api = newApi();
+    startAt(`/animals/${ANIMAL.morena}/record/photo`);
+    render(<App />, { wrapper: on(phoneAt(api)) });
+    fireEvent.change(await screen.findByLabelText('Tirar foto'), {
+      target: { files: [new File(['cow'], 'cow.jpg', { type: 'image/jpeg' })] },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByRole('img', { name: 'Foto de Morena' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.files.size).toBe(1);
     });
   });
 
