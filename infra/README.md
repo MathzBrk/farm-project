@@ -5,7 +5,7 @@ The Cloudflare R2 buckets that keep the animals' photos, described with [Terrafo
 | Folder                    | Bucket                          | Who may send and read from a browser |
 | ------------------------- | ------------------------------- | ------------------------------------ |
 | `environments/dev`        | `family-herd-photos-dev`        | `http://localhost:5173`              |
-| `environments/production` | `family-herd-photos-production` | The address of the app, asked        |
+| `environments/production` | `family-herd-photos-production` | `https://app.cadernodocurral.com.br` |
 
 Each folder has its own state, so a command in one never changes the other.
 
