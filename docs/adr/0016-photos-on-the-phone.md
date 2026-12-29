@@ -1,4 +1,4 @@
-# ADR 0015: The phone keeps photos in two sizes, and sends them after the records
+# ADR 0016: The phone keeps photos in two sizes, and sends them after the records
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
@@ -17,7 +17,7 @@ ADR 0014 says how a photo file travels. This one says what the phone does with i
 - **Photos have a sync of their own**, which starts after the one of the records and has another lock between tabs. A slow photo holds no record. It sends what waits, one at a time and the oldest first, and then receives.
 - **A phone receives by itself only the covers**, and all the photos of the animal opened last. Until a cover arrives, the latest photo that can be seen takes its place.
 - **The full screen is loaded apart**, with `react-zoom-pan-pinch`, which zooms with two fingers. Two taps are handled by our code: with real taps in the browsers of the tests, the zoom of the library stopped halfway or did not start.
-- **Records go before photos when the phone is full.** The write is tried once more after removing photos that the server also has: first those that are not covers, then covers. A photo that waits is never removed. A received cover only takes the place of photos that are not covers, or of the cover before it of the same animal; any other received photo takes the place of none. What did not fit or open is not received again until the app opens again, or the person opens the animal or taps "Enviar agora". If a new photo still does not fit, nothing is saved and the form offers to save without it.
+- **Records go before photos when the phone is full.** The write is tried once more after removing photos that the server also has: first those that are not covers, then covers. A photo that waits is never removed. A received cover only takes the place of photos that are not covers, or of the cover before it of the same animal, in one transaction: if it does not fit even so, the one before stays; any other received photo takes the place of none. What did not fit or open is not received again until the app opens again, or the person opens the animal or taps "Enviar agora". If a new photo still does not fit, nothing is saved and the form offers to save without it.
 - **A file that the server refuses for good is deleted for the whole family**, as if someone had tapped "Apagar foto". Otherwise the others would wait for it for ever.
 
 Rejected: a small version on the server, which needs changes in the API and a second file to send; a setting for Wi-Fi only, one more question for the family.
@@ -29,5 +29,5 @@ Rejected: a small version on the server, which needs changes in the API and a se
 - A photo removed to make room comes back when it is needed and there is internet. Without internet, the history shows a frame in its place.
 - Known limit: a refused file may be the only copy, and only the log says it. It should not happen, because the app makes every file that it sends.
 - Known limit: two failures of the storage in a row stop the round, as it is probably down. If they are the fault of those two photos, the ones after them wait too.
-- Known limit: a browser may not give the space back at once after a removal. Then the second try fails too, and nothing is saved.
+- Known limit: a browser may not give the space back at once after a removal. Then the second try fails too, and nothing is saved. The photos removed to make room come back later.
 - To check on real phones: photos of the iPhone gallery (HEIC), the largest photo of the oldest phone, and a phone that is almost full.

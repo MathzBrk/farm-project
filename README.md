@@ -94,7 +94,7 @@ In development the API works without it: the photos just wait on the phone. In p
 1. Create the development bucket and its key, following [infra/README.md](infra/README.md).
 2. Fill in the four `R2_*` variables in `apps/api/.env` and restart the API.
 
-Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md) for the storage and [ADR 0015](docs/adr/0015-photos-on-the-phone.md) for the phone.
+Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own. Why it works this way: [ADR 0014](docs/adr/0014-photos-straight-to-r2.md) for the storage and [ADR 0016](docs/adr/0016-photos-on-the-phone.md) for the phone.
 
 ## Setting up a phone
 
