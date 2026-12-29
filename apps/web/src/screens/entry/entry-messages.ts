@@ -21,6 +21,6 @@ export function entryMessage(problem: SignInProblem, isLink: boolean): string {
 
 const MESSAGES = {
   unreachable: 'Para entrar, o celular precisa de internet. Tente de novo quando tiver.',
-  'too-many-attempts': 'Foram muitas tentativas. Espere 15 minutos e tente de novo.',
+  'too-many-attempts': 'Foram muitas tentativas. Espere alguns minutos e tente de novo.',
   failed: 'Não deu para entrar agora. Espere um pouco e tente de novo.',
 };
