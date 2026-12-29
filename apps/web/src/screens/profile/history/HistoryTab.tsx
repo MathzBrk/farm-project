@@ -2,10 +2,11 @@ import { useCallback } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { RegisteredBy } from '@/components/RegisteredBy';
-import type { AnimalView, PhotoView } from '@/herd/animal-view';
+import type { AnimalView } from '@/herd/animal-view';
 import { fullDate } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
 import { historyOf } from '@/herd/history';
+import { missingText } from '@/herd/missing-text';
 
 export function HistoryTab({ animal }: { readonly animal: AnimalView }) {
   const entries = historyOf(animal);
@@ -38,11 +39,6 @@ export function HistoryTab({ animal }: { readonly animal: AnimalView }) {
  * and closing a photo must bring back the one that was opened.
  */
 const placeOfVisit = new Map<string, number>();
-
-function missingText(missing: PhotoView['missing'], author: string): string {
-  if (missing === 'not-sent') return `Ainda não chegou do celular de ${author}`;
-  return missing === 'receiving' ? 'Chegando…' : 'Aparece quando tiver internet';
-}
 
 /** From the latest to the first, to see how the animal grew. */
 function Photos({ animal: { id, label, photos } }: { readonly animal: AnimalView }) {

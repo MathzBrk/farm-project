@@ -12,6 +12,9 @@ interface PhotoActionsProps {
   readonly onDelete: () => void;
 }
 
+/** The question starts on the way out, so a second Enter does not delete either. */
+const focus = (button: HTMLButtonElement | null) => button?.focus();
+
 /** What can be done with the photo in full screen. */
 export function PhotoActions(props: PhotoActionsProps) {
   const { isChosenCover, isBusy, onChangeCover, onDelete } = props;
@@ -46,7 +49,7 @@ export function PhotoActions(props: PhotoActionsProps) {
           </Button>
           {/* Last, where the button that opened this is: a double tap must not delete unread. */}
           <SheetClose asChild>
-            <Button variant="outline" size="lg">
+            <Button ref={focus} variant="outline" size="lg">
               Cancelar
             </Button>
           </SheetClose>
