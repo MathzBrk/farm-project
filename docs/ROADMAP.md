@@ -123,8 +123,8 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 **Deploy pipeline (API and web on Cloudflare Workers, Neon, R2)** — IN PROGRESS
 
-- Web: the configuration and the CI job are ready, `docs/adr/0017-web-on-workers-static-assets.md`. The job waits for the DNS of the domain, the Cloudflare credentials and the API.
-- API: runs on Workers and on a server, `docs/adr/0018-api-on-workers.md`. The CI job that applies the migrations and publishes is ready. Missing: the Cloudflare and Neon accounts, and the CPU time of a large push
+- Web: the configuration and the deploy workflow are ready, `docs/adr/0017-web-on-workers-static-assets.md`. It waits for the DNS of the domain, the Cloudflare credentials and the API.
+- API: runs on Workers and on a server, `docs/adr/0018-api-on-workers.md`. The deploy workflow applies the migrations and publishes it. Missing: the Cloudflare and Neon accounts, and the CPU time of a large push
 
 **Importing the old notebook** — PLANNED
 
