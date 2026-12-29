@@ -39,6 +39,7 @@ describe('PhoneStore', () => {
       recentIds: [],
       queue: [],
       notices: [],
+      photos: [],
     });
   });
 
@@ -219,6 +220,7 @@ describe('PhoneStore', () => {
       recentIds: [],
       queue: [],
       notices: [],
+      photos: [],
     });
   });
 
@@ -293,9 +295,9 @@ describe('PhoneStore', () => {
   it('makes way for a newer version of the app in another tab', async () => {
     await new PhoneStore().load();
 
-    const newer = await openDB('family-herd', 2);
+    const newer = await openDB('family-herd', 3);
 
-    expect(newer.version).toBe(2);
+    expect(newer.version).toBe(3);
   });
 
   it('tries to open again after it could not', async () => {

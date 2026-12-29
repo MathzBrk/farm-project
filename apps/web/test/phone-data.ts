@@ -2,6 +2,7 @@ import type { SignInResponse } from '@family-herd/contracts/access';
 
 import type { HerdOperation } from '@/herd/operations';
 import { newId } from '@/lib/new-id';
+import type { PhotoFiles } from '@/lib/reduce-image';
 import { ANIMAL, FARM_ID, MEMBER } from '@/mock/sample-ids';
 import type { NewEntry, PhoneSession } from '@/phone/phone-store';
 
@@ -28,4 +29,21 @@ export const noteOf = (body: string): HerdOperation<'registerNote'> => ({
 export const aNote = (body: string): NewEntry => ({
   animal: 'Mimosa',
   operation: { ...noteOf(body), id: newId(), registeredAt: '2026-12-14T12:00:00.000Z' },
+});
+
+/** The files of a photo, as the form prepares them. */
+export const photoFiles = (name = 'cow'): PhotoFiles => ({
+  full: new Blob([`full ${name}`], { type: 'image/jpeg' }),
+  small: new Blob([`small ${name}`], { type: 'image/jpeg' }),
+});
+
+/** A photo of Mimosa, already recorded. */
+export const aPhoto = (photoId: string): NewEntry => ({
+  animal: 'Mimosa',
+  operation: {
+    id: newId(),
+    registeredAt: '2026-12-14T12:00:00.000Z',
+    type: 'registerPhoto',
+    data: { photoId, animalId: ANIMAL.mimosa, takenOn: '2026-12-14' },
+  },
 });
