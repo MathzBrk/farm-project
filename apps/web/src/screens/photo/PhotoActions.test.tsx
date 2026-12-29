@@ -31,7 +31,7 @@ function photoOn(
   const small = new Map(here.map((id) => [id, `blob:${id}`]));
   const estrela = animalViews(
     { ...farm, animals },
-    { small, isReceiving: false },
+    { small, farmCoverId: null, isReceiving: false },
     '2026-12-14',
   ).find(({ id }) => id === ANIMAL.estrela);
   return (

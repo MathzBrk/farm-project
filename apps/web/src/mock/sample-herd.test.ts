@@ -9,6 +9,7 @@ import { SAMPLE_PHOTOS } from './sample-photos';
 
 const photosHere = {
   small: new Map(SAMPLE_PHOTOS.map((photo) => [photo.id, photo.urls.small])),
+  farmCoverId: null,
   isReceiving: false,
 };
 

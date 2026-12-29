@@ -19,7 +19,11 @@ function historyWithoutThePhoto(uploadedAt: string | null, isReceiving: boolean)
     takenOn: '2026-06-01',
     uploadedAt,
   }));
-  const views = animalViews({ ...farm, photos }, { small: new Map(), isReceiving }, '2026-12-14');
+  const views = animalViews(
+    { ...farm, photos },
+    { small: new Map(), farmCoverId: null, isReceiving },
+    '2026-12-14',
+  );
   return (
     <HerdContext value={aHerd()}>
       <MemoryRouter>

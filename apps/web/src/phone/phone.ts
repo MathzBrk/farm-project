@@ -48,7 +48,7 @@ const CLOSED: PhoneState = {
   isOpen: false,
   session: null,
   herd: null,
-  photosHere: { small: new Map(), isReceiving: false },
+  photosHere: { small: new Map(), farmCoverId: null, isReceiving: false },
   recentIds: [],
   notices: [],
   sending: { status: 'sent', count: 0, photoCount: 0 },
@@ -118,10 +118,27 @@ export class Phone {
     }));
     try {
       const add = () => this.store.add(entries, this.owner(), photos);
-      await withRoom(this.store, add, { bytes: sizeOf(photos) });
+      await withRoom(this.store, add, { bytes: sizeOf([...photos.values()]) });
     } catch (error) {
       logger.error('Could not save on the phone', { error });
       return photos.size > 0 && isFull(error) ? 'NO_SPACE_FOR_PHOTO' : 'NOT_SAVED';
+    }
+    await this.refreshIfPossible();
+    void this.sync();
+    return null;
+  }
+
+  /** Saves the new photo of the farm on the phone, in the place of one that was not sent yet. */
+  async setFarmCover(
+    photoId: string,
+    files: PhotoFiles,
+  ): Promise<'NO_SPACE_FOR_PHOTO' | 'NOT_SAVED' | null> {
+    try {
+      const add = () => this.store.addFarmCover(photoId, files, this.owner());
+      await withRoom(this.store, add, { bytes: sizeOf([files]) });
+    } catch (error) {
+      logger.error('Could not save the photo of the farm', { error });
+      return isFull(error) ? 'NO_SPACE_FOR_PHOTO' : 'NOT_SAVED';
     }
     await this.refreshIfPossible();
     void this.sync();
@@ -304,7 +321,8 @@ export class Phone {
         .length,
       photoCount: data.photos.filter(isWaiting).length,
     };
-    const photosHere = { small, isReceiving: this.photoSync.isReceiving };
+    const farmCoverId = shownFarmCoverId(data.photos);
+    const photosHere = { small, farmCoverId, isReceiving: this.photoSync.isReceiving };
     const herd = shownHerd(data);
     this.show({ isOpen: true, session, herd, photosHere, recentIds, notices }, waiting);
     return data;
@@ -348,8 +366,14 @@ export class Phone {
   }
 }
 
-const sizeOf = (photos: ReadonlyMap<string, PhotoFiles>): number =>
-  [...photos.values()].reduce((sum, { full, small }) => sum + full.size + small.size, 0);
+/** The one that waits or, without one, the one that the family has. */
+function shownFarmCoverId(photos: readonly StoredPhoto[]): string | null {
+  const covers = photos.filter(({ isFarmCover }) => isFarmCover);
+  return (covers.find(({ state }) => state === 'waiting') ?? covers[0])?.id ?? null;
+}
+
+const sizeOf = (photos: readonly PhotoFiles[]): number =>
+  photos.reduce((sum, { full, small }) => sum + full.size + small.size, 0);
 
 /**
  * Asks the browser not to erase the records when the phone is short of space. It may not have
