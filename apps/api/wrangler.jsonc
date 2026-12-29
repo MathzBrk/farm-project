@@ -22,9 +22,9 @@
     // The address of the web app.
     "CORS_ORIGINS": "https://app.cadernodocurral.com.br",
   },
-  // Neon through the connection pool of Cloudflare, with its cache off. Replace the id by the one
-  // `wrangler hyperdrive create` prints: with this one, nothing can be published.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  // Neon through the connection pool of Cloudflare, with its cache off. The id is not a secret:
+  // it only works inside the Cloudflare account.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "1ce1901e3b46438f8e249b412653863c" }],
   // Sign-in attempts of one address. The period can only be 10 or 60 seconds.
   "ratelimits": [
     {
