@@ -75,7 +75,7 @@ If two test files need the same fake, move it to `<port-name>.fake.ts` next to t
 
 ## Web tests
 
-jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and label as a user would (`getByRole('button', { name: 'Salvar' })`), which also checks accessibility. Environment files are not read in tests; set values with `vi.stubEnv` (unstubbed after each test).
+jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and label as a user would (`getByRole('button', { name: 'Salvar' })`), which also checks accessibility. jsdom does not open images or draw, so `test/setup.ts` has stand-ins: there every file is an image. The size, the rotation and the place of a photo are checked in `e2e/photo.spec.ts`, in real browsers. Environment files are not read in tests; set values with `vi.stubEnv` (unstubbed after each test).
 
 ## Playwright tests
 
@@ -89,6 +89,7 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 `apps/web/e2e-phone/*.spec.ts` run the app of the family with the real API and `app_test`: `pnpm e2e:phone` (needs `pnpm db:up`), and in the same job in CI. The rules above hold, except the last two.
 
 - Each test starts with its own farm: `invitedFamily()` creates it with the access script.
+- The photo files go to `photo-storage.ts`, a small storage server of the tests. The real API signs addresses for it, and no Cloudflare settings are needed.
 - What opens the app without internet goes in `offline.spec.ts`. It runs only in Chromium, because Playwright does not support service workers in WebKit.
 - Keep them few: one for each promise that needs two phones, the server or the service worker. The rest belongs to the tests of `src/phone/`, with `FakeApi`.
 
