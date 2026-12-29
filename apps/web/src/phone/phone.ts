@@ -78,11 +78,10 @@ export class Phone {
     this.api = api;
     this.now = now;
     this.smallPhotos = new SmallPhotos(store);
-    this.photoSync = new PhotoSync({
-      store,
-      api,
-      refresh: () => this.refresh(),
-      discard: (photoId) => this.discardPhoto(photoId),
+    const refresh = () => this.refresh();
+    const discard = (photoId: string) => this.discardPhoto(photoId);
+    this.photoSync = new PhotoSync({ store, api, refresh, discard }, () => {
+      this.showReceiving();
     });
   }
 
@@ -119,7 +118,7 @@ export class Phone {
     }));
     try {
       const add = () => this.store.add(entries, this.owner(), photos);
-      await withRoom(this.store, add, sizeOf(photos));
+      await withRoom(this.store, add, { bytes: sizeOf(photos) });
     } catch (error) {
       logger.error('Could not save on the phone', { error });
       return photos.size > 0 && isFull(error) ? 'NO_SPACE_FOR_PHOTO' : 'NOT_SAVED';
@@ -190,8 +189,18 @@ export class Phone {
     }
   }
 
+  /** Remembers it, and receives its photos. To open it again is how a person tries again. */
   async markOpened(animalId: string): Promise<void> {
-    if (this.state.recentIds[0] === animalId) return;
+    if (this.state.recentIds[0] !== animalId) await this.saveOpened(animalId);
+    const { herd, photosHere } = this.state;
+    const isMissing = herd?.photos.some(
+      ({ id, animalId: ofAnimal, uploadedAt }) =>
+        ofAnimal === animalId && uploadedAt !== null && !photosHere.small.has(id),
+    );
+    if (isMissing) this.photoSync.start();
+  }
+
+  private async saveOpened(animalId: string): Promise<void> {
     try {
       await this.store.saveRecent(withRecent(this.state.recentIds, animalId), this.owner());
       await this.refresh();
@@ -275,7 +284,7 @@ export class Phone {
     const small = await this.smallPhotos.addressesOf(data.photos);
     const { session, recentIds, queue, notices } = data;
     const count = queue.filter(({ state }) => state === 'waiting').length;
-    const photosHere = { small, isReceiving: false };
+    const photosHere = { small, isReceiving: this.photoSync.isReceiving };
     const herd = shownHerd(data);
     this.show({ isOpen: true, session, herd, photosHere, recentIds, notices }, count);
     return data;
@@ -290,6 +299,11 @@ export class Phone {
     this.listeners.forEach((listener) => {
       listener();
     });
+  }
+
+  private showReceiving(): void {
+    const { isReceiving } = this.photoSync;
+    this.show({ photosHere: { ...this.state.photosHere, isReceiving } });
   }
 
   private statusOf(session: PhoneSession | null, count: number): Sending['status'] {

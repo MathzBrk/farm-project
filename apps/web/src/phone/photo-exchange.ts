@@ -29,7 +29,7 @@ type Step =
   | 'storage-unreachable';
 
 /** One can be the fault of the photo; two in a row are of the storage, or of the signal. */
-const MAX_STORAGE_FAILURES = 2;
+export const MAX_STORAGE_FAILURES = 2;
 
 /**
  * Sends the photos that wait, one at a time and the oldest first. One that fails keeps waiting,

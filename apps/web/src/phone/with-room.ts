@@ -12,20 +12,27 @@ const LEAST_ROOM = 5 * 1024 * 1024;
 export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === 'QuotaExceededError';
 
+interface Room {
+  /** What is going to be written, when known. */
+  readonly bytes?: number;
+  /** False for a cover of the family: covers would take the place of each other for ever. */
+  readonly canRemoveCovers?: boolean;
+}
+
 /**
  * Writes on the phone and, if it is full, once more after removing photos that can be received
- * again. The records always go before them. `bytes` is what is going to be written, when known.
+ * again. The records always go before them.
  */
 export async function withRoom<T>(
   store: PhoneStore,
   write: () => Promise<T>,
-  bytes = 0,
+  { bytes = 0, canRemoveCovers = true }: Room = {},
 ): Promise<T> {
   try {
     return await write();
   } catch (error) {
     if (!isFull(error)) throw error;
-    const photoIds = replaceablePhotos(await store.load());
+    const photoIds = replaceablePhotos(await store.load(), canRemoveCovers);
     if (!(await store.makeRoom(photoIds, Math.max(bytes, LEAST_ROOM)))) throw error;
     logger.info('Removed photos because the phone is full');
     return await write();
@@ -33,7 +40,7 @@ export async function withRoom<T>(
 }
 
 /** The photos that the server has too: the oldest first, and the covers after all others. */
-function replaceablePhotos(data: PhoneData): string[] {
+function replaceablePhotos(data: PhoneData, canRemoveCovers: boolean): string[] {
   const { herd, photos } = data;
   // With what was recorded on this phone: a cover chosen here is a cover already.
   const shown = shownHerd(data);
@@ -51,5 +58,8 @@ function replaceablePhotos(data: PhoneData): string[] {
   const photoIds = photos
     .filter(({ id, state }) => state === 'sent' && uploaded.has(id))
     .map(({ id }) => id);
-  return [...photoIds.filter((id) => !covers.has(id)), ...photoIds.filter((id) => covers.has(id))];
+  return [
+    ...photoIds.filter((id) => !covers.has(id)),
+    ...photoIds.filter((id) => canRemoveCovers && covers.has(id)),
+  ];
 }
