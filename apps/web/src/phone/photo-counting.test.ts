@@ -12,6 +12,7 @@ import { PhoneStore } from './phone-store';
 const now = () => new Date('2026-12-14T15:00:00.000Z');
 const herd = sampleHerd('2026-12-14');
 const PHOTO = '019b0000-0000-7000-8000-000000000001';
+const LATER_PHOTO = '019b0000-0000-7000-8000-000000000002';
 
 /** The phone of Rosana, who took a photo without internet. */
 async function phoneWithPhoto() {
@@ -115,6 +116,28 @@ describe('Phone, counting what waits', () => {
     await vi.waitUntil(() => phone.getSnapshot().photosHere.isReceiving);
     expect(sendingOf(phone).status).toBe('failed');
     slow.resolve(undefined);
+  });
+
+  it('waits calmly with a photo taken after the answer to who asked', async () => {
+    const { phone, api } = await phoneWithPhoto();
+    api.problem = null;
+    api.farm = {
+      ...herd,
+      photos: herd.photos.map((photo) => ({ ...photo, uploadedAt: '2026-12-14T12:00:00.000Z' })),
+    };
+    const slow = Promise.withResolvers<undefined>();
+    api.duringReceive = () => slow.promise;
+    await phone.sync({ isAsked: true });
+    await vi.waitUntil(() => phone.getSnapshot().photosHere.isReceiving);
+    api.storageProblem = 'unreachable';
+
+    await phone.record([photoOf(LATER_PHOTO)], new Map([[LATER_PHOTO, photoFiles()]]));
+    await phone.sync();
+    slow.resolve(undefined);
+
+    await vi.waitFor(() => {
+      expect(sendingOf(phone)).toEqual({ status: 'waiting', count: 0, photoCount: 1 });
+    });
   });
 
   it('says that it is sending from the records to the last photo, without a blink', async () => {
