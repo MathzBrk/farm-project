@@ -54,14 +54,15 @@ test('a photo waiting on the phone is still there after opening the app again', 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.getByRole('link', { name: 'Foto', exact: true }).click();
-  await page.getByLabel('Tirar foto').setInputFiles('e2e/fixtures/sideways-small.jpg');
+  await page.getByLabel('Tirar foto').setInputFiles('e2e/fixtures/sideways-large.jpg');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByRole('img', { name: 'Foto de Boneca' })).toBeVisible();
 
   await page.reload();
 
   const photo = page.getByRole('img', { name: 'Foto de Boneca' });
-  await expect(photo).toHaveJSProperty('naturalWidth', 200);
+  // The file, which still has to be sent, and not only its small image.
+  await expect(photo).toHaveJSProperty('naturalWidth', 800);
 });
 
 test('an address of the API does not open the app', async ({ page }) => {
