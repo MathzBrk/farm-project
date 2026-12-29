@@ -36,7 +36,7 @@ Why: `docs/adr/0013-phone-store-and-replay.md`.
 
 ## Photos on the phone
 
-Why: `docs/adr/0015-photos-on-the-phone.md`.
+Why: `docs/adr/0016-photos-on-the-phone.md`.
 
 - Choose a photo only with `PhotoField`, inside a `FormScreen`: it reduces the photo, takes the place out of the file and makes the form wait.
 - Lists show the small image (`cover.small`). Only a photo shown large reads the file, with `AnimalPhoto` or `usePhotoFile`. Why: a list of whole files may not fit in the memory of an iPhone.
