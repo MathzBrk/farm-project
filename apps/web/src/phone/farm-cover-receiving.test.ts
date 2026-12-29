@@ -240,6 +240,25 @@ describe('Phone, receiving the photo of the farm', () => {
       },
     );
 
+    it('is not asked for on a phone full of covers while only a new one waits', async () => {
+      const api = newApi({ ...herd, farmCoverId: BEFORE });
+      const store = new SmallStore();
+      const phone = await phoneOfRosana(api, [coverOfEstrela], store);
+      await store.addFarmCover(MINE, photoFiles('mine'), aSession());
+      api.confirmProblems.set(MINE, 'failed');
+      store.capacity = 2;
+      await phone.sync();
+      await vi.waitUntil(() => api.receivedFiles.length === 1);
+      await aWhile();
+      await api.confirmFarmCover('token', COVER);
+
+      await phone.sync();
+
+      await aWhile();
+      expect(await photosHere()).toEqual([coverOfEstrela, MINE].toSorted());
+      expect(api.askedPhotos.flat()).not.toContain(COVER);
+    });
+
     it('leaves after the photos of the animals to save a record', async () => {
       const api = newApi({ ...herd, farmCoverId: BEFORE });
       api.problem = 'unreachable';

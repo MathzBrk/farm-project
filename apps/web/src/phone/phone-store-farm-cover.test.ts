@@ -308,6 +308,17 @@ describe('PhoneStore, with the photo of the farm', () => {
       expect(await fileOf(B)).toBeNull();
     });
 
+    it('stays when it was already sent', async () => {
+      const store = await phoneOfRosana();
+      await store.addFarmCover(A, photoFiles('sent'), aSession());
+      await store.markSent(A);
+
+      await store.removeFarmCover(A);
+
+      expect((await saved()).photos).toMatchObject([{ id: A, state: 'sent' }]);
+      expect(await fileOf(A)).toBe('full sent');
+    });
+
     it('does not take away one chosen in the meantime', async () => {
       const store = await phoneOfRosana();
       await store.addFarmCover(A, photoFiles(), aSession());
