@@ -2,6 +2,7 @@ import type { SignInRequest } from '@family-herd/contracts/access';
 import type { PullResponse } from '@family-herd/contracts/sync';
 import type { HerdErrorCode } from '@family-herd/domain/herd';
 
+import type { PhotosHere } from '@/herd/animal-view';
 import { localDateOf } from '@/herd/dates';
 import type { RecordProblem, Sending } from '@/herd/herd-context';
 import { withRecent } from '@/herd/herd-reading';
@@ -10,11 +11,14 @@ import type { HerdOperation } from '@/herd/operations';
 import { recordAll } from '@/herd/recorder';
 import { logger } from '@/lib/logger';
 import { newId } from '@/lib/new-id';
+import type { PhotoFiles } from '@/lib/reduce-image';
 
 import type { FailureReason } from './api-client';
 import { exchange, type ExchangeOutcome, type SyncApi } from './exchange';
 import type { PhoneData, PhoneSession, PhoneStore, StoredNotice } from './phone-store';
 import { shownHerd } from './shown-herd';
+import { SmallPhotos } from './small-photos';
+import { isFull, withRoom } from './with-room';
 
 /** What the screens need to know about this phone. A new object each time something changes. */
 export interface PhoneState {
@@ -23,6 +27,7 @@ export interface PhoneState {
   readonly session: PhoneSession | null;
   /** The last farm received, with the records of this phone on top. */
   readonly herd: PullResponse | null;
+  readonly photosHere: PhotosHere;
   readonly recentIds: readonly string[];
   readonly notices: readonly StoredNotice[];
   readonly sending: Sending;
@@ -40,6 +45,7 @@ const CLOSED: PhoneState = {
   isOpen: false,
   session: null,
   herd: null,
+  photosHere: { small: new Map(), isReceiving: false },
   recentIds: [],
   notices: [],
   sending: { status: 'sent', count: 0 },
@@ -50,8 +56,11 @@ export class Phone {
   private readonly store: PhoneStore;
   private readonly api: SyncApi;
   private readonly now: () => Date;
+  private readonly smallPhotos: SmallPhotos;
   private readonly listeners = new Set<() => void>();
   private state = CLOSED;
+  /** Ends with the last time the phone was read. */
+  private reading: Promise<unknown> = Promise.resolve();
   /** The sync that is running, if any. */
   private syncing: Promise<void> | null = null;
   private mustGoAgain = false;
@@ -64,6 +73,7 @@ export class Phone {
     this.store = store;
     this.api = api;
     this.now = now;
+    this.smallPhotos = new SmallPhotos(store);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -85,24 +95,38 @@ export class Phone {
     return outcome.ok ? null : outcome.error;
   }
 
-  /** Saves all of them on the phone, or none. */
-  async record(operations: readonly HerdOperation[]): Promise<RecordProblem | null> {
+  /** Saves all of them on the phone with the files of their photos, or nothing. */
+  async record(
+    operations: readonly HerdOperation[],
+    photos: ReadonlyMap<string, PhotoFiles> = new Map(),
+  ): Promise<RecordProblem | null> {
     const registeredAt = this.now().toISOString();
     const outcome = this.attempt(operations, registeredAt);
     if (!outcome.ok) return outcome.error;
     const entries = operations.map((operation) => ({
       operation: { ...operation, id: newId(), registeredAt },
-      animal: operationAnimalLabel(operation, outcome.value),
+      animal: this.animalLabelOf(operation, outcome.value),
     }));
     try {
-      await this.store.add(entries, this.owner());
+      const add = () => this.store.add(entries, this.owner(), photos);
+      await withRoom(this.store, add, sizeOf(photos));
     } catch (error) {
       logger.error('Could not save on the phone', { error });
-      return 'NOT_SAVED';
+      return photos.size > 0 && isFull(error) ? 'NO_SPACE_FOR_PHOTO' : 'NOT_SAVED';
     }
     await this.refreshIfPossible();
     void this.sync();
     return null;
+  }
+
+  /** The file of a photo. Null when it is not on this phone, or cannot be read. */
+  async readPhoto(photoId: string): Promise<Blob | null> {
+    try {
+      return await this.store.readPhotoFile(photoId);
+    } catch (error) {
+      logger.warn('Could not read a photo', { error });
+      return null;
+    }
   }
 
   /** Enters with a link or code, and starts to receive the farm. */
@@ -202,17 +226,36 @@ export class Phone {
     });
   }
 
+  /** A new animal is only in the herd after the operation, and a deleted photo only before. */
+  private animalLabelOf(operation: HerdOperation, after: PullResponse): string {
+    const herd = operation.type === 'voidRecord' ? this.state.herd : after;
+    return operationAnimalLabel(operation, herd ?? after);
+  }
+
   private owner(): PhoneSession {
     if (!this.state.session) throw new Error('Nobody entered on this phone');
     return this.state.session;
   }
 
-  /** Reads the phone again: another tab may have changed it. */
-  private async refresh(): Promise<PhoneData> {
+  /**
+   * Reads the phone again: another tab may have changed it. One at a time, so an older reading
+   * never ends after a newer one and hides what it showed.
+   */
+  private refresh(): Promise<PhoneData> {
+    const read = () => this.readPhone();
+    const reading = this.reading.then(read, read);
+    this.reading = reading;
+    return reading;
+  }
+
+  private async readPhone(): Promise<PhoneData> {
     const data = await this.store.load();
+    const small = await this.smallPhotos.addressesOf(data.photos);
     const { session, recentIds, queue, notices } = data;
     const count = queue.filter(({ state }) => state === 'waiting').length;
-    this.show({ isOpen: true, session, herd: shownHerd(data), recentIds, notices }, count);
+    const photosHere = { small, isReceiving: false };
+    const herd = shownHerd(data);
+    this.show({ isOpen: true, session, herd, photosHere, recentIds, notices }, count);
     return data;
   }
 
@@ -243,6 +286,9 @@ export class Phone {
     }
   }
 }
+
+const sizeOf = (photos: ReadonlyMap<string, PhotoFiles>): number =>
+  [...photos.values()].reduce((sum, { full, small }) => sum + full.size + small.size, 0);
 
 /**
  * Two tabs that send at the same time could deliver an old edit after a newer one. The one that

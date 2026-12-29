@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import type { PhotosHere } from '@/herd/animal-view';
 import { type Herd, HerdContext } from '@/herd/herd-context';
 import { readHerd } from '@/herd/herd-reading';
 import { noticeOf } from '@/herd/notices';
@@ -9,8 +8,6 @@ import { ENTRY_ADDRESS, EntryScreen } from '@/screens/entry/EntryScreen';
 
 import { FirstPull } from './FirstPull';
 import type { Phone, PhoneState } from './phone';
-
-const NO_PHOTOS: PhotosHere = { small: new Map(), isReceiving: false };
 
 interface PhoneHerdProps {
   readonly phone: Phone;
@@ -63,11 +60,11 @@ type FullState = PhoneState & {
 
 function HerdOfPhone(props: PhoneHerdProps & { readonly state: FullState }) {
   const { phone, children, state } = props;
-  const { session, herd: data, recentIds, notices, sending } = state;
+  const { session, herd: data, photosHere, recentIds, notices, sending } = state;
   const today = useToday();
   const reading = useMemo(
-    () => readHerd(data, { today, photosHere: NO_PHOTOS, recentIds }),
-    [data, today, recentIds],
+    () => readHerd(data, { today, photosHere, recentIds }),
+    [data, photosHere, today, recentIds],
   );
   const actions = useMemo(() => actionsOf(phone), [phone]);
   const herd = useMemo<Herd>(
@@ -88,9 +85,9 @@ const actionsOf = (phone: Phone) => ({
   sendNow: () => void phone.sync({ isAsked: true }),
   dismissNotice: (noticeId: number) => void phone.dismiss(noticeId),
   markOpened: (animalId: string) => void phone.markOpened(animalId),
-  readPhoto: () => Promise.resolve(null),
+  readPhoto: phone.readPhoto.bind(phone),
   check: phone.check.bind(phone),
-  record: (operations: Parameters<Phone['record']>[0]) => phone.record(operations),
+  record: phone.record.bind(phone),
 });
 
 /** When the app opens, comes back to the screen or gets the internet back. */
