@@ -129,15 +129,29 @@ To see the app with the herd of the design and no server: `pnpm --filter @family
 | DNS           | Cloudflare                                               |
 | CI/CD         | GitHub Actions                                           |
 
+### Publishing a version
+
+A push to `main` only runs the checks. To publish, put a version tag on a commit of `main` and send it:
+
+```sh
+git fetch origin main
+git tag v1.0.0 origin/main
+git push origin v1.0.0
+```
+
+CI runs all the checks again on that commit, applies the new migrations, publishes the API and then the web app, in this order. A step that fails stops the ones after it. A tag on a commit that is not on `main` is refused.
+
+Use a new number each time (`v1.0.1`, `v1.1.0`); other formats publish nothing. The first version needs the steps below.
+
 ### Web app
 
-CI builds the web app and sends it to Cloudflare on every push to `main` that passes all the checks (job `deploy-web`), after the API. The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
+For each version, CI builds the web app and sends it to Cloudflare (job `deploy-web`), after the API. The job is skipped until the variable `VITE_API_URL` exists, so set it last. Why Workers and not Pages: [ADR 0017](docs/adr/0017-web-on-workers-static-assets.md).
 
 1. Add `cadernodocurral.com.br` to the Cloudflare account, and in Registro.br change its DNS servers to the two that Cloudflare shows. Wait until Cloudflare lists the domain as active: before that, the deploy fails. The address of the app, `app.cadernodocurral.com.br`, is in `apps/web/wrangler.jsonc`, and the deploy creates its DNS record.
 2. In the Cloudflare panel, create an API token with the permission **Edit Cloudflare Workers**.
 3. In GitHub, under **Settings → Secrets and variables → Actions**, create the secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 4. Give the app's address (`https://app.cadernodocurral.com.br`) to the API, in `CORS_ORIGINS` and `APP_URL`. The production photo bucket already uses it ([infra/README.md](infra/README.md)).
-5. With the API running and its secret `DATABASE_URL` in GitHub (step 7 of the API), create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. It turns on the deploy of both the API and the web app. Nothing is published at that moment: the next push to `main` does it. The address is written into the build, so changing it also needs a new push.
+5. With the API running and its secret `DATABASE_URL` in GitHub (step 7 of the API), create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. It turns on the deploy of both the API and the web app. Nothing is published at that moment: the next version does it. The address is written into the build, so changing it also needs a new version.
 
 **Do not change the address of the app after someone installs it.** The browser keeps the records by address: with a new one, each person installs and enters again, and what was not sent yet stays behind.
 
@@ -161,9 +175,9 @@ The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.
 
 7. In GitHub, in the same page as the Cloudflare secrets, create the secret `DATABASE_URL` with the connection string of step 2, the one **without** connection pooling.
 
-From then on, CI does it: on every push to `main` that passes all the checks, the job `deploy-api` applies the new migrations and then publishes the API. If a migration fails, nothing is published. The job is skipped until the variable `VITE_API_URL` exists (step 5 of the web app).
+From then on, CI does it: for each version, the job `deploy-api` applies the new migrations and then publishes the API. If a migration fails, nothing is published. The job is skipped until the variable `VITE_API_URL` exists (step 5 of the web app).
 
-For some moments the old version of the API runs on the new tables, so a migration must work with both. To remove or rename a column, first publish an API that does not use it, and remove it in a later push.
+For some moments the old version of the API runs on the new tables, so a migration must work with both. To remove or rename a column, first publish a version whose API does not use it, and remove it in a later version.
 
 The access script also runs on your computer, with the `DATABASE_URL` of production and `APP_URL=https://app.cadernodocurral.com.br`.
 

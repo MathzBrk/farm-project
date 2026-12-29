@@ -6,9 +6,12 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+    # A version: runs the same checks and then publishes. See "Hosting" in README.md
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # All versions share one group, so two deploys never overlap
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.ref_type == 'tag' && 'production') || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -38,6 +41,14 @@ jobs:
         with:
           # Full history for the commit range lint
           fetch-depth: 0
+
+      - name: Refuse a version that is not on main
+        if: github.ref_type == 'tag'
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::This tag points to a commit that is not on main. Nothing was published."
+            exit 1
+          fi
 
       # Reads the pnpm version from devEngines.packageManager in package.json
       - uses: pnpm/action-setup@v6
@@ -156,11 +167,11 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
-  # Both deploys are skipped until the repository variable exists: see "Hosting" in README.md.
-  # `concurrency` above lets only one run of main work at a time, so two deploys never overlap.
+  # Only a version publishes. Both deploys are skipped until the repository variable exists:
+  # see "Hosting" in README.md
   deploy-api:
     needs: [check, infra, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VITE_API_URL != ''
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.VITE_API_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -188,7 +199,7 @@ jobs:
   # After the API, because the web app may need what the API has just gained
   deploy-web:
     needs: [deploy-api]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VITE_API_URL != ''
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.VITE_API_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
