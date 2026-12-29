@@ -189,7 +189,7 @@ describe('a photo that does not fit', () => {
   it('speaks of both photos of twins', async () => {
     render(formOn(new FullPhone(), <CalvingForm />, ANIMAL.estrela));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    fireEvent.click(screen.getByRole('button', { name: /gêmeos|outro bezerro|mais um/i }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Nasceu mais um (gêmeos)' }));
     for (const male of screen.getAllByRole('radio', { name: 'Macho' })) fireEvent.click(male);
     choosePhoto(screen.getAllByLabelText('Tirar foto')[0] ?? document.body);
     await screen.findByRole('button', { name: 'Salvar parto' });
