@@ -65,7 +65,30 @@ test('a photo waiting on the phone is still there after opening the app again', 
   await expect(photo).toHaveJSProperty('naturalWidth', 800);
 });
 
-test('a photo opens in full screen without internet, even the first time', async ({
+test('a photo opens in full screen when the internet goes the first time the app is open', async ({
+  page,
+  context,
+  request,
+}) => {
+  const { rosana } = await invitedFamily(request);
+  await page.goto('/');
+  await page.getByLabel('Código do convite').fill(rosana.code);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('link', { name: 'Animais' }).click();
+  await page.getByRole('link', { name: /Boneca/ }).click();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Foto', exact: true }).click();
+  await page.getByLabel('Tirar foto').setInputFiles('e2e/fixtures/sideways-small.jpg');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+
+  await page.getByRole('link', { name: 'Foto de Boneca' }).click();
+
+  await expect(page.getByRole('button', { name: 'Usar como foto principal' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Foto de Boneca em/ })).toBeInViewport();
+});
+
+test('a photo opens in full screen after opening the app without internet', async ({
   page,
   context,
   request,
