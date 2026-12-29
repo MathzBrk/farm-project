@@ -5,17 +5,24 @@ import { localDateOf } from '@/herd/dates';
 import type { RecordedOperation } from '@/herd/operations';
 import { recordAll } from '@/herd/recorder';
 
-import type { FailureReason } from './api-client';
+import type { FailureReason, PhotoFailure } from './api-client';
 import type { SyncApi } from './exchange';
+import type { PhotoApi } from './photo-exchange';
 
-type Answers = { readonly [K in keyof SyncApi]: Awaited<ReturnType<SyncApi[K]>> };
-type Failure = Extract<Answers['pull'], { ok: false }>;
+type Api = SyncApi & PhotoApi;
+type Answers = { readonly [K in keyof Api]: Awaited<ReturnType<Api[K]>> };
 type Result = PushResponse['results'][number];
 
-const fail = (reason: FailureReason): Failure => ({ ok: false, reason });
+const fail = <R extends PhotoFailure = FailureReason>(reason: R) =>
+  ({ ok: false, reason }) as const;
 
-/** A server in memory, shared by the phones of a test. It records with the rules of the herd. */
-export class FakeApi implements SyncApi {
+const STORAGE = 'https://storage.test/';
+
+/**
+ * A server in memory with its photo storage, shared by the phones of a test. It records with the
+ * rules of the herd.
+ */
+export class FakeApi implements SyncApi, PhotoApi {
   farm: PullResponse;
   /** Who each token belongs to. */
   readonly sessions = new Map<string, SignInResponse>();
@@ -36,6 +43,19 @@ export class FakeApi implements SyncApi {
   beforePush: (() => Promise<unknown>) | null = null;
   /** Runs in the middle of the next pull, after the farm was read. */
   duringPull: (() => Promise<unknown>) | null = null;
+
+  /** The files in the storage, by the id of the photo. */
+  readonly files = new Map<string, Blob>();
+  /** The photos whose file was sent to the storage, in order, also when it did not arrive. */
+  readonly sentFiles: string[] = [];
+  /** Why the storage fails from now on, or null. The server still works. */
+  storageProblem: FailureReason | null = null;
+  /** The photos whose file does not arrive in the storage. */
+  readonly lostFiles = new Set<string>();
+  /** Why the server does not confirm the file of a photo. */
+  readonly confirmProblems = new Map<string, PhotoFailure>();
+  /** Runs before the next file arrives in the storage, as on a slow connection. */
+  duringFile: (() => Promise<unknown>) | null = null;
 
   /** The first result of each operation, by its id. */
   private readonly results = new Map<string, Result>();
@@ -86,6 +106,65 @@ export class FakeApi implements SyncApi {
     this.duringPull = null;
     await duringPull?.();
     return { ok: true, value: farm };
+  }
+
+  photoUploadAddress(token: string, photoId: string): Promise<Answers['photoUploadAddress']> {
+    const problem = this.photoProblem(token, photoId);
+    if (problem) return Promise.resolve(fail(problem));
+    if (this.photo(photoId)?.uploadedAt) return Promise.resolve(fail('conflict'));
+    return Promise.resolve({ ok: true, value: STORAGE + photoId });
+  }
+
+  async sendPhotoFile(address: string, file: Blob): Promise<Answers['sendPhotoFile']> {
+    const photoId = address.slice(STORAGE.length);
+    this.sentFiles.push(photoId);
+    const { duringFile } = this;
+    this.duringFile = null;
+    await duringFile?.();
+    if (this.storageProblem) return fail(this.storageProblem);
+    if (this.lostFiles.has(photoId)) return fail('unreachable');
+    this.files.set(photoId, file);
+    return { ok: true, value: new Blob() };
+  }
+
+  confirmPhoto(token: string, photoId: string): Promise<Answers['confirmPhoto']> {
+    const problem = this.photoProblem(token, photoId) ?? this.confirmProblems.get(photoId);
+    if (problem) return Promise.resolve(fail(problem));
+    if (!this.files.has(photoId)) return Promise.resolve(fail('conflict'));
+    const uploadedAt = '2026-12-14T15:00:00.000Z';
+    this.farm = {
+      ...this.farm,
+      photos: this.farm.photos.map((photo) =>
+        photo.id === photoId ? { ...photo, uploadedAt } : photo,
+      ),
+    };
+    return Promise.resolve({ ok: true, value: { uploadedAt } });
+  }
+
+  photoAddresses(token: string, photoIds: readonly string[]): Promise<Answers['photoAddresses']> {
+    if (this.problem) return Promise.resolve(fail(this.problem));
+    if (!this.sessions.has(token)) return Promise.resolve(fail('unauthenticated'));
+    const value = photoIds
+      .filter((photoId) => this.photo(photoId)?.uploadedAt)
+      .map((photoId) => ({ photoId, url: STORAGE + photoId }));
+    return Promise.resolve({ ok: true, value });
+  }
+
+  receivePhotoFile(address: string): Promise<Answers['receivePhotoFile']> {
+    if (this.storageProblem) return Promise.resolve(fail(this.storageProblem));
+    const file = this.files.get(address.slice(STORAGE.length));
+    return Promise.resolve(file ? { ok: true, value: file } : fail('failed'));
+  }
+
+  /** What the server answers before it looks at the file. */
+  private photoProblem(token: string, photoId: string): FailureReason | null {
+    if (this.problem) return this.problem;
+    if (!this.sessions.has(token)) return 'unauthenticated';
+    return this.photo(photoId) ? null : 'failed';
+  }
+
+  private photo(photoId: string) {
+    return this.farm.photos.find(({ id }) => id === photoId);
   }
 
   /** As in the server, an operation runs once: sent again, it gets its first result. */

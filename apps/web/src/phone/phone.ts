@@ -15,7 +15,10 @@ import type { PhotoFiles } from '@/lib/reduce-image';
 
 import type { FailureReason } from './api-client';
 import { exchange, type ExchangeOutcome, type SyncApi } from './exchange';
+import { oneTabAtATime } from './one-tab';
 import type { PhoneData, PhoneSession, PhoneStore, StoredNotice } from './phone-store';
+import type { PhotoApi } from './photo-exchange';
+import { PhotoSync } from './photo-sync';
 import { shownHerd } from './shown-herd';
 import { SmallPhotos } from './small-photos';
 import { isFull, withRoom } from './with-room';
@@ -54,9 +57,10 @@ const CLOSED: PhoneState = {
 /** The records of this phone. Everything here works without internet. */
 export class Phone {
   private readonly store: PhoneStore;
-  private readonly api: SyncApi;
+  private readonly api: SyncApi & PhotoApi;
   private readonly now: () => Date;
   private readonly smallPhotos: SmallPhotos;
+  private readonly photoSync: PhotoSync;
   private readonly listeners = new Set<() => void>();
   private state = CLOSED;
   /** Ends with the last time the phone was read. */
@@ -69,11 +73,17 @@ export class Phone {
   /** Whether the last sync ended in a way that the person should know about. */
   private hasTrouble = false;
 
-  constructor(store: PhoneStore, api: SyncApi, now: () => Date) {
+  constructor(store: PhoneStore, api: SyncApi & PhotoApi, now: () => Date) {
     this.store = store;
     this.api = api;
     this.now = now;
     this.smallPhotos = new SmallPhotos(store);
+    this.photoSync = new PhotoSync({
+      store,
+      api,
+      refresh: () => this.refresh(),
+      discard: (photoId) => this.discardPhoto(photoId),
+    });
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -158,7 +168,8 @@ export class Phone {
   /**
    * Sends what waits and receives the farm, one at a time: a call in the middle of another asks
    * for one more round at the end of it. `isAsked`: the person tapped a button, and wants to
-   * know if there was no internet. It never fails; the state says how it went.
+   * know if there was no internet. It never fails; the state says how it went. The files of the
+   * photos start after it, and it does not wait for them.
    */
   sync({ isAsked = false } = {}): Promise<void> {
     this.wasAsked ||= isAsked;
@@ -200,16 +211,25 @@ export class Phone {
     this.wasAsked = false;
     this.syncing = null;
     this.show({});
+    if (outcome === 'done' || outcome === 'failed') this.photoSync.start();
   }
 
   private async exchangeOnce(): Promise<ExchangeOutcome> {
     try {
       const { store, api } = this;
-      return await oneTabAtATime(() => exchange({ store, api, refresh: () => this.refresh() }));
+      return await oneTabAtATime('sync', () =>
+        exchange({ store, api, refresh: () => this.refresh() }),
+      );
     } catch (error) {
       logger.error('Could not use the phone while sending', { error });
       return 'failed';
     }
+  }
+
+  /** Nobody did anything wrong, so nobody is told: the photo leaves as if deleted. */
+  private async discardPhoto(photoId: string): Promise<void> {
+    logger.error('The server refused the file of a photo', { photoId });
+    await this.record([{ type: 'voidRecord', data: { recordType: 'photo', recordId: photoId } }]);
   }
 
   private someoneElse(): SignInProblem {
@@ -291,15 +311,6 @@ export class Phone {
 
 const sizeOf = (photos: ReadonlyMap<string, PhotoFiles>): number =>
   [...photos.values()].reduce((sum, { full, small }) => sum + full.size + small.size, 0);
-
-/**
- * Two tabs that send at the same time could deliver an old edit after a newer one. The one that
- * waits reads the queue again when its turn comes. Without HTTPS the browser does not have this.
- */
-async function oneTabAtATime<T>(work: () => Promise<T>): Promise<T> {
-  const locks = navigator.locks as LockManager | undefined;
-  return locks ? await locks.request('sync', work) : await work();
-}
 
 /**
  * Asks the browser not to erase the records when the phone is short of space. It may not have
