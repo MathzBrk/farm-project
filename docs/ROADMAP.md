@@ -121,7 +121,11 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Deploy pipeline (API on VPS with Docker Compose and Caddy, web on Cloudflare Pages, Neon, R2)** — PLANNED
+**Deploy pipeline (API on VPS with Docker Compose and Caddy, web on Cloudflare Workers, Neon, R2)** — IN PROGRESS
+
+- Web: the configuration and the CI job are ready, `docs/adr/0017-web-on-workers-static-assets.md`. The job waits for the domain and the Cloudflare credentials.
+- API: not started
+
 **Importing the old notebook** — PLANNED
 
 ---

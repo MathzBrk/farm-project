@@ -27,6 +27,7 @@
     "test:root": "vitest run",
     "dup": "jscpd apps packages scripts --exit-code=1",
     "check:migrations": "node scripts/check-migrations.ts",
+    "deploy:web": "turbo run build --filter=@family-herd/web && pnpm --filter @family-herd/web run deploy",
     "check:infra": "node scripts/check-infra.ts",
     "arch": "vitest run packages/eslint-config/test scripts/architecture.test.ts"
   },

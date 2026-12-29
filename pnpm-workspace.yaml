@@ -12,6 +12,7 @@ allowBuilds:
   '@parcel/watcher': false
   esbuild: false
   unrs-resolver: false
+  workerd: false
 
 # eslint-plugin-jsx-a11y 6.10.2 declares peers up to ESLint 9 but runs on ESLint 10.
 # Fallback if it breaks: eslint-plugin-jsx-a11y-x.
@@ -90,3 +91,4 @@ catalog:
   fake-indexeddb: ^6.2.9
   vite-plugin-pwa: ^2.0.0
   react-zoom-pan-pinch: ^4.4.0
+  wrangler: ^4.177.0
