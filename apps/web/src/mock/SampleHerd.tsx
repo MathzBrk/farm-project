@@ -80,7 +80,9 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
         const outcome = attempt(operations);
         if (!outcome.ok) return Promise.resolve(outcome.error);
         setData(outcome.value);
-        addWaiting();
+        // One for each save, as the person sees it, and one for each photo.
+        const hasMore = operations.some(({ type }) => type !== 'registerPhoto');
+        addWaiting({ count: hasMore ? 1 : 0, photoCount: chosen.size });
         // Here and not in the updater, which must be pure: React may run it twice.
         const small = [...chosen].map(addressOf);
         setPhotos((known) => ({

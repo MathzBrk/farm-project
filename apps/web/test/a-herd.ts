@@ -14,7 +14,7 @@ export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
   markOpened: () => undefined,
   members: [{ id: 'rosana', name: 'Rosana' }],
   takesPhotos: true,
-  sending: { status: 'sent', count: 0 },
+  sending: { status: 'sent', count: 0, photoCount: 0 },
   sendNow: () => undefined,
   notices: [],
   dismissNotice: () => undefined,

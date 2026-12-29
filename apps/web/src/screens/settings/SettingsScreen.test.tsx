@@ -46,6 +46,45 @@ describe('SettingsScreen', () => {
     expect(screen.getByRole('link', { name: 'Ajustes' })).toBeInTheDocument();
   });
 
+  it.each([
+    [1, 0, '1 anotação ainda não foi para os outros celulares. Vai sozinha'],
+    [0, 1, 'Anotações enviadas. 1 foto ainda não foi para os outros celulares. Vai sozinha'],
+    [0, 3, 'Anotações enviadas. 3 fotos ainda não foram para os outros celulares. Vão sozinhas'],
+    [2, 1, '2 anotações e 1 foto ainda não foram para os outros celulares. Vão sozinhas'],
+  ])('says what waits: %i records and %i photos', (count, photoCount, text) => {
+    const sending = { status: 'waiting', count, photoCount } as const;
+    startAt('/settings');
+
+    render(<App />, { wrapper: withHerd({ sending }) });
+
+    expect(screen.getByText(`${text} quando tiver internet.`)).toBeInTheDocument();
+    expect(screen.queryByText('Tudo enviado.')).not.toBeInTheDocument();
+  });
+
+  it('sends when only photos wait', () => {
+    const sendNow = vi.fn();
+    const sending = { status: 'waiting', count: 0, photoCount: 2 } as const;
+    startAt('/settings');
+    render(<App />, { wrapper: withHerd({ sending, sendNow }) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
+
+    expect(sendNow).toHaveBeenCalledOnce();
+  });
+
+  it('says that no photo was lost when only photos could not go', () => {
+    const sending = { status: 'failed', count: 0, photoCount: 2 } as const;
+    startAt('/settings');
+
+    render(<App />, { wrapper: withHerd({ sending }) });
+
+    expect(
+      screen.getByText(
+        'Anotações enviadas. Não deu para enviar 2 fotos agora, mas nada se perdeu. Vamos tentar de novo quando tiver internet.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('counts a new record as waiting', async () => {
     startAt(`/animals/${ANIMAL.mimosa}/note`);
     render(<App />, { wrapper: SampleHerd });
@@ -111,7 +150,9 @@ describe('SettingsScreen', () => {
   it('asks for a new code when the session ended', () => {
     startAt('/settings');
 
-    render(<App />, { wrapper: withHerd({ sending: { status: 'signed-out', count: 2 } }) });
+    render(<App />, {
+      wrapper: withHerd({ sending: { status: 'signed-out', count: 2, photoCount: 0 } }),
+    });
 
     expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
       'Este celular precisa de um código novo para falar com a família. Nada se perdeu: 2 anotações esperam aqui.',
@@ -127,7 +168,7 @@ describe('SettingsScreen', () => {
 
   it('offers to look for the news again, without a mark on the tab', () => {
     const sendNow = vi.fn();
-    const sending = { status: 'not-received', count: 0 } as const;
+    const sending = { status: 'not-received', count: 0, photoCount: 0 } as const;
     startAt('/settings');
     render(<App />, { wrapper: withHerd({ sending, sendNow }) });
 
@@ -143,7 +184,9 @@ describe('SettingsScreen', () => {
   it('says that it is looking for the news when nothing waits', () => {
     startAt('/settings');
 
-    render(<App />, { wrapper: withHerd({ sending: { status: 'sending', count: 0 } }) });
+    render(<App />, {
+      wrapper: withHerd({ sending: { status: 'sending', count: 0, photoCount: 0 } }),
+    });
 
     expect(screen.getByText('Buscando as novidades da família…')).toBeInTheDocument();
     expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument();

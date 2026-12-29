@@ -135,7 +135,7 @@ describe('Phone.signIn', () => {
 
     expect(problem).toBeNull();
     expect(notesIn(phone.getSnapshot().herd)).toBe(1);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'signed-out', count: 1 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'signed-out', count: 1, photoCount: 0 });
   });
 
   it('sends what waited when the same person enters again', async () => {
@@ -145,7 +145,7 @@ describe('Phone.signIn', () => {
     await phone.signIn({ code: 'ROSANA' });
 
     await vi.waitFor(() => {
-      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     });
     expect(notesIn(api.farm)).toBe(2);
   });
@@ -157,7 +157,7 @@ describe('Phone.signIn', () => {
 
     const problem = await phone.signIn({ code: 'JUNIOR' });
 
-    expect(problem).toEqual({ reason: 'someone-else', owner: 'Rosana', count: 2 });
+    expect(problem).toEqual({ reason: 'someone-else', owner: 'Rosana', count: 2, photoCount: 0 });
     expect(phone.getSnapshot()).toEqual(before);
     expect(api.pushes).toEqual([]);
   });
@@ -179,7 +179,7 @@ describe('Phone.signIn', () => {
 
     const problem = await phone.signIn({ link: 'ROSANA' });
 
-    expect(problem).toEqual({ reason: 'send-first', count: 1 });
+    expect(problem).toEqual({ reason: 'send-first', count: 1, photoCount: 0 });
     expect(api.invitations.has('ROSANA')).toBe(true);
   });
 
