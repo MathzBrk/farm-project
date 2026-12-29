@@ -27,7 +27,7 @@ describe('useSimulatedSending', () => {
       result.current.addWaiting();
     });
 
-    expect(result.current.sending).toEqual({ status: 'failed', count: 3 });
+    expect(result.current.sending).toEqual({ status: 'failed', count: 3, photoCount: 0 });
   });
 
   it('leaves for the next sending what was recorded during one', () => {
@@ -41,7 +41,7 @@ describe('useSimulatedSending', () => {
       vi.advanceTimersByTime(A_WHILE);
     });
 
-    expect(result.current.sending).toEqual({ status: 'waiting', count: 1 });
+    expect(result.current.sending).toEqual({ status: 'waiting', count: 1, photoCount: 0 });
   });
 
   it('waits again after a record made when everything was sent', () => {
@@ -55,6 +55,6 @@ describe('useSimulatedSending', () => {
       result.current.addWaiting();
     });
 
-    expect(result.current.sending).toEqual({ status: 'waiting', count: 1 });
+    expect(result.current.sending).toEqual({ status: 'waiting', count: 1, photoCount: 0 });
   });
 });

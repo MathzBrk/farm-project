@@ -105,7 +105,7 @@ describe('Phone.sync', () => {
     expect(api.pushes.flat().map(({ id }) => id)).toEqual(
       entries.map(({ operation }) => operation.id),
     );
-    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     expect((await new PhoneStore().load()).queue).toEqual([]);
   });
 
@@ -139,8 +139,8 @@ describe('Phone.sync', () => {
 
     await phone.sync();
 
-    expect(afterTheLoss).toEqual({ status: 'waiting', count: 2 });
-    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    expect(afterTheLoss).toEqual({ status: 'waiting', count: 2, photoCount: 0 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     expect(bodiesIn(phone.getSnapshot().herd)).toEqual(['Nota 0', 'Nota 1']);
   });
 
@@ -197,7 +197,7 @@ describe('Phone.sync', () => {
     await phone.sync();
 
     expect(api.pushes).toHaveLength(1);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1, photoCount: 0 });
   });
 
   it('receives the farm even when the first record always fails', async () => {
@@ -210,7 +210,7 @@ describe('Phone.sync', () => {
     await phone.sync();
 
     expect(bodiesIn(phone.getSnapshot().herd)).toEqual(['Do Junior', 'Nota 0', 'Nota 1']);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 2 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 2, photoCount: 0 });
   });
 
   it('keeps showing what was sent when the farm does not come', async () => {
@@ -221,7 +221,11 @@ describe('Phone.sync', () => {
     await phone.sync();
 
     expect(bodiesIn(phone.getSnapshot().herd)).toEqual(['Nota 0']);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'not-received', count: 0 });
+    expect(phone.getSnapshot().sending).toEqual({
+      status: 'not-received',
+      count: 0,
+      photoCount: 0,
+    });
   });
 
   it('sends what is recorded while it receives, right after', async () => {
@@ -233,7 +237,7 @@ describe('Phone.sync', () => {
 
     expect(bodiesIn(api.farm)).toEqual(['No meio']);
     expect(bodiesIn(phone.getSnapshot().herd)).toEqual(['No meio']);
-    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
   });
 
   it('goes once more, and not once for each call, when asked many times', async () => {
@@ -345,7 +349,7 @@ describe('Phone.sync', () => {
       expect(notices).toMatchObject([
         { animal: 'Estrela', code: 'AFTER_EXIT', operation: calving.operation },
       ]);
-      expect(sending).toEqual({ status: 'sent', count: 0 });
+      expect(sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     });
 
     it('names the calf of a refused calving in a note of the next batch', async () => {
@@ -498,7 +502,7 @@ describe('Phone.sync', () => {
 
         await phone.sync({ isAsked });
 
-        expect(phone.getSnapshot().sending).toEqual({ status, count: waiting });
+        expect(phone.getSnapshot().sending).toEqual({ status, count: waiting, photoCount: 0 });
       },
     );
 
@@ -511,7 +515,7 @@ describe('Phone.sync', () => {
 
       await phone.sync();
 
-      expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1, photoCount: 0 });
     });
 
     it('is sending until it ends', async () => {
@@ -519,7 +523,7 @@ describe('Phone.sync', () => {
 
       const sync = phone.sync();
 
-      expect(phone.getSnapshot().sending).toEqual({ status: 'sending', count: 1 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'sending', count: 1, photoCount: 0 });
       await sync;
     });
 
@@ -532,7 +536,7 @@ describe('Phone.sync', () => {
 
       await phone.sync();
 
-      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     });
 
     it('failed when the phone could not keep the answer', async () => {
@@ -547,7 +551,7 @@ describe('Phone.sync', () => {
 
       await phone.sync();
 
-      expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'failed', count: 1, photoCount: 0 });
     });
   });
 

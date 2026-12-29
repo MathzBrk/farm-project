@@ -12,15 +12,20 @@ interface Member {
   readonly name: string;
 }
 
-/** Where the records of this phone are on their way to the family. */
-export interface Sending {
+/** What is still only on this phone. */
+export interface Waiting {
+  /** How many records, except those of a photo: the photo stands for its record. */
+  readonly count: number;
+  readonly photoCount: number;
+}
+
+/** Where the records and photos of this phone are on their way to the family. */
+export interface Sending extends Waiting {
   /**
    * `signed-out`: the family has to give a new code before anything is sent. `not-received`:
    * nothing waits, but the news of the family could not be fetched.
    */
   readonly status: 'waiting' | 'sending' | 'sent' | 'failed' | 'signed-out' | 'not-received';
-  /** How many records are still only on this phone. */
-  readonly count: number;
 }
 
 /**

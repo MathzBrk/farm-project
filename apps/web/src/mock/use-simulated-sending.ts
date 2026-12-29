@@ -1,33 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Sending } from '@/herd/herd-context';
+import type { Sending, Waiting } from '@/herd/herd-context';
 
 const SENDING_MS = 1800;
+const NOTHING: Waiting = { count: 0, photoCount: 0 };
+const ONE_RECORD: Waiting = { count: 1, photoCount: 0 };
+
+const sum = (a: Waiting, b: Waiting): Waiting => ({
+  count: a.count + b.count,
+  photoCount: a.photoCount + b.photoCount,
+});
 
 /** Pretends to send the records to the family. It fails when the phone has no internet. */
 export function useSimulatedSending(initialCount: number) {
-  const [sending, setSending] = useState<Sending>({ status: 'waiting', count: initialCount });
+  const [sending, setSending] = useState<Sending>({
+    status: 'waiting',
+    count: initialCount,
+    photoCount: 0,
+  });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Recorded after the sending started, so they are not in it. */
-  const lateCount = useRef(0);
+  const late = useRef(NOTHING);
 
-  const addWaiting = useCallback(() => {
-    lateCount.current += 1;
-    setSending(({ status, count }) => ({
+  const addWaiting = useCallback((added: Waiting = ONE_RECORD) => {
+    late.current = sum(late.current, added);
+    setSending(({ status, ...before }) => ({
       status: status === 'sent' ? 'waiting' : status,
-      count: count + 1,
+      ...sum(before, added),
     }));
   }, []);
 
   const sendNow = useCallback(() => {
     clearTimeout(timer.current);
-    lateCount.current = 0;
-    setSending(({ count }) => ({ status: 'sending', count }));
+    late.current = NOTHING;
+    setSending((before) => ({ ...before, status: 'sending' }));
     timer.current = setTimeout(() => {
-      const left = lateCount.current;
-      setSending(({ count }) => {
-        if (!navigator.onLine) return { status: 'failed', count };
-        return { status: left === 0 ? 'sent' : 'waiting', count: left };
+      const left = late.current;
+      setSending((before) => {
+        if (!navigator.onLine) return { ...before, status: 'failed' };
+        return { ...left, status: left.count + left.photoCount === 0 ? 'sent' : 'waiting' };
       });
     }, SENDING_MS);
   }, []);

@@ -93,9 +93,10 @@ describe('EntryScreen', () => {
     [{ reason: 'too-many-attempts' }, /^Foram muitas tentativas/],
     [{ reason: 'failed' }, /^Não deu para entrar agora/],
     [{ reason: 'not-saved' }, /^Não deu para salvar neste celular/],
-    [{ reason: 'send-first', count: 2 }, /ainda tem 2 anotações para enviar/],
+    [{ reason: 'send-first', count: 2, photoCount: 0 }, /ainda tem 2 anotações para enviar/],
+    [{ reason: 'send-first', count: 0, photoCount: 1 }, /ainda tem 1 foto para enviar/],
     [
-      { reason: 'someone-else', owner: 'Rosana', count: 1 },
+      { reason: 'someone-else', owner: 'Rosana', count: 1, photoCount: 0 },
       /ainda tem 1 anotação de Rosana para enviar/,
     ],
   ])('says what to do: %o', async (problem, message) => {
@@ -123,7 +124,7 @@ describe('EntryScreen', () => {
   });
 
   it.each<[SignInProblem, RegExp]>([
-    [{ reason: 'send-first', count: 1 }, /abra o link do convite de novo/],
+    [{ reason: 'send-first', count: 1, photoCount: 0 }, /abra o link do convite de novo/],
     [{ reason: 'not-saved' }, /Digite o código do convite\./],
   ])('says how to go on after the link: %o', async (problem, message) => {
     openAt('/entrar#the-token');

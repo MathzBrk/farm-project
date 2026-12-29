@@ -12,6 +12,11 @@ export class PhotoSync {
   private isRunning = false;
   private mustGoAgain = false;
   private isReceivingNow = false;
+  private isSendingNow = false;
+  /** Whether the person asked for the round that is running. */
+  private wasAsked = false;
+  /** Whether the last round could not send in a way that the person should know about. */
+  private hasFailed = false;
 
   constructor(parts: PhotoParts, onChange: () => void) {
     this.parts = parts;
@@ -23,19 +28,35 @@ export class PhotoSync {
     return this.isReceivingNow;
   }
 
-  /** One round at a time: a call in the middle of one asks for another at the end of it. */
-  start(): void {
+  /** How it goes with the photos of this phone, if any waits. Those that arrive do not count. */
+  get status(): 'sending' | 'failed' | null {
+    if (this.isSendingNow) return 'sending';
+    return this.hasFailed ? 'failed' : null;
+  }
+
+  /**
+   * One round at a time: a call in the middle of one asks for another at the end of it.
+   * `isAsked`: the person tapped a button, and wants to know if there was no internet.
+   */
+  start({ isAsked = false } = {}): void {
+    this.wasAsked ||= isAsked;
     this.mustGoAgain = true;
     if (!this.isRunning) void this.runUntilDone();
   }
 
   private async runUntilDone(): Promise<void> {
     this.isRunning = true;
+    let outcome: ExchangeOutcome = 'done';
     while (this.mustGoAgain) {
       this.mustGoAgain = false;
-      await this.goOnce();
+      this.isSendingNow = true;
+      outcome = await this.goOnce();
     }
+    this.hasFailed = outcome === 'failed' || (outcome === 'unreachable' && this.wasAsked);
+    this.wasAsked = false;
     this.isRunning = false;
+    this.isSendingNow = false;
+    this.onChange();
   }
 
   private async goOnce(): Promise<ExchangeOutcome> {
@@ -52,6 +73,7 @@ export class PhotoSync {
   }
 
   private async receive(): Promise<void> {
+    this.isSendingNow = false;
     this.isReceivingNow = true;
     this.onChange();
     try {

@@ -4,7 +4,7 @@ import type { HerdErrorCode } from '@family-herd/domain/herd';
 
 import type { PhotosHere } from '@/herd/animal-view';
 import { localDateOf } from '@/herd/dates';
-import type { RecordProblem, Sending } from '@/herd/herd-context';
+import type { RecordProblem, Sending, Waiting } from '@/herd/herd-context';
 import { withRecent } from '@/herd/herd-reading';
 import { operationAnimalLabel } from '@/herd/operation-animal';
 import type { HerdOperation } from '@/herd/operations';
@@ -39,9 +39,9 @@ export interface PhoneState {
 /** Null when the person entered; otherwise, why not. */
 export type SignInProblem =
   /** The link was not used: the records of this phone have to be sent before. */
-  | { readonly reason: 'send-first'; readonly count: number }
+  | ({ readonly reason: 'send-first' } & Waiting)
   /** The records of `owner` still wait here. The code of the same invitation works later. */
-  | { readonly reason: 'someone-else'; readonly owner: string; readonly count: number }
+  | ({ readonly reason: 'someone-else'; readonly owner: string } & Waiting)
   | { readonly reason: 'not-saved' | FailureReason };
 
 const CLOSED: PhoneState = {
@@ -51,7 +51,7 @@ const CLOSED: PhoneState = {
   photosHere: { small: new Map(), isReceiving: false },
   recentIds: [],
   notices: [],
-  sending: { status: 'sent', count: 0 },
+  sending: { status: 'sent', count: 0, photoCount: 0 },
 };
 
 /** The records of this phone. Everything here works without internet. */
@@ -81,7 +81,7 @@ export class Phone {
     const refresh = () => this.refresh();
     const discard = (photoId: string) => this.discardPhoto(photoId);
     this.photoSync = new PhotoSync({ store, api, refresh, discard }, () => {
-      this.showReceiving();
+      this.showPhotoSync();
     });
   }
 
@@ -144,8 +144,10 @@ export class Phone {
       // Another tab may have recorded something, and the link works only once.
       await this.refresh();
       const { session, sending } = this.state;
-      if (session?.token && sending.count > 0)
-        return { reason: 'send-first', count: sending.count };
+      const { count, photoCount } = sending;
+      if (session?.token && count + photoCount > 0) {
+        return { reason: 'send-first', count, photoCount };
+      }
       const answer = await this.api.signIn(request);
       if (!answer.ok) return { reason: answer.reason };
       // The link works only once, so a full phone must not waste it.
@@ -217,10 +219,12 @@ export class Phone {
     }
     // From here to the end nothing waits, so no call can arrive after the last look above.
     this.hasTrouble = outcome === 'failed' || (outcome === 'unreachable' && this.wasAsked);
+    const isAsked = this.wasAsked;
     this.wasAsked = false;
     this.syncing = null;
+    // Before showing, so "sending" does not blink between the records and the photos.
+    if (outcome === 'done' || outcome === 'failed') this.photoSync.start({ isAsked });
     this.show({});
-    if (outcome === 'done' || outcome === 'failed') this.photoSync.start();
   }
 
   private async exchangeOnce(): Promise<ExchangeOutcome> {
@@ -243,7 +247,8 @@ export class Phone {
 
   private someoneElse(): SignInProblem {
     const { person } = this.owner();
-    return { reason: 'someone-else', owner: person.name, count: this.state.sending.count };
+    const { count, photoCount } = this.state.sending;
+    return { reason: 'someone-else', owner: person.name, count, photoCount };
   }
 
   private attempt(operations: readonly HerdOperation[], registeredAt: string) {
@@ -283,34 +288,44 @@ export class Phone {
     const data = await this.store.load();
     const small = await this.smallPhotos.addressesOf(data.photos);
     const { session, recentIds, queue, notices } = data;
-    const count = queue.filter(({ state }) => state === 'waiting').length;
+    const isWaiting = ({ state }: { readonly state: string }) => state === 'waiting';
+    const waiting = {
+      count: queue.filter(isWaiting).filter(({ operation }) => operation.type !== 'registerPhoto')
+        .length,
+      photoCount: data.photos.filter(isWaiting).length,
+    };
     const photosHere = { small, isReceiving: this.photoSync.isReceiving };
     const herd = shownHerd(data);
-    this.show({ isOpen: true, session, herd, photosHere, recentIds, notices }, count);
+    this.show({ isOpen: true, session, herd, photosHere, recentIds, notices }, waiting);
     return data;
   }
 
   private show(
     change: Partial<Omit<PhoneState, 'sending'>>,
-    count = this.state.sending.count,
+    { count, photoCount }: Waiting = this.state.sending,
   ): void {
     const next = { ...this.state, ...change };
-    this.state = { ...next, sending: { status: this.statusOf(next.session, count), count } };
+    const status = this.statusOf(next.session, { count, photoCount });
+    this.state = { ...next, sending: { status, count, photoCount } };
     this.listeners.forEach((listener) => {
       listener();
     });
   }
 
-  private showReceiving(): void {
+  private showPhotoSync(): void {
     const { isReceiving } = this.photoSync;
     this.show({ photosHere: { ...this.state.photosHere, isReceiving } });
   }
 
-  private statusOf(session: PhoneSession | null, count: number): Sending['status'] {
+  private statusOf(
+    session: PhoneSession | null,
+    { count, photoCount }: Waiting,
+  ): Sending['status'] {
+    const photos = photoCount > 0 ? this.photoSync.status : null;
     if (session?.token === null) return 'signed-out';
-    if (this.syncing) return 'sending';
-    if (count > 0) return this.hasTrouble ? 'failed' : 'waiting';
-    return this.hasTrouble ? 'not-received' : 'sent';
+    if (this.syncing || photos === 'sending') return 'sending';
+    if (count + photoCount === 0) return this.hasTrouble ? 'not-received' : 'sent';
+    return this.hasTrouble || photos === 'failed' ? 'failed' : 'waiting';
   }
 
   /** What was written stays written, even if the screen only shows it later. */

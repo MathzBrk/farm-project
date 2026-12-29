@@ -255,7 +255,7 @@ describe('Phone, with photos', () => {
 
       await phone.sync();
 
-      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+      expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
       expect((await new PhoneStore().load()).queue).toEqual([]);
       expect(phone.getSnapshot().herd?.notes.at(-1)?.body).toBe('Mancando');
     });
