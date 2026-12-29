@@ -1,6 +1,6 @@
 # 11. Sync by operations, with a full pull
 
-- Status: Accepted
+- Status: Accepted. ADR 0015 makes each operation run once, which removes three of the known limits below.
 - Date: 2026-12-26
 
 ## Context
@@ -25,9 +25,9 @@ The app is offline-first: the phone saves first and sends later. Several family 
 ## Consequences
 
 - Phone clocks do not decide who wins, so a wrong clock does not lose an edit. They only order events of the same day. An edit made offline and sent late does overwrite a newer one.
-- Known limit: if an answer is lost and someone else edits before the retry, the retried edit wins. A table of processed operation ids would solve it; it is not worth its cost yet.
-- Known limit: an undone exit leaves no trace, so an exit sent again after someone undid it comes back. The other `register…` operations find the undone record and change nothing.
-- Known limit: when the whole answer of a push is lost, its ear tag warnings are lost too, because a retry does not validate again. The record stays saved without the tag.
+- Known limit, removed by ADR 0015: if an answer is lost and someone else edits before the retry, the retried edit wins. A table of processed operation ids would solve it; it is not worth its cost yet.
+- Known limit, removed by ADR 0015: an undone exit leaves no trace, so an exit sent again after someone undid it comes back. The other `register…` operations find the undone record and change nothing.
+- Known limit, removed by ADR 0015: when the whole answer of a push is lost, its ear tag warnings are lost too, because a retry does not validate again. The record stays saved without the tag.
 - The full pull needs no change tracking, which matters because undoing, exits and covers change existing rows. It costs more data as the farm grows. Move to a cursor when a pull gets slow on the farm's connection.
 - Routes outside the sync are only for what cannot wait in a queue: access, photo upload and the diary search.
 - The contracts accept additive changes only. An older app reads an unknown rejection code as `INVALID_OPERATION` and ignores unknown warnings.
