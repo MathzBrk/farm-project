@@ -1,9 +1,10 @@
 import type { LocalDate } from '@family-herd/domain/herd';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
+import farmPicture from '@/assets/farm.jpg';
 import { animalViews } from '@/herd/animal-view';
 import { HerdContext } from '@/herd/herd-context';
 import { sampleHerd } from '@/mock/sample-herd';
@@ -17,6 +18,10 @@ import { HomeScreen } from './HomeScreen';
 const TODAY: LocalDate = '2026-12-14';
 
 describe('HomeScreen', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('greets the person, with the day and the farm', () => {
     startAt('/');
 
@@ -24,6 +29,37 @@ describe('HomeScreen', () => {
 
     expect(screen.getByRole('heading', { name: 'Bom dia, Rosana' })).toBeInTheDocument();
     expect(screen.getByText('Segunda, 14 de dezembro · Fazenda Boa Vista')).toBeInTheDocument();
+  });
+
+  it('shows the picture of the app while there is no cover', () => {
+    render(
+      <HerdContext value={aHerd()}>
+        <HomeScreen />
+      </HerdContext>,
+      { wrapper: MemoryRouter },
+    );
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', farmPicture);
+  });
+
+  it('shows the cover of the farm: the small image, and then the file', async () => {
+    const file = Promise.withResolvers<Blob>();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+    const farm = { name: 'Fazenda Boa Vista', cover: { photoId: 'farm', small: 'blob:small' } };
+    render(
+      <HerdContext value={aHerd({ farm, readPhoto: () => file.promise })}>
+        <HomeScreen />
+      </HerdContext>,
+      { wrapper: MemoryRouter },
+    );
+    const first = screen.getByRole('presentation').getAttribute('src');
+
+    file.resolve(new Blob(['farm']));
+
+    await waitFor(() => {
+      expect(screen.getByRole('presentation')).toHaveAttribute('src', 'blob:file');
+    });
+    expect(first).toBe('blob:small');
   });
 
   it('counts the cows about to calve', () => {

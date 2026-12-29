@@ -4,15 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Herd, HerdContext } from '@/herd/herd-context';
 
 import { aHerd } from '../../test/a-herd';
-import { AnimalPhoto } from './AnimalPhoto';
+import { LargePhoto } from './LargePhoto';
 
 const photoOn = (readPhoto: Herd['readPhoto'], photoId = 'photo') => (
   <HerdContext value={aHerd({ readPhoto })}>
-    <AnimalPhoto
-      photo={{ photoId, small: `blob:small-${photoId}` }}
-      alt="Mimosa"
-      className="h-52"
-    />
+    <LargePhoto photo={{ photoId, small: `blob:small-${photoId}` }} alt="Mimosa" className="h-52" />
   </HerdContext>
 );
 
@@ -20,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AnimalPhoto', () => {
+describe('LargePhoto', () => {
   it('shows the small image while the file is read', () => {
     render(photoOn(() => new Promise(() => undefined)));
 

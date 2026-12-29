@@ -21,7 +21,7 @@ function historyWithoutThePhoto(uploadedAt: string | null, isReceiving: boolean)
   }));
   const views = animalViews(
     { ...farm, photos },
-    { small: new Map(), farmCoverId: null, isReceiving },
+    { small: new Map(), isReceiving, farmCoverId: null },
     '2026-12-14',
   );
   return (

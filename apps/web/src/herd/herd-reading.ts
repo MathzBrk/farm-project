@@ -1,9 +1,7 @@
 import type { PullResponse } from '@family-herd/contracts/sync';
 import { type LocalDate, suggestFatherNames } from '@family-herd/domain/herd';
 
-import farmPhoto from '@/assets/farm.jpg';
-
-import { animalViews, type PhotosHere } from './animal-view';
+import { animalViews, type Cover, type PhotosHere } from './animal-view';
 import type { Herd } from './herd-context';
 
 interface Facts {
@@ -23,13 +21,20 @@ export function readHerd(data: PullResponse, { today, photosHere, recentIds }: F
   const animals = animalViews(data, photosHere, today);
   return {
     today,
-    farm: { name: data.farm.name, photo: farmPhoto },
+    farm: { name: data.farm.name, cover: farmCoverHere(photosHere) },
     animals,
     recent: recentIds.flatMap((recentId) => animals.find(({ id }) => id === recentId) ?? []),
     semenNames: suggestFatherNames(data.inseminations, data.animals),
     members: data.members,
     memberName: (memberId) => data.members.find(({ id }) => id === memberId)?.name ?? '',
   };
+}
+
+function farmCoverHere({ farmCoverId, small }: PhotosHere): Cover | null {
+  const address = farmCoverId === null ? undefined : small.get(farmCoverId);
+  return farmCoverId !== null && address !== undefined
+    ? { photoId: farmCoverId, small: address }
+    : null;
 }
 
 const RECENT_COUNT = 3;

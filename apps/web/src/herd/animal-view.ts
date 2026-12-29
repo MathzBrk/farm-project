@@ -35,7 +35,7 @@ export interface PhotoView {
   readonly missing: 'receiving' | 'needs-internet' | 'not-sent' | null;
 }
 
-/** The photo that identifies an animal. Its file is read apart, only where it is shown large. */
+/** The photo that identifies an animal or the farm. Its file is read apart, only where it is shown large. */
 export interface Cover {
   readonly photoId: string;
   readonly small: string;
