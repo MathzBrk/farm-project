@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 
 import { APP_NAME } from './src/app-name.ts';
+import { parseWebEnv } from './src/lib/env.schema.ts';
 
 /** What makes the app installable, and opens it without internet. */
 const INSTALLABLE: Partial<VitePWAOptions> = {
@@ -35,6 +36,8 @@ const INSTALLABLE: Partial<VitePWAOptions> = {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '');
+  // Fails here, and not on the phone of the family, where the app would open blank.
+  parseWebEnv({ ...env, MODE: mode });
 
   return {
     plugins: [
