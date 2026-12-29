@@ -18,6 +18,21 @@ describe('pullResponseSchema', () => {
     expect(pullResponseSchema.safeParse(empty).success).toBe(true);
   });
 
+  it.each([[null], ['01900000-0000-7000-8000-000000000099'], [undefined]])(
+    'accepts %s as the photo of the farm',
+    (farmCoverId) => {
+      const parsed = pullResponseSchema.parse({ ...farm, farmCoverId });
+
+      expect(parsed.farmCoverId).toBe(farmCoverId);
+    },
+  );
+
+  it('refuses a photo of the farm that is not an id', () => {
+    const result = pullResponseSchema.safeParse({ ...farm, farmCoverId: 'farm/photo' });
+
+    expect(result.error?.issues.map(({ path }) => path)).toEqual([['farmCoverId']]);
+  });
+
   it('drops a price from an animal that died', () => {
     const exit = {
       reason: 'died',

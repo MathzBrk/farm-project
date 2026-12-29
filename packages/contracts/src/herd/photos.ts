@@ -21,7 +21,13 @@ export const photoUploadResponseSchema = z.object({ url: z.url() });
 /** `POST /api/herd/photos/:photoId/uploaded`: the file is in the storage. */
 export const photoUploadedResponseSchema = z.object({ uploadedAt: instant });
 
-/** `POST /api/herd/photos/urls`. */
+/**
+ * `POST /api/herd/photos/farm-cover/:photoId/uploaded`: this is the photo of the farm now. It has
+ * no record, so nothing is pushed before. `/upload` is asked and answered as for an animal.
+ */
+export const farmCoverUploadedResponseSchema = z.object({ farmCoverId: id });
+
+/** `POST /api/herd/photos/urls`, also for the photo of the farm. */
 export const photoUrlsRequestSchema = z.object({ photoIds: z.array(id).min(1).max(MAX_PHOTOS) });
 
 /** Photos that were not uploaded or were undone are left out. The addresses expire. */
