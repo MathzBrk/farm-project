@@ -16,50 +16,62 @@ const CORS = {
   'access-control-allow-headers': 'content-type',
 };
 
-async function bodyOf(request: IncomingMessage): Promise<Buffer> {
-  const parts: Buffer[] = [];
-  for await (const part of request) parts.push(part as Buffer);
-  return Buffer.concat(parts);
-}
+type Handler = (
+  request: IncomingMessage,
+  response: ServerResponse,
+  address: URL,
+) => void | Promise<void>;
 
-/** The phone has only a signed address, and must never show its session to another company. */
-function isFromPhone({ headers }: IncomingMessage, { searchParams }: URL): boolean {
-  return searchParams.has('X-Amz-Signature') && headers.authorization === undefined;
-}
+/** The browser asks if it may send a file to another address. */
+const allowBrowser: Handler = (_request, response) => {
+  response.writeHead(204, CORS).end();
+};
 
 /** The API looks at what arrived, before it accepts the photo. */
-function describe(file: StoredFile | undefined, response: ServerResponse): void {
+const describeFile: Handler = (_request, response, { pathname }) => {
+  const file = files.get(pathname);
   const headers = file && { 'content-type': file.contentType, 'content-length': file.body.length };
   response.writeHead(file ? 200 : 404, headers).end();
-}
+};
 
-function send(file: StoredFile | undefined, response: ServerResponse): void {
+const sendFile: Handler = (_request, response, { pathname }) => {
+  const file = files.get(pathname);
   const headers = { ...CORS, ...(file && { 'content-type': file.contentType }) };
   response.writeHead(file ? 200 : 404, headers).end(file?.body);
-}
+};
 
-async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const address = new URL(request.url ?? '/', 'http://storage');
-  const file = files.get(address.pathname);
-  if (request.method === 'OPTIONS') {
-    response.writeHead(204, CORS).end();
-  } else if (address.pathname === '/') {
-    // Playwright asks here if the server is ready.
-    response.writeHead(200).end();
-  } else if (request.method === 'HEAD') {
-    describe(file, response);
-  } else if (!isFromPhone(request, address)) {
+const keepFile: Handler = async (request, response, { pathname }) => {
+  const parts: Buffer[] = [];
+  for await (const part of request) parts.push(part as Buffer);
+  const contentType = request.headers['content-type'] ?? '';
+  files.set(pathname, { body: Buffer.concat(parts), contentType });
+  response.writeHead(200, CORS).end();
+};
+
+/** The phone has only a signed address, and must never show its session to another company. */
+const fromPhone =
+  (handler: Handler): Handler =>
+  (request, response, address) => {
+    const isSigned = address.searchParams.has('X-Amz-Signature');
+    if (isSigned && request.headers.authorization === undefined) {
+      return handler(request, response, address);
+    }
     response.writeHead(403, CORS).end();
-  } else if (request.method === 'PUT') {
-    const contentType = request.headers['content-type'] ?? '';
-    files.set(address.pathname, { body: await bodyOf(request), contentType });
-    response.writeHead(200, CORS).end();
-  } else {
-    send(file, response);
-  }
-}
+  };
 
-createServer((request, response) => void answer(request, response)).listen(
-  Number(process.env.PORT),
-  '127.0.0.1',
-);
+const HANDLERS = new Map<string | undefined, Handler>([
+  ['OPTIONS', allowBrowser],
+  ['HEAD', describeFile],
+  ['GET', fromPhone(sendFile)],
+  ['PUT', fromPhone(keepFile)],
+]);
+
+const notAllowed: Handler = (_request, response) => {
+  response.writeHead(405, CORS).end();
+};
+
+createServer((request, response) => {
+  const address = new URL(request.url ?? '/', 'http://storage');
+  const handler = HANDLERS.get(request.method) ?? notAllowed;
+  void handler(request, response, address);
+}).listen(Number(process.env.PORT), '127.0.0.1');
