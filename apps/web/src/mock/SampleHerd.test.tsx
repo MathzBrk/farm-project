@@ -34,6 +34,24 @@ function Recorder({ takenOn }: { readonly takenOn: string }) {
   );
 }
 
+function FarmCover() {
+  const { farm, sending, setFarmCover } = useHerd();
+  const { count, photoCount } = sending;
+  return (
+    <>
+      <p>{`${farm.cover?.small ?? 'sem foto'}, ${String(count)} e ${String(photoCount)}`}</p>
+      <button
+        type="button"
+        onClick={() => {
+          void setFarmCover('farm', { full: new Blob(), small: new Blob() });
+        }}
+      >
+        Salvar
+      </button>
+    </>
+  );
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -89,6 +107,21 @@ describe('SampleHerd', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(screen.getByText('pode, blob:cow')).toBeInTheDocument();
+  });
+
+  it('shows a new cover of the farm at once, as one photo that waits', () => {
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:farm' });
+    render(
+      <SampleHerd>
+        <FarmCover />
+      </SampleHerd>,
+    );
+    const before = screen.getByText(/ e /).textContent;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(before).toBe('sem foto, 2 e 0');
+    expect(screen.getByText('blob:farm, 2 e 1')).toBeInTheDocument();
   });
 
   it('saves nothing when the domain refuses it', () => {

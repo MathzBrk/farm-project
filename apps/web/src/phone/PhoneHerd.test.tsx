@@ -1,16 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
 import farmPicture from '@/assets/farm.jpg';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { useHerd } from '@/herd/herd-context';
 import { logger } from '@/lib/logger';
+import type { PhotoFiles } from '@/lib/reduce-image';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
 
-import { aNote, aSession, aSignIn } from '../../test/phone-data';
+import { aNote, aSession, aSignIn, photoFiles } from '../../test/phone-data';
 import { startAt } from '../../test/start-at';
 import { FakeApi } from './api.fake';
 import { Phone } from './phone';
@@ -31,6 +33,20 @@ const on = (phone: Phone) =>
   function Wrapper({ children }: { readonly children: ReactNode }) {
     return <PhoneHerd phone={phone}>{children}</PhoneHerd>;
   };
+
+function CoverChooser({ files }: { readonly files: PhotoFiles }) {
+  const { setFarmCover } = useHerd();
+  const [answer, setAnswer] = useState<string | null>(null);
+  return (
+    <button
+      type="button"
+      aria-label="Trocar"
+      onClick={() => void setFarmCover('farm', files).then(setAnswer)}
+    >
+      {answer}
+    </button>
+  );
+}
 
 interface Before {
   readonly token?: string | null;
@@ -223,6 +239,27 @@ describe('PhoneHerd', () => {
     await waitFor(() => {
       expect(api.files.size).toBe(1);
     });
+  });
+
+  it('gives a new cover of the farm to the phone, and its answer to the screen', async () => {
+    const saved: unknown[] = [];
+    class FullPhone extends Phone {
+      override setFarmCover(photoId: string, files: PhotoFiles) {
+        saved.push([photoId, files]);
+        return Promise.resolve('NO_SPACE_FOR_PHOTO' as const);
+      }
+    }
+    const files = photoFiles();
+    await prepareRosana();
+    startAt('/');
+    render(<CoverChooser files={files} />, {
+      wrapper: on(new FullPhone(new PhoneStore(), newApi(), () => new Date())),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar' }));
+
+    expect(await screen.findByText('NO_SPACE_FOR_PHOTO')).toBeInTheDocument();
+    expect(saved).toEqual([['farm', files]]);
   });
 
   it('keeps the last animals opened for the next time', async () => {
