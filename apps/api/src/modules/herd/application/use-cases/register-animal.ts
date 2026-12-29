@@ -2,7 +2,7 @@ import { type Parents, registerAnimal } from '@family-herd/domain/herd';
 
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
-import { applied, type Operation, recordingOf, rejected } from '../operation';
+import { applied, type Operation, processOnce, recordingOf, rejected } from '../operation';
 import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { insertAnimal } from '../queries/insert-animal';
 import { lockAnimals } from '../queries/lock-animals';
@@ -21,19 +21,21 @@ export class RegisterAnimal {
   ): Promise<OperationOutcome> {
     const { data } = operation;
     const { farmId } = context;
-    return this.database.transaction(async (tx) => {
-      if (data.motherId) await lockAnimals(tx, farmId, [data.motherId]);
-      if (await findRecord(tx, farmId, 'animal', data.animalId)) return applied();
+    return this.database.transaction((tx) =>
+      processOnce(tx, farmId, operation.id, async () => {
+        if (data.motherId) await lockAnimals(tx, farmId, [data.motherId]);
+        if (await findRecord(tx, farmId, 'animal', data.animalId)) return applied();
 
-      const parents = await readParents(tx, farmId, data);
-      if (!parents) return rejected('RECORD_NOT_FOUND');
-      const animal = registerAnimal(data, parents, recordingOf(operation, context));
-      if (!animal.ok) return rejected(animal.error);
+        const parents = await readParents(tx, farmId, data);
+        if (!parents) return rejected('RECORD_NOT_FOUND');
+        const animal = registerAnimal(data, parents, recordingOf(operation, context));
+        if (!animal.ok) return rejected(animal.error);
 
-      const warnings = await insertAnimal(tx, farmId, animal.value);
-      if (warnings) return applied(warnings);
-      return unsavedOutcome(tx, farmId, 'animal', data.animalId);
-    });
+        const warnings = await insertAnimal(tx, farmId, animal.value);
+        if (warnings) return applied(warnings);
+        return unsavedOutcome(tx, farmId, 'animal', data.animalId);
+      }),
+    );
   }
 }
 

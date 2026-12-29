@@ -64,8 +64,8 @@ export class PushOperations {
         const outcome = await this.applyOne(candidate, context);
         results.push({ operationId: candidate.id, ...outcome });
       } catch (error) {
-        // An error now would lose the results so far. Their warnings would never come back: sent
-        // again, an operation already saved is applied without being validated.
+        // An error now would keep the phone from hearing about the results so far until it sends
+        // everything again.
         if (results.length === 0) throw error;
         break;
       }

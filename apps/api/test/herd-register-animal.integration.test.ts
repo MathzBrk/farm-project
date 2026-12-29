@@ -278,6 +278,21 @@ describe('RegisterAnimal (integration)', () => {
         { id: data.animalId, ear_tag: '42' },
       ]);
     });
+
+    it('saves one animal when two operations with the same animal arrive at once', async () => {
+      const data = aNewAnimal({ earTag: '42' });
+      const release = await holdOpen(database, 'LOCK TABLE animals IN SHARE MODE');
+
+      const first = useCase.execute(anOperation('registerAnimal', data), contextOf(member));
+      const second = useCase.execute(anOperation('registerAnimal', data), contextOf(member));
+      await waitUntilBlocked(database, 2);
+      await release();
+      const results = await Promise.all([first, second]);
+
+      const applied = { status: 'applied', warnings: [] };
+      expect(results).toEqual([applied, applied]);
+      expect(await rowsOf(database, 'animals')).toMatchObject([{ id: data.animalId }]);
+    });
   });
 
   describe('ear tag', () => {

@@ -14,7 +14,7 @@ ADR 0011 left a table of processed ids for later because of its cost. The cost t
 - **An operation runs once per farm, and every repeat gets the first answer.** `processed_operations` keeps the outcome of each one, by `(farm_id, id)`.
 - **The outcome is saved in the transaction of the operation**, so what happened and what was answered never disagree. An unexpected failure saves nothing, and the next attempt runs it.
 - **Two copies at once:** an advisory lock on the farm and the operation id makes the second wait and get the same answer. It is the first lock of the transaction, before the animal's. In this order it cannot cause a deadlock, because whoever holds an animal never waits for an operation.
-- **A refusal is kept too.** Otherwise a late copy could be accepted after the person was told that it failed.
+- **A refusal is kept too.** Otherwise a late copy could be accepted after the person was told that it failed. The exception is an operation that does not match the contract: it is refused before it runs, by the same check each time, and is not kept.
 - **`outcome` is `jsonb`.** It is written and returned whole, and no rule looks inside. It holds codes and animal ids, never the content of a record.
 - **The rows are kept forever.** A queue can arrive weeks later, and one family creates few rows.
 - The checks by the id of the record stay. They recognize what was saved before this table existed.

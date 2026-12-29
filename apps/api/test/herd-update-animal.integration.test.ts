@@ -12,6 +12,7 @@ import {
   insertInsemination,
   REGISTERED_AT,
   rowOf,
+  rowsOf,
   soldOn,
   voidedBy,
 } from './helpers/herd';
@@ -425,6 +426,27 @@ describe('UpdateAnimal (integration)', () => {
       name: 'Estrela',
       mother_id: mother,
     });
+  });
+
+  it('keeps one outcome when it had to start over', async () => {
+    const mother = await insertAnimal(database, member);
+    const id = await insertAnimal(database, member);
+    const giveMother = await holdOpen(
+      database,
+      'UPDATE animals SET mother_id = $3 WHERE farm_id = $1 AND id = $2',
+      [member.farmId, id, mother],
+    );
+    const rename = anOperation('updateAnimal', { animalId: id, changes: { name: 'Estrela' } });
+
+    const renaming = useCase.execute(rename, contextOf(member));
+    await waitUntilBlocked(database, 1);
+    await giveMother();
+    const result = await renaming;
+
+    expect(result).toEqual({ status: 'applied', warnings: [] });
+    expect(await rowsOf(database, 'processed_operations')).toMatchObject([
+      { id: rename.id, outcome: result },
+    ]);
   });
 
   it('gives up without saving when the mother changes at every attempt', async () => {

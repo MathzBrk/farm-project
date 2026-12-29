@@ -44,6 +44,11 @@ describe('sync from sign-in to pull (integration)', () => {
     return { farmId, userId };
   }
 
+  async function pulled(phone: string) {
+    const response = await request(server.app).get(PULL).set('Authorization', phone).expect(200);
+    return pullResponseSchema.parse(response.body);
+  }
+
   const appliedAll = (operations: readonly SyncOperation[]) => ({
     results: operations.map(({ id }) => ({ operationId: id, status: 'applied', warnings: [] })),
   });
@@ -200,11 +205,6 @@ describe('sync from sign-in to pull (integration)', () => {
       };
     }
 
-    async function pulled(phone: string) {
-      const response = await request(server.app).get(PULL).set('Authorization', phone).expect(200);
-      return pullResponseSchema.parse(response.body);
-    }
-
     it('gives back the same records that the domain made on the phone', async () => {
       const member = await insertMember(server.database);
       const phone = await signedIn(server, member);
@@ -261,6 +261,138 @@ describe('sync from sign-in to pull (integration)', () => {
       expect([inseminations, pregnancies, calvings, notes].map(({ length }) => length)).toEqual([
         1, 1, 1, 1,
       ]);
+    });
+  });
+
+  describe('when an operation arrives again', () => {
+    const animalId = randomUUID();
+    const mimosa = anOperation('registerAnimal', aNewAnimal({ animalId, name: 'Mimosa' }));
+    const renameTo = (name: string) => anOperation('updateAnimal', { animalId, changes: { name } });
+    const sale = anOperation('registerExit', {
+      animalId,
+      leftOn: '2026-06-01',
+      reason: 'sold',
+      salePriceInCents: null,
+      buyer: null,
+    });
+    const undo = anOperation('undoExit', { animalId, exitRegisteredAt: sale.registeredAt });
+
+    it('keeps the correction that someone else made after an edit', async () => {
+      const maria = await insertMember(server.database);
+      const ana = await insertRelative(maria);
+      const [mariaPhone, anaPhone] = [await signedIn(server, maria), await signedIn(server, ana)];
+      const mistake = renameTo('Estrela');
+      await request(server.app)
+        .post(PUSH)
+        .set('Authorization', mariaPhone)
+        .send({ operations: [mimosa, mistake] })
+        .expect(200);
+      await request(server.app)
+        .post(PUSH)
+        .set('Authorization', anaPhone)
+        .send({ operations: [renameTo('Mimosa')] })
+        .expect(200);
+
+      const response = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', mariaPhone)
+        .send({ operations: [mistake] });
+
+      expect(response.body).toEqual(appliedAll([mistake]));
+      expect((await pulled(mariaPhone)).animals).toMatchObject([{ name: 'Mimosa' }]);
+    });
+
+    it('keeps the last edit when the request that the phone gave up on lands last', async () => {
+      const phone = await signedIn(server, await insertMember(server.database));
+      const abandoned = [mimosa, renameTo('Estrela')];
+      await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: [...abandoned, renameTo('Princesa')] })
+        .expect(200);
+
+      const response = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: abandoned });
+
+      expect(response.body).toEqual(appliedAll(abandoned));
+      expect((await pulled(phone)).animals).toMatchObject([{ name: 'Princesa' }]);
+    });
+
+    it('does not bring back an exit that someone undid', async () => {
+      const phone = await signedIn(server, await insertMember(server.database));
+      await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: [mimosa, sale, undo] })
+        .expect(200);
+
+      const response = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: [sale] });
+
+      expect(response.body).toEqual(appliedAll([sale]));
+      expect((await pulled(phone)).animals).toMatchObject([{ exit: null }]);
+    });
+
+    it('warns again that the ear tag was taken', async () => {
+      const phone = await signedIn(server, await insertMember(server.database));
+      const tagged = anOperation('registerAnimal', aNewAnimal({ earTag: '42' }));
+      const repeated = anOperation('registerAnimal', aNewAnimal({ earTag: '42' }));
+      await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: [tagged, repeated] })
+        .expect(200);
+
+      const response = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: [repeated] });
+
+      const warnings = [{ code: 'EAR_TAG_TAKEN', animalId: repeated.data.animalId }];
+      expect(response.body).toEqual({
+        results: [{ operationId: repeated.id, status: 'applied', warnings }],
+      });
+    });
+
+    it('refuses nothing that it had accepted, even when later records depend on it', async () => {
+      const phone = await signedIn(server, await insertMember(server.database));
+      const insemination = anOperation('registerInsemination', {
+        inseminationId: randomUUID(),
+        cowId: animalId,
+        fatherName: null,
+        occurredOn: '2026-07-01',
+      });
+      const batch = [mimosa, sale, undo, insemination];
+      const first = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: batch });
+
+      const second = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: batch });
+
+      expect(first.body).toEqual(appliedAll(batch));
+      expect(second.body).toEqual(first.body);
+    });
+
+    it('runs once an operation that is twice in the same batch', async () => {
+      const phone = await signedIn(server, await insertMember(server.database));
+      const twice = renameTo('Estrela');
+      const batch = [mimosa, twice, renameTo('Princesa'), twice];
+
+      const response = await request(server.app)
+        .post(PUSH)
+        .set('Authorization', phone)
+        .send({ operations: batch });
+
+      expect(response.body).toEqual(appliedAll(batch));
+      expect((await pulled(phone)).animals).toMatchObject([{ name: 'Princesa' }]);
     });
   });
 });

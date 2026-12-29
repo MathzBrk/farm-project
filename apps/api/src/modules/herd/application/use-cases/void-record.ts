@@ -2,7 +2,7 @@ import { undoRecord, type UndoTarget } from '@family-herd/domain/herd';
 
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
-import { applied, type Operation, rejected } from '../operation';
+import { applied, type Operation, processOnce, rejected } from '../operation';
 import { findRecord } from '../queries/find-record';
 import { lockAnimalRecords } from '../queries/lock-animal-records';
 import { lockAnimals } from '../queries/lock-animals';
@@ -29,23 +29,25 @@ export class VoidRecord {
   }
 
   async execute(
-    { data, registeredAt }: Operation<'voidRecord'>,
+    { id, data, registeredAt }: Operation<'voidRecord'>,
     { farmId, userId }: OperationContext,
   ): Promise<OperationOutcome> {
-    return this.database.transaction(async (tx) => {
-      const found = await findRecord(tx, farmId, data.recordType, data.recordId);
-      if (!found) return rejected('RECORD_NOT_FOUND');
-      const target = await lockTarget(tx, farmId, data, found.animalId);
-      // It exists, so it was already undone: who did it first stays.
-      if (!target) return applied();
+    return this.database.transaction((tx) =>
+      processOnce(tx, farmId, id, async () => {
+        const found = await findRecord(tx, farmId, data.recordType, data.recordId);
+        if (!found) return rejected('RECORD_NOT_FOUND');
+        const target = await lockTarget(tx, farmId, data, found.animalId);
+        // It exists, so it was already undone: who did it first stays.
+        if (!target) return applied();
 
-      const undone = undoRecord(target);
-      if (!undone.ok) return rejected(undone.error);
-      for (const { recordType, recordId } of undone.value) {
-        await tx.query(VOID[recordType], [farmId, recordId, registeredAt, userId]);
-      }
-      return applied();
-    });
+        const undone = undoRecord(target);
+        if (!undone.ok) return rejected(undone.error);
+        for (const { recordType, recordId } of undone.value) {
+          await tx.query(VOID[recordType], [farmId, recordId, registeredAt, userId]);
+        }
+        return applied();
+      }),
+    );
   }
 }
 

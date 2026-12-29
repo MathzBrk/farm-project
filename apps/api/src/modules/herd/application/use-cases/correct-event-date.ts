@@ -2,7 +2,7 @@ import { correctEventDate } from '@family-herd/domain/herd';
 
 import type { Database } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
-import { applied, type Operation, rejected } from '../operation';
+import { applied, type Operation, processOnce, rejected } from '../operation';
 import { lockEvent } from '../queries/lock-event';
 import { saveAnimal } from '../queries/save-animal';
 
@@ -22,19 +22,21 @@ export class CorrectEventDate {
   }
 
   async execute(
-    { data: { recordType, recordId, date } }: Operation<'correctEventDate'>,
+    { id, data: { recordType, recordId, date } }: Operation<'correctEventDate'>,
     { farmId, today }: OperationContext,
   ): Promise<OperationOutcome> {
-    return this.database.transaction(async (tx) => {
-      const event = await lockEvent(tx, farmId, recordType, recordId);
-      if (!event) return rejected('RECORD_NOT_FOUND');
+    return this.database.transaction((tx) =>
+      processOnce(tx, farmId, id, async () => {
+        const event = await lockEvent(tx, farmId, recordType, recordId);
+        if (!event) return rejected('RECORD_NOT_FOUND');
 
-      const corrected = correctEventDate(event, date, today);
-      if (!corrected.ok) return rejected(corrected.error);
-      await tx.query(SAVE_DATE[recordType], [farmId, recordId, date]);
-      const calves = corrected.value.recordType === 'calving' ? corrected.value.calves : [];
-      for (const calf of calves) await saveAnimal(tx, farmId, calf);
-      return applied();
-    });
+        const corrected = correctEventDate(event, date, today);
+        if (!corrected.ok) return rejected(corrected.error);
+        await tx.query(SAVE_DATE[recordType], [farmId, recordId, date]);
+        const calves = corrected.value.recordType === 'calving' ? corrected.value.calves : [];
+        for (const calf of calves) await saveAnimal(tx, farmId, calf);
+        return applied();
+      }),
+    );
   }
 }
