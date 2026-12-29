@@ -125,6 +125,8 @@ function PhotoButton(props: PhotoButtonProps) {
       variant={filled ? 'default' : 'outline'}
       className={cn(
         'relative min-h-15 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+        // The button is a label, so only the input inside it can be disabled.
+        'has-disabled:pointer-events-none has-disabled:bg-border has-disabled:text-muted-foreground',
         !filled && 'border-dashed border-primary bg-[#fafafa] text-soft-foreground',
       )}
     >
