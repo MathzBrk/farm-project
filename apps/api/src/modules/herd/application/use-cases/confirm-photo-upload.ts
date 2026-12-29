@@ -1,15 +1,12 @@
-import { MAX_PHOTO_BYTES, photoUploadRequestSchema } from '@family-herd/contracts/herd';
-
 import type { DatabaseAccess } from '../../../../platform/database';
-import type { PhotoFile, PhotoStorage } from '../ports/photo-storage';
+import { type PhotoRefusal, refusalOf } from '../photo-refusal';
+import type { PhotoStorage } from '../ports/photo-storage';
 import { findPhotoFile } from '../queries/find-photo-file';
 
 type Input = { farmId: string; photoId: string };
 
-type Refusal = 'TOO_LARGE' | 'WRONG_TYPE';
-
 type Outcome =
-  { ok: true; uploadedAt: string } | { ok: false; error: 'NOT_FOUND' | 'NO_FILE' | Refusal };
+  { ok: true; uploadedAt: string } | { ok: false; error: 'NOT_FOUND' | 'NO_FILE' | PhotoRefusal };
 
 /** Marks a photo as uploaded, after looking at the file that reached the storage. */
 export class ConfirmPhotoUpload {
@@ -46,11 +43,4 @@ export class ConfirmPhotoUpload {
     if (!rows[0]) return { ok: false, error: 'NOT_FOUND' };
     return { ok: true, uploadedAt: rows[0].uploadedAt.toISOString() };
   }
-}
-
-/** The address cannot limit the size, so it is checked here, when the file is already there. */
-function refusalOf({ size, contentType }: PhotoFile): Refusal | undefined {
-  if (size > MAX_PHOTO_BYTES) return 'TOO_LARGE';
-  if (!photoUploadRequestSchema.safeParse({ contentType }).success) return 'WRONG_TYPE';
-  return undefined;
 }
