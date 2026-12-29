@@ -137,7 +137,7 @@ CI builds the web app and sends it to Cloudflare on every push to `main` that pa
 2. In the Cloudflare panel, create an API token with the permission **Edit Cloudflare Workers**.
 3. In GitHub, under **Settings → Secrets and variables → Actions**, create the secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 4. Give the app's address (`https://app.cadernodocurral.com.br`) to the API, in `CORS_ORIGINS` and `APP_URL`. The production photo bucket already uses it ([infra/README.md](infra/README.md)).
-5. With the API running, create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. It is written into the build, so changing it needs a new deploy.
+5. With the API running, create the variable `VITE_API_URL` in the same GitHub page, in the **Variables** tab: the origin of the API, `https://api.cadernodocurral.com.br`. Nothing is published at that moment: the next push to `main` does it. The address is written into the build, so changing it also needs a new push.
 
 **Do not change the address of the app after someone installs it.** The browser keeps the records by address: with a new one, each person installs and enters again, and what was not sent yet stays behind.
 
