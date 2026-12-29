@@ -218,15 +218,23 @@ export class PhoneStore {
 
   /**
    * Keeps a photo of the family. Nothing if, while it arrived, someone else entered from another
-   * tab or the photo was deleted.
+   * tab or the photo was deleted. `replaced`: a photo that leaves at the same time, so it stays if
+   * the new one does not fit.
    */
-  async keepReceived(photoId: string, files: PhotoFiles, owner: PhoneSession): Promise<void> {
+  async keepReceived(
+    photoId: string,
+    files: PhotoFiles,
+    owner: PhoneSession,
+    replaced: string | null = null,
+  ): Promise<void> {
     const photo = await imagesOf([photoId, files]);
     await this.write(async (tx) => {
       const session = await tx.objectStore('session').get(ONLY);
       if (!session || !isSameOwner(session, owner)) return;
       if (await tx.objectStore('photos').get(photoId)) return;
       if (!(await isInFarm(tx, photoId))) return;
+      const before = replaced === null ? undefined : await tx.objectStore('photos').get(replaced);
+      if (before?.state === 'sent') await removePhoto(tx, before.id);
       await putPhoto(tx, photo, 'sent');
     });
   }

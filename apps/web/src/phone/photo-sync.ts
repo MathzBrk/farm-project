@@ -68,7 +68,8 @@ export class PhotoSync {
     try {
       await oneTabAtATime('photos', async () => {
         const sent = await sendPhotos(this.parts);
-        this.hasFailed = sent === 'failed' || (sent === 'unreachable' && this.wasAsked);
+        const isUnreachable = sent === 'unreachable' || sent === 'storage-unreachable';
+        this.hasFailed = sent === 'failed' || (isUnreachable && this.wasAsked);
         if (sent !== 'unreachable' && sent !== 'signed-out') await this.receive();
       });
     } catch (error) {

@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger';
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
-import { aSession, aSignIn, photoFiles } from '../../test/phone-data';
+import { aSession, aSignIn, photoFiles, photoOf } from '../../test/phone-data';
 import { FakeApi } from './api.fake';
 import { Phone } from './phone';
 import { PhoneStore } from './phone-store';
@@ -191,6 +191,19 @@ describe('Phone, receiving photos', () => {
     expect(api.receivedFiles).toHaveLength(COVERS.length + 1);
   });
 
+  it('still receives when one photo of this phone does not go', async () => {
+    const api = newApi();
+    const mine = '019b0000-0000-7000-8000-000000000001';
+    api.lostFiles.add(mine);
+    const phone = await phoneOfRosana(api);
+
+    await phone.record([photoOf(mine)], new Map([[mine, photoFiles()]]));
+
+    await vi.waitFor(async () => {
+      expect(await photosHere()).toEqual(expect.arrayContaining([mine, coverOfEstrela]));
+    });
+  });
+
   it('stops after two failures of the storage in a row', async () => {
     const api = newApi();
     api.storageProblem = 'unreachable';
@@ -243,8 +256,9 @@ describe('Phone, receiving photos', () => {
       capacity = Infinity;
 
       override async keepReceived(...args: Parameters<PhoneStore['keepReceived']>): Promise<void> {
-        const { photos } = await this.load();
-        if (photos.length >= this.capacity) {
+        const [, , , replaced] = args;
+        const others = (await this.load()).photos.filter(({ id }) => id !== replaced);
+        if (others.length >= this.capacity) {
           throw new DOMException('No space left', 'QuotaExceededError');
         }
         await super.keepReceived(...args);
@@ -311,6 +325,24 @@ describe('Phone, receiving photos', () => {
 
       await aWhile();
       expect(api.receivedFiles).toHaveLength(4);
+    });
+
+    it('keeps the cover before when the newer one does not fit even in its place', async () => {
+      const older = { ...herd, photos: herd.photos.filter(({ id }) => id !== coverOfMimosa) };
+      const api = newApi(older);
+      const store = new SmallStore();
+      const phone = await phoneOfRosana(api, store);
+      await phone.sync();
+      await vi.waitUntil(() => phone.getSnapshot().photosHere.small.size === COVERS.length);
+      store.capacity = COVERS.length - 1;
+      api.files.set(coverOfMimosa, photoFiles(coverOfMimosa).full);
+      api.farm = herd;
+
+      await phone.sync();
+
+      await vi.waitUntil(() => api.receivedFiles.includes(coverOfMimosa));
+      await aWhile();
+      expect(await photosHere()).toContain(olderOfMimosa);
     });
 
     it('gives the place of the cover before to a newer one of the same animal', async () => {
