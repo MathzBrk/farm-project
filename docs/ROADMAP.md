@@ -121,10 +121,10 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 ### Features
 
-**Deploy pipeline (API on VPS with Docker Compose and Caddy, web on Cloudflare Workers, Neon, R2)** — IN PROGRESS
+**Deploy pipeline (API and web on Cloudflare Workers, Neon, R2)** — IN PROGRESS
 
 - Web: the configuration and the CI job are ready, `docs/adr/0017-web-on-workers-static-assets.md`. The job waits for the DNS of the domain, the Cloudflare credentials and the API.
-- API: not started
+- API: runs on Workers and on a server, `docs/adr/0018-api-on-workers.md`. Missing: the Cloudflare and Neon accounts, the CPU time of a large push, and a CI job that applies the migrations and publishes
 
 **Importing the old notebook** — PLANNED
 

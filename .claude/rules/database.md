@@ -14,7 +14,7 @@ PostgreSQL 18 through the `pg` driver, no ORM. Schema changes are SQL migrations
 
 ## Access
 
-- `platform/database.ts` holds the API's single `Database` (one `pg` pool from `DATABASE_URL`, closed on shutdown). Use cases receive it through their constructor and run their own SQL with `database.query()`; nothing else creates a pool or a client.
+- `platform/database.ts` holds `Database`, a `pg` pool. A server has one for the whole process; on Cloudflare Workers, `RequestDatabase` creates one for each request (`docs/adr/0018-api-on-workers.md`). Use cases receive either through their constructor, as `DatabaseAccess`, and run their own SQL with `database.query()`; nothing else creates a pool or a client.
 - Only `platform/database.ts` imports `pg`. **[ARCH-03]**
 - One statement is already atomic and needs no transaction. Writes that must succeed together go in `database.transaction(async (tx) => { … })`, all through `tx`; lint rejects `database` inside the callback, because it would write outside the transaction. Throwing rolls back; returning commits, so return a business failure before the first write. Above `read committed`, the caller must repeat the whole transaction on SQLSTATE `40001`. Never send `BEGIN` through `database.query()`, because each call may use a different connection.
 - **An operation of the sync runs inside `processOnce`, the first thing in its transaction** (`apps/api/src/modules/herd/application/operation.ts`). A repeat gets the first outcome. Its lock comes before the lock of any animal: in the other order, two operations could wait for each other. Why: `docs/adr/0015-operations-run-once.md`.

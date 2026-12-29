@@ -11,7 +11,8 @@ The API is a modular monolith. Each module owns one part of the business and hid
 
 ```
 apps/api/src/
-  platform/            shared infrastructure: database.ts, logger.ts, errors.ts, env.ts
+  main.ts, worker.ts   where the app runs: a server, or Cloudflare Workers
+  platform/            shared infrastructure: database.ts, request-database.ts, logger.ts, errors.ts, env.ts
   routes.ts            mounts each module under /api
   modules/<m>/
     <m>.module.ts      manual composition; the module's only public entry
@@ -28,7 +29,7 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 
 ## Layers and imports
 
-- `application` must not import `infrastructure`, `http`, `pg`, `express` or `@aws-sdk/*`. Use cases query the database through `Database` and reach other external systems through ports. **[ARCH-03]**
+- `application` must not import `infrastructure`, `http`, `pg`, `express` or `@aws-sdk/*`. Use cases query the database through `DatabaseAccess` and reach other external systems through ports. **[ARCH-03]**
 - `http` must not import `infrastructure`, `platform/database.ts` or `pg`. Routers only talk to use cases. **[ARCH-03]**
 - Only `platform/database.ts` imports `pg`, and only `modules/<m>/infrastructure/` imports `@aws-sdk/*`. **[ARCH-03]**
 - Module A imports module B only through `modules/B/B.module.ts`. Anything else couples A to B's internals. **[ARCH-04]**
@@ -56,9 +57,13 @@ No `utils`, `helpers` or `common` folders. Shared infrastructure goes in `platfo
 - Errors are RFC 9457 problem documents built by `platform/errors.ts`. Express 5 forwards rejected promises, so no `try/catch` in handlers.
 - No business decisions in routers: if an `if` is about cattle, it belongs in the domain.
 
+## Where it runs
+
+`main.ts` and `worker.ts` build the same app and give it what depends on the host: the database and the counter of sign-in attempts. Only they choose it. What works on one host stays in `platform/request-database.ts` and `modules/access/http/limit-attempts-by-counter.ts`; use cases, SQL and the other routes do not know. On Workers, code outside a request cannot open connections, set timers or generate random values, and nothing in memory is shared between requests. Why: `docs/adr/0018-api-on-workers.md`.
+
 ## Composition
 
-`<m>.module.ts` builds the adapters, passes them and `Database` to the use cases and returns the router (and anything another module may call). `routes.ts` adds one `router.use` line per module. This is the only place `new` is called on adapters and use cases.
+`<m>.module.ts` builds the adapters, passes them and the database to the use cases and returns the router (and anything another module may call). `routes.ts` adds one `router.use` line per module. This is the only place `new` is called on adapters and use cases.
 
 ## Size
 

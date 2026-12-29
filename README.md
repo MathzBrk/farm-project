@@ -120,14 +120,14 @@ To see the app with the herd of the design and no server: `pnpm --filter @family
 
 ## Hosting
 
-| Piece         | Where                                                                        |
-| ------------- | ---------------------------------------------------------------------------- |
-| Web app (PWA) | Cloudflare Workers, static files only                                        |
-| API           | Node.js on a VPS, running with Docker Compose behind Caddy (automatic HTTPS) |
-| Database      | Neon (managed serverless PostgreSQL)                                         |
-| Animal photos | Cloudflare R2 object storage, served through signed URLs                     |
-| DNS           | Cloudflare                                                                   |
-| CI/CD         | GitHub Actions                                                               |
+| Piece         | Where                                                    |
+| ------------- | -------------------------------------------------------- |
+| Web app (PWA) | Cloudflare Workers, static files only                    |
+| API           | Cloudflare Workers, or any server with Node.js           |
+| Database      | Neon (managed serverless PostgreSQL)                     |
+| Animal photos | Cloudflare R2 object storage, served through signed URLs |
+| DNS           | Cloudflare                                               |
+| CI/CD         | GitHub Actions                                           |
 
 ### Web app
 
@@ -142,6 +142,24 @@ CI builds the web app and sends it to Cloudflare on every push to `main` that pa
 **Do not change the address of the app after someone installs it.** The browser keeps the records by address: with a new one, each person installs and enters again, and what was not sent yet stays behind.
 
 `pnpm deploy:web` is what CI runs. Do not run it with a local `.env`, which would publish an app that looks for the API in the wrong place.
+
+### API
+
+The API runs on Cloudflare Workers, through `apps/api/src/worker.ts`. `src/main.ts` is the same API for a server, and what `pnpm dev` runs. Why, and how to move to a server: [ADR 0018](docs/adr/0018-api-on-workers.md). It is published by hand for now, from `apps/api`:
+
+1. Sign in with `pnpm exec wrangler login`.
+2. In Neon, copy the connection string **without** connection pooling, and apply the migrations: `DATABASE_URL='<string>' pnpm db:migrate`.
+3. Create the connection of the Worker, and put the id it prints in `apps/api/wrangler.jsonc`. Without `--caching-disabled`, the phones would receive old records:
+
+   ```sh
+   pnpm exec wrangler hyperdrive create family-herd --caching-disabled --connection-string='<string>'
+   ```
+
+4. The domain has to be active in Cloudflare (step 1 of the web app). The deploy creates the address of the API, `api.cadernodocurral.com.br`.
+5. Write the four `R2_*` variables ([infra/README.md](infra/README.md)) in a file outside the repository, and publish: `pnpm run deploy --secrets-file <file>`. The next deploys do not need the file.
+6. Check that `https://api.cadernodocurral.com.br/readyz` answers `ready`. It answers only to the web app at `https://app.cadernodocurral.com.br`, so that address has to exist too. Then send 50 records at once and look at the CPU time in the Cloudflare panel: the free plan allows 10 ms for each request.
+
+New migrations are applied before the deploy that needs them. The access script also runs on your computer, with the `DATABASE_URL` of production and `APP_URL=https://app.cadernodocurral.com.br`.
 
 ## Roadmap
 
