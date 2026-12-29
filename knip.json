@@ -6,7 +6,12 @@
       "entry": [".claude/hooks/{pre-edit-guard,post-edit,stop-gate,turn-start}.ts"]
     },
     "apps/web": {
-      "entry": ["src/mock/main.tsx", "playwright.phone.config.ts", "e2e-phone/*.spec.ts"]
+      "entry": [
+        "src/mock/main.tsx",
+        "playwright.phone.config.ts",
+        "e2e-phone/*.spec.ts",
+        "e2e-phone/photo-storage.ts"
+      ]
     },
     "apps/api": {
       "ignoreDependencies": ["pino-pretty"]

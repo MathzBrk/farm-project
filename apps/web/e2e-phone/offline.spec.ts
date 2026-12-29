@@ -40,6 +40,30 @@ test('a record waiting on the phone is still there after opening the app again',
   await expect(page.getByText('Sêmen não anotado')).toBeVisible();
 });
 
+test('a photo waiting on the phone is still there after opening the app again', async ({
+  page,
+  context,
+  request,
+}) => {
+  const { rosana } = await invitedFamily(request);
+  await page.goto('/');
+  await page.getByLabel('Código do convite').fill(rosana.code);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('link', { name: 'Animais' }).click();
+  await page.getByRole('link', { name: /Boneca/ }).click();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Foto', exact: true }).click();
+  await page.getByLabel('Tirar foto').setInputFiles('e2e/fixtures/sideways-small.jpg');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('img', { name: 'Foto de Boneca' })).toBeVisible();
+
+  await page.reload();
+
+  const photo = page.getByRole('img', { name: 'Foto de Boneca' });
+  await expect(photo).toHaveJSProperty('naturalWidth', 200);
+});
+
 test('an address of the API does not open the app', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
