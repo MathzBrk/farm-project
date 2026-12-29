@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 import type { ChosenPhoto } from '@/components/PhotoField';
 import type { AnimalView } from '@/herd/animal-view';
-import { ERROR_MESSAGES, NOT_SAVED_MESSAGE } from '@/herd/error-messages';
+import { ERROR_MESSAGES, NO_SPACE_MESSAGE, NOT_SAVED_MESSAGE } from '@/herd/error-messages';
 import { useHerd } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
 import type { PhotoFiles } from '@/lib/reduce-image';
@@ -61,21 +61,26 @@ export function useSaving(saving: Saving) {
       return;
     }
     setIsBusy(false);
-    if (problem === 'NO_SPACE_FOR_PHOTO') setTooLarge(photoIds);
+    if (problem === 'NO_SPACE_FOR_PHOTO') {
+      setTooLarge(photoIds);
+      // The form says it, to who is still there.
+      if (!isOnScreen.current) toast.error(NO_SPACE_MESSAGE);
+    }
     if (problem === 'NOT_SAVED') toast.error(NOT_SAVED_MESSAGE);
   };
   const refusal = check(all);
+  const problem = all.some(hasWrongYear)
+    ? 'Confira o ano dessa data'
+    : refusal && ERROR_MESSAGES[refusal];
+  const saveWithoutPhoto =
+    operations.length === 0 ? null : () => void save(operations, new Map<string, PhotoFiles>());
   return {
     isBusy,
-    problem: all.some(hasWrongYear)
-      ? 'Confira o ano dessa data'
-      : refusal && ERROR_MESSAGES[refusal],
+    problem,
+    // An answer changed since then may be wrong, and saving without the photo has no other check.
     noSpace:
-      tooLarge === photoIds
-        ? {
-            saveWithoutPhoto:
-              operations.length === 0 ? null : () => void save(operations, new Map()),
-          }
+      tooLarge === photoIds && problem === null
+        ? { photoCount: photos.length, saveWithoutPhoto }
         : null,
     onSave: () => {
       void save(all, new Map(photos.map(({ photo }) => [photo.id, photo.files])));

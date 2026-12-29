@@ -3,6 +3,7 @@ import { coverAmong } from '@/herd/cover-among';
 import { logger } from '@/lib/logger';
 
 import type { PhoneData, PhoneStore } from './phone-store';
+import { shownHerd } from './shown-herd';
 
 /** Nobody knows how much a farm takes, so this much is freed at least. */
 const LEAST_ROOM = 5 * 1024 * 1024;
@@ -32,15 +33,18 @@ export async function withRoom<T>(
 }
 
 /** The photos that the server has too: the oldest first, and the covers after all others. */
-function replaceablePhotos({ herd, photos }: PhoneData): string[] {
-  if (!herd) return [];
+function replaceablePhotos(data: PhoneData): string[] {
+  const { herd, photos } = data;
+  // With what was recorded on this phone: a cover chosen here is a cover already.
+  const shown = shownHerd(data);
+  if (!herd || !shown) return [];
   const uploaded = new Set(
     herd.photos.filter(({ uploadedAt }) => uploadedAt !== null).map(({ id }) => id),
   );
   const here = new Set(photos.map(({ id }) => id));
   const covers = new Set(
-    herd.animals.map(({ id }) => {
-      const records = recordsOf(herd, id);
+    shown.animals.map(({ id }) => {
+      const records = recordsOf(shown, id);
       return records && coverAmong(records, (photo) => here.has(photo.id))?.id;
     }),
   );

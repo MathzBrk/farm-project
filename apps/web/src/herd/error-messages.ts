@@ -14,4 +14,7 @@ export const ERROR_MESSAGES: Record<HerdErrorCode, string> = {
   BIRTH_FROM_CALVING: 'O nascimento só muda no parto da mãe.',
 };
 
+/** For who already left the form, so there is nothing to offer. */
+export const NO_SPACE_MESSAGE = 'A foto não coube neste celular. Nada foi salvo.';
+
 export const NOT_SAVED_MESSAGE = 'Não deu para salvar neste celular. Tente de novo.';

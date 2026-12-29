@@ -77,7 +77,7 @@ async function problemOf(
 ): Promise<ExchangeOutcome> {
   if (reason === 'unreachable') return 'unreachable';
   if (reason !== 'unauthenticated') return 'failed';
-  await store.endSession(token);
+  await withRoom(store, () => store.endSession(token));
   await refresh();
   return 'signed-out';
 }

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { Toaster } from '@/components/ui/sonner';
 import { animalViews } from '@/herd/animal-view';
 import { type Herd, HerdContext } from '@/herd/herd-context';
 import type { HerdOperation } from '@/herd/operations';
@@ -151,5 +152,52 @@ describe('a photo that does not fit', () => {
     fireEvent.click(button);
 
     expect(saved).toHaveLength(1);
+  });
+
+  it('offers nothing while an answer is wrong', async () => {
+    render(formOn(new FullPhone(), <PregnancyForm />));
+    choosePhoto(screen.getByLabelText('Tirar foto'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('button', { name: 'Salvar sem a foto' });
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro dia' }));
+
+    fireEvent.change(screen.getByLabelText('Quando? Data'), { target: { value: '0026-12-14' } });
+
+    expect(screen.getByRole('button', { name: 'Confira o ano dessa data' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Salvar sem a foto' })).not.toBeInTheDocument();
+  });
+
+  it('tells who already left the form that nothing was saved', async () => {
+    const saving = Promise.withResolvers<'NO_SPACE_FOR_PHOTO'>();
+    render(
+      <>
+        {formOn({ record: () => saving.promise }, <PregnancyForm />)}
+        <Toaster />
+      </>,
+    );
+    choosePhoto(screen.getByLabelText('Tirar foto'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    saving.resolve('NO_SPACE_FOR_PHOTO');
+
+    expect(
+      await screen.findByText('A foto não coube neste celular. Nada foi salvo.'),
+    ).toBeInTheDocument();
+  });
+
+  it('speaks of both photos of twins', async () => {
+    render(formOn(new FullPhone(), <CalvingForm />, ANIMAL.estrela));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: /gêmeos|outro bezerro|mais um/i }));
+    for (const male of screen.getAllByRole('radio', { name: 'Macho' })) fireEvent.click(male);
+    choosePhoto(screen.getAllByLabelText('Tirar foto')[0] ?? document.body);
+    await screen.findByRole('button', { name: 'Salvar parto' });
+    choosePhoto(screen.getByLabelText('Tirar foto'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar parto' }));
+
+    expect(await screen.findByRole('button', { name: 'Salvar sem as fotos' })).toBeInTheDocument();
+    expect(screen.getByText(/^As fotos não couberam neste celular/)).toBeInTheDocument();
   });
 });

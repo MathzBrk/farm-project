@@ -75,19 +75,22 @@ export function FormScreen(props: FormScreenProps) {
 }
 
 interface NoSpaceNoticeProps {
+  /** Twins may have one each, and none of them was saved. */
+  readonly photoCount: number;
   /** Null in a form only for a photo: without it there is nothing to save. */
   readonly saveWithoutPhoto: (() => void) | null;
 }
 
-function NoSpaceNotice({ saveWithoutPhoto }: NoSpaceNoticeProps) {
+function NoSpaceNotice({ photoCount, saveWithoutPhoto }: NoSpaceNoticeProps) {
+  const isOne = photoCount === 1;
   return (
     <div role="alert" className="flex flex-col gap-2.5">
       <p className="text-lg font-semibold text-destructive-foreground">
-        A foto não coube neste celular. Nada foi salvo ainda.
+        {isOne ? 'A foto não coube' : 'As fotos não couberam'} neste celular. Nada foi salvo ainda.
       </p>
       {saveWithoutPhoto && (
         <Button variant="outline" size="lg" onClick={saveWithoutPhoto}>
-          Salvar sem a foto
+          {isOne ? 'Salvar sem a foto' : 'Salvar sem as fotos'}
         </Button>
       )}
     </div>

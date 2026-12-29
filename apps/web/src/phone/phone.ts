@@ -139,7 +139,9 @@ export class Phone {
         return { reason: 'send-first', count: sending.count };
       const answer = await this.api.signIn(request);
       if (!answer.ok) return { reason: answer.reason };
-      if (!(await this.store.signIn(answer.value))) {
+      // The link works only once, so a full phone must not waste it.
+      const isIn = await withRoom(this.store, () => this.store.signIn(answer.value));
+      if (!isIn) {
         await this.refresh();
         return this.someoneElse();
       }
