@@ -79,11 +79,16 @@ describe('PhotoField', () => {
   it('saves nothing when the form is closed meanwhile', async () => {
     startAt(`/animals/${ANIMAL.morena}/record/photo`);
     render(<App />, { wrapper: SampleHerd });
+    const release = vi.spyOn(URL, 'revokeObjectURL');
     fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     opening.resolve(undefined);
 
+    // Both sizes were made, so the photo is ready and has nowhere to go.
+    await vi.waitFor(() => {
+      expect(release).toHaveBeenCalledTimes(2);
+    });
     expect(await screen.findByRole('img', { name: 'Sem foto ainda' })).toBeInTheDocument();
   });
 });
