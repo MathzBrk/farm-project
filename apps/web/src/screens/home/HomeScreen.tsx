@@ -78,11 +78,12 @@ function Greeting() {
       <Link
         to="/settings"
         aria-label={`Ajustes de ${member.name}`}
-        className="absolute top-4.5 right-5 flex size-12 items-center justify-center rounded-full bg-white/92 text-lg font-bold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        className="absolute top-4.5 right-5 z-10 flex size-12 items-center justify-center rounded-full bg-white/92 text-lg font-bold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
         {member.name.charAt(0)}
       </Link>
-      <div className="relative px-5 pt-20 pb-11">
+      {/* The family may choose a very light photo: this shade grows with the text. */}
+      <div className="relative bg-linear-to-t from-black/65 via-black/55 via-60% to-transparent px-5 pt-20 pb-11">
         <p className="text-md">
           {weekdayAndDay(today)} · {farm.name}
         </p>
