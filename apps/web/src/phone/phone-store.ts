@@ -40,7 +40,7 @@ export interface StoredNotice extends NewNotice {
 }
 
 /** A photo whose files are on this phone. */
-interface StoredPhoto {
+export interface StoredPhoto {
   readonly id: string;
   /** `waiting`: only this phone has it. */
   readonly state: 'waiting' | 'sent';
