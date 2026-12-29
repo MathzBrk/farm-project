@@ -22,6 +22,8 @@ export const pullResponseSchema = z.object({
   farm: named,
   /** The people who can be the author of a record. */
   members: z.array(named),
+  /** The photo of the farm. Null: the picture of the app. Missing in what an older API sent. */
+  farmCoverId: id.nullable().optional(),
   animals: z.array(animal),
   photos: z.array(animalPhoto),
   inseminations: z.array(insemination),
