@@ -10,6 +10,7 @@ import { Router } from 'express';
 import type { DatabaseAccess } from '../../platform/database';
 import { R2_VARIABLES, type R2Settings } from '../../platform/env';
 import type { Session } from '../../platform/session';
+import { ConfirmFarmCoverUpload } from './application/use-cases/confirm-farm-cover-upload';
 import { ConfirmPhotoUpload } from './application/use-cases/confirm-photo-upload';
 import { CorrectEventDate } from './application/use-cases/correct-event-date';
 import { CorrectInseminationFather } from './application/use-cases/correct-insemination-father';
@@ -24,12 +25,14 @@ import { RegisterPhoto } from './application/use-cases/register-photo';
 import { RegisterPregnancy } from './application/use-cases/register-pregnancy';
 import { RegisterPregnancyLoss } from './application/use-cases/register-pregnancy-loss';
 import { RegisterWeaning } from './application/use-cases/register-weaning';
+import { RequestFarmCoverUpload } from './application/use-cases/request-farm-cover-upload';
 import { RequestPhotoUpload } from './application/use-cases/request-photo-upload';
 import { SetCoverPhoto } from './application/use-cases/set-cover-photo';
 import { UndoExit } from './application/use-cases/undo-exit';
 import { UpdateAnimal } from './application/use-cases/update-animal';
 import { UpdateNote } from './application/use-cases/update-note';
 import { VoidRecord } from './application/use-cases/void-record';
+import { createFarmCoverRouter } from './http/farm-cover.router';
 import { createPhotoRouter } from './http/photo.router';
 import { R2PhotoStorage } from './infrastructure/r2-photo-storage';
 
@@ -80,11 +83,17 @@ function photoRouter(database: DatabaseAccess, r2: R2Settings | undefined): Rout
     });
   }
   const storage = new R2PhotoStorage(r2);
-  return createPhotoRouter({
-    requestPhotoUpload: new RequestPhotoUpload(database, storage),
-    confirmPhotoUpload: new ConfirmPhotoUpload(database, storage),
-    readPhotoUrls: new ReadPhotoUrls(database, storage),
-  });
+  return Router().use(
+    createPhotoRouter({
+      requestPhotoUpload: new RequestPhotoUpload(database, storage),
+      confirmPhotoUpload: new ConfirmPhotoUpload(database, storage),
+      readPhotoUrls: new ReadPhotoUrls(database, storage),
+    }),
+    createFarmCoverRouter({
+      requestFarmCoverUpload: new RequestFarmCoverUpload(database, storage),
+      confirmFarmCoverUpload: new ConfirmFarmCoverUpload(database, storage),
+    }),
+  );
 }
 
 export function createHerdModule({ database, r2 }: Deps): HerdModule {
