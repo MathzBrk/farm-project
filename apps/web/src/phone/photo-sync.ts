@@ -13,7 +13,7 @@ export class PhotoSync {
   private mustGoAgain = false;
   private isReceivingNow = false;
   private isSendingNow = false;
-  /** Whether the person asked for the round that is running. */
+  /** Whether the person asked to send, and has no answer yet. */
   private wasAsked = false;
   /** Whether the last try could not send in a way that the person should know about. */
   private hasFailed = false;
@@ -79,6 +79,8 @@ export class PhotoSync {
   }
 
   private async receive(): Promise<void> {
+    // Who asked has the answer by now. A photo taken while others arrive was not asked for.
+    if (!this.mustGoAgain) this.wasAsked = false;
     this.isSendingNow = false;
     this.isReceivingNow = true;
     this.onChange();
