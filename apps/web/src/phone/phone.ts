@@ -162,6 +162,8 @@ export class Phone {
     }
     await this.refreshIfPossible();
     void keepForever();
+    // What did not fit for the person before may fit now: their photos left the phone.
+    this.photoSync.start({ isNewTry: true });
     void this.sync();
     return null;
   }

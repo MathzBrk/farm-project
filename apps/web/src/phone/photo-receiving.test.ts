@@ -327,6 +327,25 @@ describe('Phone, receiving photos', () => {
       expect(api.receivedFiles).toHaveLength(4);
     });
 
+    it('tries again for who enters after someone whose photos did not fit', async () => {
+      const api = newApi();
+      const junior = { id: MEMBER.junior, name: 'Junior' };
+      api.invitations.set('JUNIOR', aSignIn({ token: 'other', person: junior }));
+      const store = new SmallStore();
+      store.capacity = 3;
+      const phone = await phoneOfRosana(api, store);
+      await phone.sync();
+      await vi.waitUntil(() => api.receivedFiles.length === 4);
+      await aWhile();
+
+      await phone.signIn({ link: 'JUNIOR' });
+
+      await vi.waitFor(async () => {
+        expect(await photosHere()).toHaveLength(3);
+      });
+      expect(phone.getSnapshot().session?.person).toEqual(junior);
+    });
+
     it('keeps the cover before when the newer one does not fit even in its place', async () => {
       const older = { ...herd, photos: herd.photos.filter(({ id }) => id !== coverOfMimosa) };
       const api = newApi(older);
