@@ -32,6 +32,7 @@ const TABLES = [
   'notes',
   'pregnancies',
   'pregnancy_losses',
+  'processed_operations',
   'sessions',
   'users',
   'weanings',
