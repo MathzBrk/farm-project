@@ -1,13 +1,13 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 
 type AddPersonResult =
   { ok: true; userId: string } | { ok: false; error: 'BLANK_NAME' | 'FARM_NOT_FOUND' };
 
 /** Saves a person and their membership of the farm together. */
 export class AddPerson {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

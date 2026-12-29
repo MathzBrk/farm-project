@@ -1,14 +1,14 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import type { PhotoStorage } from '../ports/photo-storage';
 
 type Input = { farmId: string; photoIds: string[] };
 
 /** Gives addresses to read the files, leaving out the photos that have none to show. */
 export class ReadPhotoUrls {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
   private readonly storage: PhotoStorage;
 
-  constructor(database: Database, storage: PhotoStorage) {
+  constructor(database: DatabaseAccess, storage: PhotoStorage) {
     this.database = database;
     this.storage = storage;
   }

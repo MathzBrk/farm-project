@@ -13,7 +13,10 @@ type TransactionOptions = {
   isolation?: keyof typeof BEGIN;
 };
 
-/** The API's single Postgres connection pool and query entry point. */
+/** What the app needs of the database. The Worker gives one that changes at each request. */
+export type DatabaseAccess = Pick<Database, 'query' | 'transaction'>;
+
+/** A Postgres connection pool and its query entry point: one per process, or per Worker request. */
 export class Database {
   private readonly pool: pg.Pool;
   private readonly logger: Logger;

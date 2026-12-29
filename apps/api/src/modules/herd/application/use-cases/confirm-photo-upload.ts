@@ -1,6 +1,6 @@
 import { MAX_PHOTO_BYTES, photoUploadRequestSchema } from '@family-herd/contracts/herd';
 
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import type { PhotoFile, PhotoStorage } from '../ports/photo-storage';
 import { findPhotoFile } from '../queries/find-photo-file';
 
@@ -13,10 +13,10 @@ type Outcome =
 
 /** Marks a photo as uploaded, after looking at the file that reached the storage. */
 export class ConfirmPhotoUpload {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
   private readonly storage: PhotoStorage;
 
-  constructor(database: Database, storage: PhotoStorage) {
+  constructor(database: DatabaseAccess, storage: PhotoStorage) {
     this.database = database;
     this.storage = storage;
   }

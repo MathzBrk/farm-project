@@ -1,12 +1,12 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 
 type CreateFarmResult = { ok: true; farmId: string } | { ok: false; error: 'BLANK_NAME' };
 
 /** The only use case without a `farmId`: the farm does not exist yet. */
 export class CreateFarm {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

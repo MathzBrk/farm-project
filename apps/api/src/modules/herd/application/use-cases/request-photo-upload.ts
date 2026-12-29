@@ -1,4 +1,4 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import type { PhotoStorage } from '../ports/photo-storage';
 import { findPhotoFile } from '../queries/find-photo-file';
 
@@ -8,10 +8,10 @@ type Outcome = { ok: true; url: string } | { ok: false; error: 'NOT_FOUND' | 'AL
 
 /** Gives the phone an address to send the file of a registered photo. */
 export class RequestPhotoUpload {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
   private readonly storage: PhotoStorage;
 
-  constructor(database: Database, storage: PhotoStorage) {
+  constructor(database: DatabaseAccess, storage: PhotoStorage) {
     this.database = database;
     this.storage = storage;
   }

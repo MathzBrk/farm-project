@@ -1,6 +1,6 @@
 import { type Parents, registerAnimal } from '@family-herd/domain/herd';
 
-import type { Database } from '../../../../platform/database';
+import type { Database, DatabaseAccess } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, processOnce, recordingOf, rejected } from '../operation';
 import { findRecord, unsavedOutcome } from '../queries/find-record';
@@ -9,9 +9,9 @@ import { lockAnimals } from '../queries/lock-animals';
 import { readAnimals, readCalvings } from '../queries/read-records';
 
 export class RegisterAnimal {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 
