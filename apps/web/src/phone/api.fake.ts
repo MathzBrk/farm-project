@@ -54,6 +54,11 @@ export class FakeApi implements SyncApi, PhotoApi {
   readonly lostFiles = new Set<string>();
   /** Why the server does not confirm the file of a photo. */
   readonly confirmProblems = new Map<string, PhotoFailure>();
+  /** The photos asked for in each request, and those whose file was received. */
+  readonly askedPhotos: (readonly string[])[] = [];
+  readonly receivedFiles: string[] = [];
+  /** Runs before the next file arrives in the phone. */
+  duringReceive: (() => Promise<unknown>) | null = null;
   /** Runs before the next file arrives in the storage, as on a slow connection. */
   duringFile: (() => Promise<unknown>) | null = null;
 
@@ -144,16 +149,22 @@ export class FakeApi implements SyncApi, PhotoApi {
   photoAddresses(token: string, photoIds: readonly string[]): Promise<Answers['photoAddresses']> {
     if (this.problem) return Promise.resolve(fail(this.problem));
     if (!this.sessions.has(token)) return Promise.resolve(fail('unauthenticated'));
+    this.askedPhotos.push(photoIds);
     const value = photoIds
       .filter((photoId) => this.photo(photoId)?.uploadedAt)
       .map((photoId) => ({ photoId, url: STORAGE + photoId }));
     return Promise.resolve({ ok: true, value });
   }
 
-  receivePhotoFile(address: string): Promise<Answers['receivePhotoFile']> {
-    if (this.storageProblem) return Promise.resolve(fail(this.storageProblem));
-    const file = this.files.get(address.slice(STORAGE.length));
-    return Promise.resolve(file ? { ok: true, value: file } : fail('failed'));
+  async receivePhotoFile(address: string): Promise<Answers['receivePhotoFile']> {
+    const photoId = address.slice(STORAGE.length);
+    this.receivedFiles.push(photoId);
+    const { duringReceive } = this;
+    this.duringReceive = null;
+    await duringReceive?.();
+    if (this.storageProblem) return fail(this.storageProblem);
+    const file = this.files.get(photoId);
+    return file ? { ok: true, value: file } : fail('failed');
   }
 
   /** What the server answers before it looks at the file. */
