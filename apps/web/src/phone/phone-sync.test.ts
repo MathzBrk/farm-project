@@ -157,6 +157,36 @@ describe('Phone.sync', () => {
     expect(bodiesIn(phone.getSnapshot().herd)).toEqual(['Nota 0', 'Nota 1']);
   });
 
+  it('leaves a newer edit alone when an old one is sent again after a lost answer', async () => {
+    const api = newApi();
+    api.losesNextAnswer = true;
+    const phone = await phoneWith(api, [renameTo('Errado')]);
+    await phone.sync();
+    await api.push('token', [renameTo('Certo').operation]);
+
+    await phone.sync();
+
+    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    expect(nameOfMimosa(api)).toBe('Certo');
+  });
+
+  it('does not let a slow tab replace a newer edit without the locks of the browser', async () => {
+    const api = newApi();
+    const slow = Promise.withResolvers<undefined>();
+    api.beforePush = () => slow.promise;
+    const one = await phoneWith(api, [renameTo('Errado')]);
+    const other = await openPhone(api);
+    const first = one.sync();
+    await vi.waitUntil(() => api.beforePush === null);
+    await other.record([renameTo('Certo').operation]);
+
+    await other.sync();
+    slow.resolve(undefined);
+    await first;
+
+    expect(nameOfMimosa(api)).toBe('Certo');
+  });
+
   it('shows a record once when the farm already has it but the answer never came', async () => {
     const api = newApi();
     const [note] = notes(1);
@@ -381,6 +411,26 @@ describe('Phone.sync', () => {
         { animal: 'Filha da Estrela', code: 'EAR_TAG_TAKEN' },
       ]);
       expect(phone.getSnapshot().herd?.calvings.at(-1)?.id).toBe(CALVING_ID);
+    });
+
+    it('says that the tag was taken even when the first answer was lost', async () => {
+      const api = newApi();
+      const phone = await phoneWith(api, [
+        calvingOf(ANIMAL.estrela, [{ animalId: CALF_ID, name: 'Lua', earTag: '900' }]),
+      ]);
+      const [cow] = api.farm.animals;
+      api.farm = {
+        ...api.farm,
+        animals: api.farm.animals.map((animal) =>
+          animal === cow ? { ...animal, earTag: '900' } : animal,
+        ),
+      };
+      api.losesNextAnswer = true;
+      await phone.sync();
+
+      await phone.sync();
+
+      expect(phone.getSnapshot().notices).toMatchObject([{ animal: 'Lua', code: 'EAR_TAG_TAKEN' }]);
     });
 
     it('calls an animal by the tag it kept when the new one is taken', async () => {
