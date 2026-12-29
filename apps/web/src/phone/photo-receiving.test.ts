@@ -61,9 +61,9 @@ describe('Phone, receiving photos', () => {
 
     await vi.waitFor(async () => {
       expect((await photosHere()).toSorted()).toEqual(COVERS.toSorted());
+      expect(phone.getSnapshot().photosHere.small.size).toBe(COVERS.length);
     });
     expect(await (await phone.readPhoto(coverOfMimosa))?.text()).toBe(`full ${coverOfMimosa}`);
-    expect(phone.getSnapshot().photosHere.small.size).toBe(COVERS.length);
     expect(api.askedPhotos.every(({ length }) => length <= 5)).toBe(true);
   });
 
