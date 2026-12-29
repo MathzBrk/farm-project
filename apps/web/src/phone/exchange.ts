@@ -6,6 +6,7 @@ import type { RecordedOperation } from '@/herd/operations';
 import type { ApiClient, FailureReason } from './api-client';
 import type { PhoneData, PhoneStore, QueueEntry, Settlement } from './phone-store';
 import { shownHerd } from './shown-herd';
+import { withRoom } from './with-room';
 
 /** What the phone asks of the server. */
 export type SyncApi = Pick<ApiClient, 'signIn' | 'push' | 'pull'>;
@@ -49,7 +50,7 @@ async function sendAll(parts: Parts): Promise<ExchangeOutcome> {
     );
     if (!answer.ok) return problemOf(parts, answer.reason, token);
     const settlements = settlementsOf(batch, answer.value.results, data);
-    await parts.store.settle(settlements);
+    await withRoom(parts.store, () => parts.store.settle(settlements));
     // The rest waits for the next time: a record that always fails would never let this end.
     if (settlements.length < batch.length) return 'failed';
   }
@@ -62,7 +63,7 @@ async function receiveFarm(parts: Parts): Promise<ExchangeOutcome> {
     if (!token) return 'signed-out';
     const answer = await parts.api.pull(token);
     if (!answer.ok) return problemOf(parts, answer.reason, token);
-    const isReceived = await parts.store.receive(answer.value, asked);
+    const isReceived = await withRoom(parts.store, () => parts.store.receive(answer.value, asked));
     await parts.refresh();
     if (isReceived) return 'done';
   }

@@ -37,13 +37,13 @@ export const photoFiles = (name = 'cow'): PhotoFiles => ({
   small: new Blob([`small ${name}`], { type: 'image/jpeg' }),
 });
 
+export const photoOf = (photoId: string): HerdOperation<'registerPhoto'> => ({
+  type: 'registerPhoto',
+  data: { photoId, animalId: ANIMAL.mimosa, takenOn: '2026-12-14' },
+});
+
 /** A photo of Mimosa, already recorded. */
 export const aPhoto = (photoId: string): NewEntry => ({
   animal: 'Mimosa',
-  operation: {
-    id: newId(),
-    registeredAt: '2026-12-14T12:00:00.000Z',
-    type: 'registerPhoto',
-    data: { photoId, animalId: ANIMAL.mimosa, takenOn: '2026-12-14' },
-  },
+  operation: { ...photoOf(photoId), id: newId(), registeredAt: '2026-12-14T12:00:00.000Z' },
 });

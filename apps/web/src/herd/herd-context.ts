@@ -23,8 +23,11 @@ export interface Sending {
   readonly count: number;
 }
 
-/** Why nothing was saved: a rule of the herd, or a phone that could not write (it may be full). */
-export type RecordProblem = HerdErrorCode | 'NOT_SAVED';
+/**
+ * Why nothing was saved: a rule of the herd, a phone that is too full for the photo, or one that
+ * could not write.
+ */
+export type RecordProblem = HerdErrorCode | 'NO_SPACE_FOR_PHOTO' | 'NOT_SAVED';
 
 /**
  * Everything a screen reads and records. `PhoneHerd` provides it in the app of the family, and

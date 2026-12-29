@@ -7,7 +7,6 @@ import {
   availableActions,
   type BreedingState,
   breedingState,
-  coverPhoto,
   fatherOf,
   type LocalDate,
   nursingCalves,
@@ -15,6 +14,7 @@ import {
 
 import { animalLabel, stateLabel } from './animal-labels';
 import { recordsOf } from './animal-records';
+import { coverAmong } from './cover-among';
 import { eventOrder, latestFirst } from './event-order';
 
 /** The photos that this phone can show. */
@@ -112,12 +112,8 @@ const photoViews = ({ photos }: AnimalRecords, { small, isReceiving }: PhotosHer
       return { photo, small: null, missing: isReceiving ? 'receiving' : 'needs-internet' };
     });
 
-/** Until the right one arrives, the best of those that are here. */
 function coverHere(records: AnimalRecords, { small }: PhotosHere): Cover | null {
-  const cover = coverPhoto({
-    ...records,
-    photos: records.photos.filter(({ id }) => small.has(id)),
-  });
+  const cover = coverAmong(records, ({ id }) => small.has(id));
   const address = cover && small.get(cover.id);
   return address ? { photoId: cover.id, small: address } : null;
 }
