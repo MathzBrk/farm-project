@@ -29,6 +29,7 @@ const farmWith = (photos: readonly AnimalPhoto[], coverPhotoId: string | null = 
 
 const photosHere = (ids: readonly string[], isReceiving = false) => ({
   small: new Map(ids.map((id) => [id, `blob:${id}`])),
+  farmCoverId: null,
   isReceiving,
 });
 

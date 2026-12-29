@@ -21,6 +21,8 @@ import { eventOrder, latestFirst } from './event-order';
 export interface PhotosHere {
   /** The address of each small image, by the id of the photo. */
   readonly small: ReadonlyMap<string, string>;
+  /** The photo of the farm: the one that waits to be sent or, without one, the last that came. */
+  readonly farmCoverId: string | null;
   /** Whether others are on their way. */
   readonly isReceiving: boolean;
 }

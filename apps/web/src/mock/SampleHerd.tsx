@@ -61,7 +61,7 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
     return {
       ...readHerd(data, {
         today,
-        photosHere: { small: photos.small, isReceiving: false },
+        photosHere: { small: photos.small, farmCoverId: null, isReceiving: false },
         recentIds,
       }),
       markOpened,
