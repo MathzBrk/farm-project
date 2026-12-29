@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { AnimalView } from '@/herd/animal-view';
 import { fullDate } from '@/herd/dates';
 import { useHerd } from '@/herd/herd-context';
+import { missingText } from '@/herd/missing-text';
 import { useGoBack } from '@/lib/use-go-back';
 import { NotFoundScreen } from '@/screens/not-found/NotFoundScreen';
 import { useFormAnimal, useSaving } from '@/screens/record/use-recording';
@@ -22,20 +23,21 @@ export default function PhotoScreen() {
   useEscape(close);
   const { isBusy, isChosenCover, changeCover, deletePhoto } = useChanges(animal, photoId, close);
   const view = animal.photos.find(({ photo }) => photo.id === photoId);
-  if (!view?.small) {
+  if (!view) {
     // Just deleted: the profile is about to appear.
     if (isBusy) return <main className="min-h-dvh bg-foreground" />;
     return <NotFoundScreen>Não achamos esta foto.</NotFoundScreen>;
   }
 
-  const { photo, small } = view;
+  const { photo, small, missing } = view;
+  const author = memberName(photo.registeredBy);
   const date = fullDate(photo.takenOn);
   return (
     <main className="flex h-dvh flex-col overflow-y-auto bg-foreground text-background">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3">
         <div>
           <h1 className="text-xl font-semibold">{date}</h1>
-          <p>registrado por {memberName(photo.registeredBy)}</p>
+          <p>registrado por {author}</p>
         </div>
         <Button variant="outline" size="lg" onClick={close} className="px-5 text-foreground">
           <X aria-hidden />
@@ -43,11 +45,15 @@ export default function PhotoScreen() {
         </Button>
       </header>
       <div className="min-h-60 flex-1">
-        <ZoomablePhoto
-          key={photo.id}
-          photo={{ photoId: photo.id, small }}
-          alt={`Foto de ${animal.label} em ${date}`}
-        />
+        {small === null ? (
+          <p className="p-5 text-center text-xl">{missingText(missing, author)}</p>
+        ) : (
+          <ZoomablePhoto
+            key={photo.id}
+            photo={{ photoId: photo.id, small }}
+            alt={`Foto de ${animal.label} em ${date}`}
+          />
+        )}
       </div>
       <PhotoActions
         isChosenCover={isChosenCover}

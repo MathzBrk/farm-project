@@ -19,15 +19,16 @@ const OLDER = photoId(0);
 const LATEST = photoId(1);
 
 /** The older photo of Estrela, on a phone that answers the way the test wants. */
-function photoOn(herd: Partial<Herd>, coverPhotoId: string | null = null) {
+function photoOn(
+  herd: Partial<Herd>,
+  coverPhotoId: string | null = null,
+  here: readonly string[] = [OLDER, LATEST],
+) {
   const farm = sampleHerd('2026-12-14');
   const animals = farm.animals.map((animal) =>
     animal.id === ANIMAL.estrela ? { ...animal, coverPhotoId } : animal,
   );
-  const small = new Map([
-    [OLDER, 'blob:older'],
-    [LATEST, 'blob:latest'],
-  ]);
+  const small = new Map(here.map((id) => [id, `blob:${id}`]));
   const estrela = animalViews(
     { ...farm, animals },
     { small, isReceiving: false },
@@ -104,6 +105,21 @@ describe('PhotoActions', () => {
     expect(screen.getByRole('dialog', { name: 'Apagar esta foto?' })).toBeInTheDocument();
     expect(screen.getByText('Ela some para toda a família.')).toBeInTheDocument();
     expect(recorded).toEqual([]);
+  });
+
+  it('starts the question on the way out, for who uses a keyboard', () => {
+    render(photoOn({}));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar foto' }));
+
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  });
+
+  it('says why a photo is not on this phone, and can still be closed', () => {
+    render(photoOn({}, null, [LATEST]));
+
+    expect(screen.getByText('Ainda não chegou do celular de Rosana')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
   });
 
   it('deletes the photo after the question', () => {
