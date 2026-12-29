@@ -120,8 +120,7 @@ export class PhoneStore {
     ]);
     return {
       session: session ?? null,
-      // An older version of the app may have written it: then it is received again.
-      herd: pullResponseSchema.safeParse(receipt?.farm).data ?? null,
+      herd: readableFarm(receipt),
       receiptId: receipt?.id ?? null,
       recentIds: recentIds ?? [],
       // The browser fills in the key of both when it writes them.
@@ -131,10 +130,16 @@ export class PhoneStore {
     };
   }
 
-  /** The small image of every photo of this phone, by the id of the photo. */
-  async readSmallPhotos(): Promise<ReadonlyMap<string, Blob>> {
-    const images = await (await this.connect()).getAll('smallPhotos');
-    return new Map(images.map((image) => [image.id, blobOf(image)]));
+  /** The small image of each photo of this phone, by id, except those that are already `known`. */
+  async readSmallPhotos(
+    known: Pick<ReadonlySet<string>, 'has'> = new Set(),
+  ): Promise<ReadonlyMap<string, Blob>> {
+    const { store } = (await this.connect()).transaction('smallPhotos');
+    const photoIds = await store.getAllKeys();
+    const images = await Promise.all(
+      photoIds.filter((id) => !known.has(id)).map((id) => store.get(id)),
+    );
+    return new Map(images.flatMap((image) => (image ? [[image.id, blobOf(image)]] : [])));
   }
 
   async readPhotoFile(photoId: string): Promise<Blob | null> {
@@ -144,7 +149,9 @@ export class PhoneStore {
 
   /**
    * Puts them at the end of the queue of `owner`, with the files of the photos registered in
-   * them, by id. It ends only when everything is on the disk, and fails if someone else entered from another tab: the queue is of who is on the phone.
+   * them, by id. A photo deleted by one of them loses its files at once. It ends only when
+   * everything is on the disk, and fails if someone else entered from another tab: the queue is of
+   * who is on the phone.
    */
   async add(
     entries: readonly NewEntry[],
@@ -209,13 +216,17 @@ export class PhoneStore {
     });
   }
 
-  /** Keeps a photo of the family. If someone else entered from another tab, nothing. */
+  /**
+   * Keeps a photo of the family. Nothing if, while it arrived, someone else entered from another
+   * tab or the photo was deleted.
+   */
   async keepReceived(photoId: string, files: PhotoFiles, owner: PhoneSession): Promise<void> {
     const photo = await imagesOf([photoId, files]);
     await this.write(async (tx) => {
       const session = await tx.objectStore('session').get(ONLY);
       if (!session || !isSameOwner(session, owner)) return;
       if (await tx.objectStore('photos').get(photoId)) return;
+      if (!(await isInFarm(tx, photoId))) return;
       await putPhoto(tx, photo, 'sent');
     });
   }
@@ -288,8 +299,10 @@ export class PhoneStore {
       await tx.done;
       return result;
     } catch (error) {
+      // On a full phone, the write that was cut only says so: the reason is in the transaction.
+      const reason = tx.error ?? error;
       abort(tx);
-      throw error;
+      throw reason;
     }
   }
 
@@ -367,6 +380,23 @@ async function removeRefused(tx: Writing, seq: number, { operation }: NewEntry):
 
 async function removePhoto(tx: Writing, photoId: string): Promise<void> {
   for (const name of PHOTO_STORES) await tx.objectStore(name).delete(photoId);
+}
+
+/** An older version of the app may have written it. Then it is null, and received again. */
+const readableFarm = (receipt: Receipt | undefined): PullResponse | null =>
+  pullResponseSchema.safeParse(receipt?.farm).data ?? null;
+
+/** Whether the last farm received has it, and nobody deleted it on this phone since then. */
+async function isInFarm(tx: Writing, photoId: string): Promise<boolean> {
+  const receipt = await tx.objectStore('herd').get(ONLY);
+  const farm = readableFarm(receipt);
+  const queue = await tx.objectStore('outbox').getAll();
+  return (
+    farm?.photos.some(({ id }) => id === photoId) === true &&
+    !queue.some(
+      ({ operation: { type, data } }) => type === 'voidRecord' && data.recordId === photoId,
+    )
+  );
 }
 
 async function removeDeletedPhotos(tx: Writing, { photos }: PullResponse): Promise<void> {

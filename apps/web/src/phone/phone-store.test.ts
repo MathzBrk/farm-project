@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sampleHerd } from '@/mock/sample-herd';
 import { ANIMAL } from '@/mock/sample-ids';
@@ -27,6 +27,10 @@ const UNWRITABLE = { ...second, animal: (() => 'Mimosa') as unknown as string };
 describe('PhoneStore', () => {
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('is empty on a new phone', async () => {
@@ -64,6 +68,27 @@ describe('PhoneStore', () => {
 
     await expect(adding).rejects.toThrow();
     expect((await saved()).queue).toEqual([]);
+  });
+
+  it('says that the phone is full, and not only that a write was cut', async () => {
+    const store = await phoneOfRosana();
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its own `this`
+    const { add } = IDBObjectStore.prototype;
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      value,
+    ) {
+      const request = add.call(this, value);
+      // As the browser does: the writes that did not finish only hear that they were cut.
+      (this.transaction as unknown as { _abort: (reason: string) => void })._abort(
+        'QuotaExceededError',
+      );
+      return request;
+    });
+
+    const adding = store.add([first], aSession());
+
+    await expect(adding).rejects.toMatchObject({ name: 'QuotaExceededError' });
   });
 
   it('still writes after a failure', async () => {
