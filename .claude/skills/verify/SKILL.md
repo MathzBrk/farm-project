@@ -41,6 +41,7 @@ Map rule ids to the file that explains them (the message also names it after `Se
 | ARCH-11             | SQL without `farm_id`                                      | `.claude/rules/database.md`                                       |
 | ARCH-12             | migration on `main` changed, or out of order               | `.claude/rules/database.md`                                       |
 | ARCH-13, ARCH-14    | fixture tests of the rules                                 | `.claude/rules/quality-gates.md`                                  |
+| ARCH-15             | run-time value inside SQL text                             | `.claude/rules/database.md`                                       |
 
 Other common failures:
 

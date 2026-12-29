@@ -3,6 +3,7 @@ import { importX } from 'eslint-plugin-import-x';
 import { plugin as tsPlugin } from 'typescript-eslint';
 
 import { sqlFarmScope } from './rules/sql-farm-scope.js';
+import { sqlParameters } from './rules/sql-parameters.js';
 import { useCaseShape } from './rules/use-case-shape.js';
 
 /**
@@ -72,5 +73,6 @@ export const familyHerd = {
     ),
     'use-case-shape': useCaseShape,
     'sql-farm-scope': sqlFarmScope,
+    'sql-parameters': sqlParameters,
   },
 };
