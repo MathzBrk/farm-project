@@ -1,12 +1,12 @@
 import type { PullResponse } from '@family-herd/contracts/sync';
 
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 
 /** The farm and everyone who may be the author of a record, even if their access ended. */
 export class ReadFarm {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

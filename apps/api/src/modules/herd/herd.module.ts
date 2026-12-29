@@ -7,7 +7,7 @@ import type {
 import type { LocalDate } from '@family-herd/domain/herd';
 import { Router } from 'express';
 
-import type { Database } from '../../platform/database';
+import type { DatabaseAccess } from '../../platform/database';
 import { R2_VARIABLES, type R2Settings } from '../../platform/env';
 import type { Session } from '../../platform/session';
 import { ConfirmPhotoUpload } from './application/use-cases/confirm-photo-upload';
@@ -58,7 +58,7 @@ export type HerdModule = {
 };
 
 type Deps = {
-  database: Database;
+  database: DatabaseAccess;
   /** Without it, only the photo files do not work. */
   r2?: R2Settings | undefined;
 };
@@ -72,7 +72,7 @@ const handler =
   (operation, context) =>
     useCase.execute(operation, context);
 
-function photoRouter(database: Database, r2: R2Settings | undefined): Router {
+function photoRouter(database: DatabaseAccess, r2: R2Settings | undefined): Router {
   if (!r2) {
     // Not a 404, which tells the phone that the photo was never registered.
     return Router().use('/herd/photos', () => {

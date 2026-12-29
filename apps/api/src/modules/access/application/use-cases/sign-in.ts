@@ -1,6 +1,6 @@
 import type { SignInRequest, SignInResponse } from '@family-herd/contracts/access';
 
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import { hashOf, newToken } from '../secrets';
 
 // Checking and using are one statement: of two simultaneous requests, only one gets the row.
@@ -18,9 +18,9 @@ const USE_CODE = `
  * expired, used or cancelled, without saying which. The farm comes from the invitation.
  */
 export class SignIn {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

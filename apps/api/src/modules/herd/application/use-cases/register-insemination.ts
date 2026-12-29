@@ -1,15 +1,15 @@
 import { registerInsemination } from '@family-herd/domain/herd';
 
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import type { OperationContext, OperationOutcome } from '../../herd.module';
 import { applied, type Operation, processOnce, recordingOf, rejected } from '../operation';
 import { findRecord, unsavedOutcome } from '../queries/find-record';
 import { lockAnimalRecords } from '../queries/lock-animal-records';
 
 export class RegisterInsemination {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

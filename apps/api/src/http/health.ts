@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import type { Database } from '../platform/database';
+import type { DatabaseAccess } from '../platform/database';
 import type { Logger } from '../platform/logger';
 
 const READINESS_TIMEOUT_MS = 2_000;
@@ -17,7 +17,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-export function createHealthRouter({ database, logger }: { database: Database; logger: Logger }) {
+export function createHealthRouter({
+  database,
+  logger,
+}: {
+  database: DatabaseAccess;
+  logger: Logger;
+}) {
   const router = Router();
 
   // Liveness: the process is up and serving HTTP.

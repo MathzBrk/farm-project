@@ -1,13 +1,13 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import { cancelInvitations } from '../queries/cancel-invitations';
 
 type EndAccessResult = { ok: true } | { ok: false; error: 'NOT_A_MEMBER' };
 
 /** Closes every phone of a person on a farm. The membership stays: it is the author of records. */
 export class EndAccess {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 

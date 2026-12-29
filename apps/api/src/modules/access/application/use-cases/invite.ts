@@ -1,4 +1,4 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import { cancelInvitations } from '../queries/cancel-invitations';
 import { hashOf, newCode, newToken } from '../secrets';
 
@@ -6,10 +6,10 @@ type InviteResult = { ok: true; link: string; code: string } | { ok: false; erro
 
 /** Creates a link and a code for one person, and cancels the ones they had before. */
 export class Invite {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
   private readonly appUrl: string;
 
-  constructor(database: Database, appUrl: string) {
+  constructor(database: DatabaseAccess, appUrl: string) {
     this.database = database;
     this.appUrl = appUrl;
   }

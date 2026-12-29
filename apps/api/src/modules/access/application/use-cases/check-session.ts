@@ -1,12 +1,12 @@
-import type { Database } from '../../../../platform/database';
+import type { DatabaseAccess } from '../../../../platform/database';
 import type { Session } from '../../../../platform/session';
 import { hashOf } from '../secrets';
 
 /** Tells who a session token belongs to, or undefined when it does not work any more. */
 export class CheckSession {
-  private readonly database: Database;
+  private readonly database: DatabaseAccess;
 
-  constructor(database: Database) {
+  constructor(database: DatabaseAccess) {
     this.database = database;
   }
 
