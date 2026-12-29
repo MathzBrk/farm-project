@@ -37,8 +37,8 @@ export class FakeApi implements SyncApi {
   /** Runs in the middle of the next pull, after the farm was read. */
   duringPull: (() => Promise<unknown>) | null = null;
 
-  /** The operations that created a record. The server knows them by the id of the record. */
-  private readonly registered = new Set<string>();
+  /** The first result of each operation, by its id. */
+  private readonly results = new Map<string, Result>();
 
   constructor(farm: PullResponse, session: SignInResponse) {
     this.farm = farm;
@@ -86,25 +86,11 @@ export class FakeApi implements SyncApi {
     return { ok: true, value: farm };
   }
 
-  /**
-   * As in the server, a record that exists is not created twice, and brings no warning again.
-   * Everything else is done again: an old edit that arrives late replaces a newer one.
-   */
+  /** As in the server, an operation runs once: sent again, it gets its first result. */
   private apply(operation: RecordedOperation, registeredBy: string): Result {
-    if (this.exists(operation)) {
-      return { operationId: operation.id, status: 'applied', warnings: [] };
-    }
-    const result = this.record(operation, registeredBy);
-    const isRecord = operation.type.startsWith('register') && operation.type !== 'registerExit';
-    if (isRecord && result.status === 'applied') this.registered.add(operation.id);
+    const result = this.results.get(operation.id) ?? this.record(operation, registeredBy);
+    this.results.set(operation.id, result);
     return result;
-  }
-
-  /** An exit has no id: it is the same one while the animal has an exit of that instant. */
-  private exists({ id, type, data, registeredAt }: RecordedOperation): boolean {
-    if (type !== 'registerExit') return this.registered.has(id);
-    const animal = this.farm.animals.find((other) => other.id === data.animalId);
-    return animal?.exit?.registeredAt === registeredAt;
   }
 
   private record(operation: RecordedOperation, registeredBy: string): Result {
