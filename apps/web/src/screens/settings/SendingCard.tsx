@@ -65,8 +65,8 @@ function waitingText(waiting: Waiting, total: number): string {
 }
 
 function failedText(waiting: Waiting): string {
-  const photos = waiting.count === 0 ? `${waitingLabel(waiting)} ` : '';
-  return `${recordsSent(waiting)}Não deu para enviar ${photos}agora, mas nada se perdeu. Vamos tentar de novo quando tiver internet.`;
+  const what = waiting.photoCount > 0 ? `${waitingLabel(waiting)} ` : '';
+  return `${recordsSent(waiting)}Não deu para enviar ${what}agora, mas nada se perdeu. Vamos tentar de novo quando tiver internet.`;
 }
 
 /** Only photos wait, and they may take long: the records are already with the family. */

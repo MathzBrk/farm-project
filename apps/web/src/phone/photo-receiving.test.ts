@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { logger } from '@/lib/logger';
 import { sampleHerd } from '@/mock/sample-herd';
-import { ANIMAL } from '@/mock/sample-ids';
+import { ANIMAL, MEMBER } from '@/mock/sample-ids';
 
 import { aSession, aSignIn, photoFiles } from '../../test/phone-data';
 import { FakeApi } from './api.fake';
@@ -165,8 +165,7 @@ describe('Phone, receiving photos', () => {
     const slow = Promise.withResolvers<undefined>();
     api.duringReceive = () => slow.promise;
     await phone.sync();
-    await vi.waitUntil(() => api.receivedFiles.length === 1);
-    expect(phone.getSnapshot().photosHere.isReceiving).toBe(true);
+    await vi.waitUntil(() => phone.getSnapshot().photosHere.isReceiving);
 
     slow.resolve(undefined);
 
@@ -183,11 +182,13 @@ describe('Phone, receiving photos', () => {
 
     await phone.sync();
 
+    // The first one is the cover of Estrela, so the photo before it comes in its place.
+    const expected = COVERS.map((id) => (id === coverOfEstrela ? olderOfEstrela : id));
     await vi.waitFor(async () => {
-      expect(await photosHere()).toHaveLength(COVERS.length - 1);
+      expect((await photosHere()).toSorted()).toEqual(expected.toSorted());
     });
     await aWhile();
-    expect(api.receivedFiles).toHaveLength(COVERS.length);
+    expect(api.receivedFiles).toHaveLength(COVERS.length + 1);
   });
 
   it('stops after two failures of the storage in a row', async () => {
@@ -201,6 +202,39 @@ describe('Phone, receiving photos', () => {
     await aWhile();
     expect(api.receivedFiles).toHaveLength(2);
     expect(phone.getSnapshot().sending.status).toBe('sent');
+  });
+
+  it('shows the photo before one that cannot be opened, which it does not receive again', async () => {
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const api = newApi();
+    const phone = await phoneOfRosana(api);
+    api.duringReceive = () => {
+      vi.spyOn(HTMLImageElement.prototype, 'decode').mockRejectedValueOnce(new Error('Broken'));
+      return Promise.resolve();
+    };
+    await phone.markOpened(ANIMAL.mimosa);
+    await vi.waitUntil(() => phone.getSnapshot().photosHere.small.size === COVERS.length);
+
+    await phone.sync();
+
+    await aWhile();
+    expect(await photosHere()).toContain(olderOfMimosa);
+    expect(api.receivedFiles.filter((id) => id === coverOfMimosa)).toHaveLength(1);
+  });
+
+  it('receives the photos for who entered in the middle', async () => {
+    const api = newApi();
+    const junior = { id: MEMBER.junior, name: 'Junior' };
+    api.invitations.set('JUNIOR', aSignIn({ token: 'other', person: junior }));
+    const phone = await phoneOfRosana(api);
+    api.duringReceive = () => phone.signIn({ link: 'JUNIOR' });
+
+    await phone.sync();
+
+    await vi.waitFor(async () => {
+      expect((await photosHere()).toSorted()).toEqual(COVERS.toSorted());
+    });
+    expect(phone.getSnapshot().session?.person).toEqual(junior);
   });
 
   describe('on a full phone', () => {
@@ -262,6 +296,39 @@ describe('Phone, receiving photos', () => {
       await vi.waitUntil(() => api.receivedFiles.includes(olderOfMimosa));
       await aWhile();
       expect((await photosHere()).toSorted()).toEqual(COVERS.toSorted());
+    });
+
+    it('receives nothing again at the next sync', async () => {
+      const api = newApi();
+      const store = new SmallStore();
+      store.capacity = 3;
+      const phone = await phoneOfRosana(api, store);
+      await phone.sync();
+      await vi.waitUntil(() => api.receivedFiles.length === 4);
+      await aWhile();
+
+      await phone.sync();
+
+      await aWhile();
+      expect(api.receivedFiles).toHaveLength(4);
+    });
+
+    it('gives the place of the cover before to a newer one of the same animal', async () => {
+      const older = { ...herd, photos: herd.photos.filter(({ id }) => id !== coverOfMimosa) };
+      const api = newApi(older);
+      const store = new SmallStore();
+      const phone = await phoneOfRosana(api, store);
+      await phone.sync();
+      await vi.waitUntil(() => phone.getSnapshot().photosHere.small.size === COVERS.length);
+      store.capacity = COVERS.length;
+      api.files.set(coverOfMimosa, photoFiles(coverOfMimosa).full);
+      api.farm = herd;
+
+      await phone.sync();
+
+      await vi.waitFor(async () => {
+        expect((await photosHere()).toSorted()).toEqual(COVERS.toSorted());
+      });
     });
   });
 });

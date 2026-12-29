@@ -199,7 +199,7 @@ export class Phone {
       ({ id, animalId: ofAnimal, uploadedAt }) =>
         ofAnimal === animalId && uploadedAt !== null && !photosHere.small.has(id),
     );
-    if (isMissing) this.photoSync.start();
+    if (isMissing) this.photoSync.start({ isNewTry: true });
   }
 
   private async saveOpened(animalId: string): Promise<void> {
@@ -224,6 +224,7 @@ export class Phone {
     this.syncing = null;
     // Before showing, so "sending" does not blink between the records and the photos.
     if (outcome === 'done' || outcome === 'failed') this.photoSync.start({ isAsked });
+    else this.photoSync.calmDown();
     this.show({});
   }
 
