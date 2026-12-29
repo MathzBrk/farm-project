@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/App';
+import farmPicture from '@/assets/farm.jpg';
 import { type Herd, HerdContext } from '@/herd/herd-context';
 import { ANIMAL } from '@/mock/sample-ids';
 import { SampleHerd } from '@/mock/SampleHerd';
@@ -33,6 +34,33 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('11 animais · 3 pessoas usando')).toBeInTheDocument();
     const people = screen.getAllByRole('listitem').map(({ textContent }) => textContent);
     expect(people).toEqual(['RRosana (este celular)', 'JJunior', 'MMatheus']);
+  });
+
+  it('shows the picture of the app while the farm has no photo, and how to change it', () => {
+    startAt('/settings');
+
+    render(<App />, { wrapper: SampleHerd });
+
+    expect(screen.getByRole('img', { name: 'Foto da fazenda' })).toHaveAttribute(
+      'src',
+      farmPicture,
+    );
+    expect(screen.getByRole('link', { name: 'Trocar foto da fazenda' })).toHaveAttribute(
+      'href',
+      '/settings/farm-photo',
+    );
+  });
+
+  it('shows the photo of the farm', () => {
+    const farm = { name: 'Fazenda Boa Vista', cover: { photoId: 'farm', small: 'blob:small' } };
+    startAt('/settings');
+
+    render(<App />, { wrapper: withHerd({ farm }) });
+
+    expect(screen.getByRole('img', { name: 'Foto da fazenda' })).toHaveAttribute(
+      'src',
+      'blob:small',
+    );
   });
 
   it('says calmly what is waiting, without a mark on the tab', () => {
