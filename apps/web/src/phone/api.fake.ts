@@ -146,12 +146,30 @@ export class FakeApi implements SyncApi, PhotoApi {
     return Promise.resolve({ ok: true, value: { uploadedAt } });
   }
 
+  farmCoverUploadAddress(
+    token: string,
+    photoId: string,
+  ): Promise<Answers['farmCoverUploadAddress']> {
+    const problem = this.sessionProblem(token);
+    if (problem) return Promise.resolve(fail(problem));
+    if (this.farm.farmCoverId === photoId) return Promise.resolve(fail('conflict'));
+    return Promise.resolve({ ok: true, value: STORAGE + photoId });
+  }
+
+  confirmFarmCover(token: string, photoId: string): Promise<Answers['confirmFarmCover']> {
+    const problem = this.sessionProblem(token) ?? this.confirmProblems.get(photoId);
+    if (problem) return Promise.resolve(fail(problem));
+    if (!this.files.has(photoId)) return Promise.resolve(fail('conflict'));
+    this.farm = { ...this.farm, farmCoverId: photoId };
+    return Promise.resolve({ ok: true, value: { farmCoverId: photoId } });
+  }
+
   photoAddresses(token: string, photoIds: readonly string[]): Promise<Answers['photoAddresses']> {
     if (this.problem) return Promise.resolve(fail(this.problem));
     if (!this.sessions.has(token)) return Promise.resolve(fail('unauthenticated'));
     this.askedPhotos.push(photoIds);
     const value = photoIds
-      .filter((photoId) => this.photo(photoId)?.uploadedAt)
+      .filter((id) => id === this.farm.farmCoverId || this.photo(id)?.uploadedAt)
       .map((photoId) => ({ photoId, url: STORAGE + photoId }));
     return Promise.resolve({ ok: true, value });
   }
@@ -169,9 +187,11 @@ export class FakeApi implements SyncApi, PhotoApi {
 
   /** What the server answers before it looks at the file. */
   private photoProblem(token: string, photoId: string): FailureReason | null {
-    if (this.problem) return this.problem;
-    if (!this.sessions.has(token)) return 'unauthenticated';
-    return this.photo(photoId) ? null : 'failed';
+    return this.sessionProblem(token) ?? (this.photo(photoId) ? null : 'failed');
+  }
+
+  private sessionProblem(token: string): FailureReason | null {
+    return this.problem ?? (this.sessions.has(token) ? null : 'unauthenticated');
   }
 
   private photo(photoId: string) {

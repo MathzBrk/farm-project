@@ -4,6 +4,7 @@ import {
   signInResponseSchema,
 } from '@family-herd/contracts/access';
 import {
+  farmCoverUploadedResponseSchema,
   photoUploadedResponseSchema,
   photoUploadResponseSchema,
   photoUrlsResponseSchema,
@@ -70,17 +71,25 @@ export class ApiClient {
   }
 
   /** Where to send the file of a photo that the server already knows. */
-  async photoUploadAddress(token: string, photoId: string): Promise<Answer<string, PhotoFailure>> {
-    const path = `/herd/photos/${photoId}/upload`;
-    const question = { token, body: { contentType: PHOTO_TYPE } };
-    const answer = await this.ask(path, photoUploadResponseSchema, question, photoReasonOf);
-    return answer.ok ? { ok: true, value: answer.value.url } : answer;
+  photoUploadAddress(token: string, photoId: string): Promise<Answer<string, PhotoFailure>> {
+    return this.uploadAddress(token, `/herd/photos/${photoId}/upload`);
   }
 
   /** Tells the server to look at the file, which is already in the storage. */
   confirmPhoto(token: string, photoId: string): Promise<Answer<unknown, PhotoFailure>> {
     const path = `/herd/photos/${photoId}/uploaded`;
     return this.ask(path, photoUploadedResponseSchema, { token, body: {} }, photoReasonOf);
+  }
+
+  /** Where to send the file of a new photo of the farm. The server does not know it before. */
+  farmCoverUploadAddress(token: string, photoId: string): Promise<Answer<string, PhotoFailure>> {
+    return this.uploadAddress(token, `/herd/photos/farm-cover/${photoId}/upload`);
+  }
+
+  /** The server looks at the file, and it is the photo of the farm from then on. */
+  confirmFarmCover(token: string, photoId: string): Promise<Answer<unknown, PhotoFailure>> {
+    const path = `/herd/photos/farm-cover/${photoId}/uploaded`;
+    return this.ask(path, farmCoverUploadedResponseSchema, { token, body: {} }, photoReasonOf);
   }
 
   /** Where to receive the files of these photos. One without a file is left out. */
@@ -101,6 +110,12 @@ export class ApiClient {
 
   async receivePhotoFile(address: string): Promise<Answer<Blob>> {
     return callStorage(address, { method: 'GET' });
+  }
+
+  private async uploadAddress(token: string, path: string): Promise<Answer<string, PhotoFailure>> {
+    const question = { token, body: { contentType: PHOTO_TYPE } };
+    const answer = await this.ask(path, photoUploadResponseSchema, question, photoReasonOf);
+    return answer.ok ? { ok: true, value: answer.value.url } : answer;
   }
 
   private ask<T>(path: string, schema: z.ZodType<T>, question: Question): Promise<Answer<T>>;
