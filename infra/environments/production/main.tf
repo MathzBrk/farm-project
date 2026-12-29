@@ -17,10 +17,10 @@ variable "account_id" {
   type        = string
 }
 
-# No default: the address of the app is not decided yet.
 variable "app_origin" {
-  description = "Address where the family opens the app, like https://app.example.com."
+  description = "Address where the family opens the app, with https and without a final slash."
   type        = string
+  default     = "https://app.cadernodocurral.com.br"
 }
 
 module "photo_bucket" {
