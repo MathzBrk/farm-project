@@ -12,11 +12,18 @@ type OperationType =
   | 'registerWeaning'
   | 'correctInseminationFather'
   | 'registerPhoto'
+  | 'setCoverPhoto'
+  | 'voidRecord'
   | 'registerNote';
+
+type DataOf<T extends OperationType> = Extract<SyncOperation, { type: T }>['data'];
 
 /** What each operation of the screens carries, as the contracts define it. */
 export type OperationData = {
-  readonly [T in OperationType]: Extract<SyncOperation, { type: T }>['data'];
+  readonly [T in OperationType]: T extends 'voidRecord'
+    ? // The screens only undo a photo.
+      DataOf<T> & { readonly recordType: 'photo' }
+    : DataOf<T>;
 };
 
 /** One thing to record, or, with a type, that kind of it. */

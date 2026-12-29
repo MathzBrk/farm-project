@@ -146,6 +146,18 @@ describe('replay', () => {
     expect(shown).toEqual(received);
   });
 
+  it('changes nothing when the photo to delete is already gone', () => {
+    const [photo, ...others] = herd.photos;
+    const deletion = recorded({
+      type: 'voidRecord',
+      data: { recordType: 'photo', recordId: photo?.id ?? '' },
+    });
+
+    const shown = replay({ ...herd, photos: others }, [deletion], AUTHOR);
+
+    expect(shown.photos).toEqual(others);
+  });
+
   it('leaves out what is no longer possible and goes on', () => {
     const received = died(ANIMAL.boneca);
 

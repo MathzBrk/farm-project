@@ -18,5 +18,6 @@ function animalIdOf({ data }: HerdOperation, herd: PullResponse): string | undef
   if ('animalId' in data) return data.animalId;
   if ('cowId' in data) return data.cowId;
   if ('calfId' in data) return data.calfId;
+  if ('recordId' in data) return herd.photos.find(({ id }) => id === data.recordId)?.animalId;
   return herd.inseminations.find(({ id }) => id === data.inseminationId)?.cowId;
 }

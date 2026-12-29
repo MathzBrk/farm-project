@@ -53,4 +53,6 @@ const ALREADY_IN: AlreadyIn = {
   registerExit: canRepeat,
   undoExit: canRepeat,
   correctInseminationFather: canRepeat,
+  setCoverPhoto: canRepeat,
+  voidRecord: canRepeat,
 };

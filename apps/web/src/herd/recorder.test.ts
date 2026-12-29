@@ -272,6 +272,34 @@ describe('recordAll', () => {
     expect(after.notes.at(-1)).toMatchObject({ body: 'Mansa', ...byJunior });
   });
 
+  it('keeps the chosen cover after a newer photo', () => {
+    const [chosen] = herd.photos.filter(({ animalId }) => animalId === ANIMAL.estrela);
+    const choice: HerdOperation = {
+      type: 'setCoverPhoto',
+      data: { animalId: ANIMAL.estrela, photoId: chosen?.id ?? '' },
+    };
+    const newer: HerdOperation = {
+      type: 'registerPhoto',
+      data: { photoId: 'newer', animalId: ANIMAL.estrela, takenOn: TODAY },
+    };
+
+    const outcome = recordAll(herd, [choice, newer], recording);
+
+    expect(animalIn(herdOf(outcome), ANIMAL.estrela)?.coverPhotoId).toBe(chosen?.id);
+  });
+
+  it('deletes a photo', () => {
+    const [photo] = herd.photos;
+    const deletion: HerdOperation = {
+      type: 'voidRecord',
+      data: { recordType: 'photo', recordId: photo?.id ?? '' },
+    };
+
+    const outcome = recordAll(herd, [deletion], recording);
+
+    expect(herdOf(outcome).photos).toEqual(herd.photos.slice(1));
+  });
+
   it('lets an operation see the one before it', () => {
     const outcome = recordAll(herd, [insemination, pregnancyOfBoneca], recording);
 
@@ -317,6 +345,11 @@ describe('recordAll', () => {
           occurredOn: TODAY,
         },
       },
+    ],
+    ['photo to delete', { type: 'voidRecord', data: { recordType: 'photo', recordId: 'none' } }],
+    [
+      'photo to choose as cover',
+      { type: 'setCoverPhoto', data: { animalId: ANIMAL.mimosa, photoId: 'none' } },
     ],
   ])('refuses a %s that does not exist', (_, operation) => {
     const outcome = recordAll(herd, [operation], recording);

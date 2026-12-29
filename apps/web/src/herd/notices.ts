@@ -25,10 +25,13 @@ export function noticeOf({ id, operation, animal, code }: NoticeFacts, today: Lo
   return { id, title, reason: reasonOf(code, operation) };
 }
 
-/** An animal whose tag was being changed keeps the one it had. A new one stays without any. */
+/** Some reasons depend on what was recorded: a changed tag stays as it was, a new one is left out. */
 function reasonOf(code: NoticeFacts['code'], { type }: RecordedOperation): string {
   if (code === 'EAR_TAG_TAKEN' && type === 'updateAnimal') {
     return 'O número do brinco não mudou: esse número já é de outro animal.';
+  }
+  if (code === 'RECORD_NOT_FOUND' && type === 'setCoverPhoto') {
+    return 'Essa foto já tinha sido apagada.';
   }
   return REASONS[code];
 }
@@ -45,6 +48,8 @@ const TITLES: Record<HerdOperation['type'], string> = {
   registerWeaning: 'Desmamou',
   correctInseminationFather: 'Pai da cria',
   registerPhoto: 'Foto',
+  setCoverPhoto: 'Foto principal',
+  voidRecord: 'Foto apagada',
   registerNote: 'Anotação',
 };
 

@@ -49,6 +49,14 @@ const WITHOUT_A_DAY: [string, HerdOperation][] = [
     'Mudança nos dados · Boneca · 12/12',
     { type: 'updateAnimal', data: { animalId: 'cow', changes: { name: 'Lua' } } },
   ],
+  [
+    'Foto principal · Boneca · 12/12',
+    { type: 'setCoverPhoto', data: { animalId: 'cow', photoId: 'p' } },
+  ],
+  [
+    'Foto apagada · Boneca · 12/12',
+    { type: 'voidRecord', data: { recordType: 'photo', recordId: 'p' } },
+  ],
 ];
 
 describe('noticeOf', () => {
@@ -103,6 +111,17 @@ describe('noticeOf', () => {
     );
 
     expect(notice.reason).toBe('O número do brinco não mudou: esse número já é de outro animal.');
+  });
+
+  it('says that the photo chosen as the main one is gone', () => {
+    const choice = recorded({ type: 'setCoverPhoto', data: { animalId: 'cow', photoId: 'p' } });
+
+    const notice = noticeOf(
+      { id: 7, operation: choice, animal: 'Boneca', code: 'RECORD_NOT_FOUND' },
+      TODAY,
+    );
+
+    expect(notice.reason).toBe('Essa foto já tinha sido apagada.');
   });
 
   it.each(WITH_A_DAY)('shows the day it happened: %s', (title, operation) => {
