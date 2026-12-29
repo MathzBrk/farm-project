@@ -87,6 +87,7 @@ const actionsOf = (phone: Phone) => ({
   readPhoto: phone.readPhoto.bind(phone),
   check: phone.check.bind(phone),
   record: phone.record.bind(phone),
+  setFarmCover: phone.setFarmCover.bind(phone),
 });
 
 /** When the app opens, comes back to the screen or gets the internet back. */

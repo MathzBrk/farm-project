@@ -22,5 +22,6 @@ export const aHerd = (herd: Partial<Herd> = {}): Herd => ({
   readPhoto: () => Promise.resolve(null),
   check: () => null,
   record: () => Promise.resolve(null),
+  setFarmCover: () => Promise.resolve(null),
   ...herd,
 });

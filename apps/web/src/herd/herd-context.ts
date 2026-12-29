@@ -28,11 +28,11 @@ export interface Sending extends Waiting {
   readonly status: 'waiting' | 'sending' | 'sent' | 'failed' | 'signed-out' | 'not-received';
 }
 
-/**
- * Why nothing was saved: a rule of the herd, a phone that is too full for the photo, or one that
- * could not write.
- */
-export type RecordProblem = HerdErrorCode | 'NO_SPACE_FOR_PHOTO' | 'NOT_SAVED';
+/** Why this phone saved nothing: it is too full for the photo, or it could not write. */
+type PhoneProblem = 'NO_SPACE_FOR_PHOTO' | 'NOT_SAVED';
+
+/** Why nothing was saved: a rule of the herd, or this phone. */
+export type RecordProblem = HerdErrorCode | PhoneProblem;
 
 /**
  * Everything a screen reads and records. `PhoneHerd` provides it in the app of the family, and
@@ -78,6 +78,8 @@ export interface Herd {
     operations: readonly HerdOperation[],
     photos?: ReadonlyMap<string, PhotoFiles>,
   ) => Promise<RecordProblem | null>;
+  /** Changes the cover of the farm, or nothing. It ends when the phone has written it. */
+  readonly setFarmCover: (photoId: string, files: PhotoFiles) => Promise<PhoneProblem | null>;
 }
 
 export const HerdContext = createContext<Herd | null>(null);

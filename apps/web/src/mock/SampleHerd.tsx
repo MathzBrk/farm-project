@@ -28,7 +28,8 @@ const FIRST_PHOTOS: SamplePhotos = {
 export function SampleHerd({ children }: { readonly children: ReactNode }) {
   const today = useToday();
   const [data, setData] = useState(() => sampleHerd(today));
-  const [photos, setPhotos] = useState(FIRST_PHOTOS);
+  const { small, readPhoto, keepPhotos } = useSamplePhotos();
+  const [farmCoverId, setFarmCoverId] = useState<string | null>(null);
   const [recentIds, setRecentIds] = useState<readonly string[]>([
     ANIMAL.estrela,
     ANIMAL.mimosa,
@@ -39,15 +40,6 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
   const markOpened = useCallback((animalId: string) => {
     setRecentIds((ids) => withRecent(ids, animalId));
   }, []);
-
-  const { files } = photos;
-  const readPhoto = useCallback(
-    (photoId: string) => {
-      const file = files.get(photoId);
-      return file ? Promise.resolve(file) : readSamplePhoto(photoId);
-    },
-    [files],
-  );
 
   const herd = useMemo<Herd>(() => {
     const member = data.members.find(({ id }) => id === MEMBER.rosana);
@@ -61,7 +53,7 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
     return {
       ...readHerd(data, {
         today,
-        photosHere: { small: photos.small, isReceiving: false, farmCoverId: null },
+        photosHere: { small, isReceiving: false, farmCoverId },
         recentIds,
       }),
       markOpened,
@@ -82,18 +74,52 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
         // One for each save, as the person sees it, and one for each photo.
         const hasMore = operations.some(({ type }) => type !== 'registerPhoto');
         addWaiting({ count: hasMore ? 1 : 0, photoCount: chosen.size });
-        // Here and not in the updater, which must be pure: React may run it twice.
-        const small = [...chosen].map(addressOf);
-        setPhotos((known) => ({
-          small: new Map([...known.small, ...small]),
-          files: new Map([...known.files, ...[...chosen].map(fileOf)]),
-        }));
+        keepPhotos(chosen);
+        return Promise.resolve(null);
+      },
+      setFarmCover: (photoId, files) => {
+        keepPhotos(new Map([[photoId, files]]));
+        setFarmCoverId(photoId);
+        addWaiting({ count: 0, photoCount: 1 });
         return Promise.resolve(null);
       },
     };
-  }, [data, photos, today, recentIds, markOpened, readPhoto, sending, addWaiting, sendNow]);
+  }, [
+    data,
+    small,
+    farmCoverId,
+    today,
+    recentIds,
+    markOpened,
+    readPhoto,
+    keepPhotos,
+    sending,
+    addWaiting,
+    sendNow,
+  ]);
 
   return <HerdContext value={herd}>{children}</HerdContext>;
+}
+
+/** The photos of the sample, and those chosen since the app was opened. */
+function useSamplePhotos() {
+  const [{ small, files }, setPhotos] = useState(FIRST_PHOTOS);
+  const readPhoto = useCallback(
+    (photoId: string) => {
+      const file = files.get(photoId);
+      return file ? Promise.resolve(file) : readSamplePhoto(photoId);
+    },
+    [files],
+  );
+  const keepPhotos = useCallback((chosen: ReadonlyMap<string, PhotoFiles>) => {
+    // Here and not in the updater, which must be pure: React may run it twice.
+    const addresses = [...chosen].map(addressOf);
+    setPhotos((known) => ({
+      small: new Map([...known.small, ...addresses]),
+      files: new Map([...known.files, ...[...chosen].map(fileOf)]),
+    }));
+  }, []);
+  return { small, readPhoto, keepPhotos };
 }
 
 const addressOf = ([id, files]: [string, PhotoFiles]): [string, string] => [
