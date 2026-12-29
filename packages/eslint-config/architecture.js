@@ -220,7 +220,7 @@ function apiZones() {
     layer('http', 'infrastructure', 'http must not import infrastructure; call a use case'),
     {
       target: './src/modules/*/http/**/*',
-      from: './src/platform/database.ts',
+      from: ['./src/platform/database.ts', './src/platform/request-database.ts'],
       message: msg('ARCH-03', 'http must not use the database; call a use case', DOCS.backend),
     },
   ];
