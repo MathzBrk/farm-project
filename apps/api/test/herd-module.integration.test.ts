@@ -10,9 +10,9 @@ import {
 } from '../src/modules/herd/herd.module';
 import { Database } from '../src/platform/database';
 import { truncateAll } from './helpers/db';
-import { aNewAnimal, aNewCalf, anOperation, contextOf } from './helpers/herd';
+import { aNewAnimal, aNewCalf, anOperation, contextOf, REGISTERED_AT } from './helpers/herd';
 import { createMemoryLogger } from './helpers/memory-logger';
-import { insertMember, type Member } from './helpers/records';
+import { insertMember, insertRow, type Member } from './helpers/records';
 
 describe('createHerdModule (integration)', () => {
   const database = new Database(
@@ -137,4 +137,25 @@ describe('createHerdModule (integration)', () => {
       coverPhotoId: herd.photos[0]?.id,
     });
   });
+
+  // The list comes from the module: a new operation that forgets processOnce fails here.
+  it.each(Object.keys(createHerdModule({ database }).operations) as SyncOperation['type'][])(
+    'answers a %s that was already processed with its first outcome',
+    async (type) => {
+      const id = randomUUID();
+      const outcome = { status: 'rejected', code: 'HAS_LINKED_RECORDS' };
+      await insertRow(database, 'processed_operations', { farm_id: member.farmId, id, outcome });
+      const handle = createHerdModule({ database }).operations[type] as (
+        operation: unknown,
+        context: OperationContext,
+      ) => Promise<OperationOutcome>;
+
+      const result = await handle(
+        { id, type, registeredAt: REGISTERED_AT, data: {} },
+        contextOf(member),
+      );
+
+      expect(result).toEqual(outcome);
+    },
+  );
 });

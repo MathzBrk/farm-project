@@ -36,8 +36,9 @@ export async function findRecord(
 }
 
 /**
- * What to answer when an insert saved nothing because the id is in use: the same operation
- * was saved by another request in the meantime, or the id belongs to another farm.
+ * What to answer when an insert saved nothing because the id is in use: another operation saved
+ * the same record in the meantime, or the id belongs to another farm. The same operation sent
+ * twice does not get here, because of `processOnce`.
  */
 export async function unsavedOutcome(
   tx: Pick<Database, 'query'>,
