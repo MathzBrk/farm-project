@@ -153,7 +153,7 @@ describe('Phone.sync', () => {
 
     await phone.sync();
 
-    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0 });
+    expect(phone.getSnapshot().sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
     expect(nameOfMimosa(api)).toBe('Certo');
   });
 
