@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 
 import { AnimalPhoto } from '@/components/AnimalPhoto';
 import { BackButton } from '@/components/BackButton';
@@ -39,12 +39,17 @@ function Profile({ animal }: { readonly animal: AnimalView }) {
         <Badge variant="outline">{tagLabel(records.animal)}</Badge>
       </div>
       {cover ? (
-        <AnimalPhoto
-          key={cover.photoId}
-          photo={cover}
-          alt={`Foto de ${label}`}
-          className={photoLook}
-        />
+        <Link
+          to={`/animals/${id}/photos/${cover.photoId}`}
+          className="rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <AnimalPhoto
+            key={cover.photoId}
+            photo={cover}
+            alt={`Foto de ${label}`}
+            className={photoLook}
+          />
+        </Link>
       ) : (
         <CowDrawing
           role="img"

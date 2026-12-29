@@ -27,6 +27,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",
+    "react-zoom-pan-pinch": "catalog:",
     "sonner": "catalog:",
     "tailwindcss": "catalog:",
     "zod": "catalog:"

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { animalViews } from '@/herd/animal-view';
@@ -21,11 +22,13 @@ function historyWithoutThePhoto(uploadedAt: string | null, isReceiving: boolean)
   const views = animalViews({ ...farm, photos }, { small: new Map(), isReceiving }, '2026-12-14');
   return (
     <HerdContext value={aHerd()}>
-      {views
-        .filter(({ id }) => id === ANIMAL.morena)
-        .map((animal) => (
-          <HistoryTab key={animal.id} animal={animal} />
-        ))}
+      <MemoryRouter>
+        {views
+          .filter(({ id }) => id === ANIMAL.morena)
+          .map((animal) => (
+            <HistoryTab key={animal.id} animal={animal} />
+          ))}
+      </MemoryRouter>
     </HerdContext>
   );
 }
@@ -43,5 +46,6 @@ describe('HistoryTab, with a photo that is not here', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.getByText('01/06/2026 · Rosana')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
