@@ -1,6 +1,8 @@
 import type { HerdErrorCode, LocalDate } from '@family-herd/domain/herd';
 import { createContext, use } from 'react';
 
+import type { PhotoFiles } from '@/lib/reduce-image';
+
 import type { AnimalView } from './animal-view';
 import type { Notice } from './notices';
 import type { HerdOperation } from './operations';
@@ -58,11 +60,11 @@ export interface Herd {
   readonly check: (operations: readonly HerdOperation[]) => HerdErrorCode | null;
   /**
    * Saves all of them or, when one is refused, none. It ends when the phone has written them.
-   * `photos` has the file of each photo id.
+   * `photos` has the files of each photo id.
    */
   readonly record: (
     operations: readonly HerdOperation[],
-    photos?: ReadonlyMap<string, File>,
+    photos?: ReadonlyMap<string, PhotoFiles>,
   ) => Promise<RecordProblem | null>;
 }
 

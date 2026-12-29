@@ -89,7 +89,7 @@ describe('NewAnimalForm', () => {
     fireEvent.change(screen.getByLabelText('Da galeria'), {
       target: { files: [new File(['calf'], 'calf.jpg', { type: 'image/jpeg' })] },
     });
-    fireEvent.click(screen.getByRole('button', { name: goOn }));
+    fireEvent.click(await screen.findByRole('button', { name: goOn }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Lua' } });
     fireEvent.click(screen.getByRole('button', { name: goOn }));
     fireEvent.click(screen.getByRole('radio', { name: 'Fêmea' }));

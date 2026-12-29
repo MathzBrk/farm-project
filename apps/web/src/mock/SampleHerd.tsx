@@ -6,6 +6,7 @@ import { readHerd, withRecent } from '@/herd/herd-reading';
 import type { HerdOperation } from '@/herd/operations';
 import { recordAll } from '@/herd/recorder';
 import { useToday } from '@/herd/use-today';
+import type { PhotoFiles } from '@/lib/reduce-image';
 
 import { sampleHerd } from './sample-herd';
 import { ANIMAL, MEMBER } from './sample-ids';
@@ -67,8 +68,8 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
   return <HerdContext value={herd}>{children}</HerdContext>;
 }
 
-const urlsOf = (photos: ReadonlyMap<string, File>) =>
-  [...photos].map(([id, file]): [string, PhotoUrls] => {
-    const url = URL.createObjectURL(file);
-    return [id, { full: url, small: url }];
-  });
+const urlsOf = (photos: ReadonlyMap<string, PhotoFiles>) =>
+  [...photos].map(([id, { full, small }]): [string, PhotoUrls] => [
+    id,
+    { full: URL.createObjectURL(full), small: URL.createObjectURL(small) },
+  ]);

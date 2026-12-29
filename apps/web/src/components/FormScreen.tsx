@@ -1,8 +1,9 @@
-import { type MouseEvent, type ReactNode, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useRef, useState } from 'react';
 
 import type { AnimalView } from '@/herd/animal-view';
 
 import { FormHeader } from './FormHeader';
+import { PhotoPreparing } from './photo-preparing';
 import { type Step, StepBar } from './StepBar';
 import { Button } from './ui/button';
 
@@ -28,8 +29,9 @@ interface FormScreenProps {
 
 /** A form about one animal, without the tabs: only the questions, "Salvar" and the way out. */
 export function FormScreen(props: FormScreenProps) {
-  const { animal, title, onClose, onSave, problem, step, onBack, children } = props;
-  const { isBusy, submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
+  const { animal, title, onClose, onSave, step, onBack, children } = props;
+  const { submitLabel = 'Salvar', caption = animal?.label ?? '' } = props;
+  const { isBusy, obstacle, setIsPreparing } = useObstacle(props);
   const { ignoreDoubleTap, forgetTap } = useDoubleTapGuard();
   return (
     <main className="mx-auto min-h-dvh max-w-lg">
@@ -37,7 +39,7 @@ export function FormScreen(props: FormScreenProps) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (problem === null) onSave();
+          if (obstacle === null) onSave();
         }}
         onChange={forgetTap}
         className="flex min-h-dvh flex-col gap-3.5 px-5 pt-5 pb-6"
@@ -50,33 +52,44 @@ export function FormScreen(props: FormScreenProps) {
         />
         {step && <StepBar {...step} />}
         <fieldset disabled={isBusy} className="contents">
-          {children}
+          <PhotoPreparing value={setIsPreparing}>{children}</PhotoPreparing>
         </fieldset>
         <div className="mt-auto flex gap-2.5">
-          {onBack && (
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={isBusy}
-              onClick={onBack}
-              className="px-6.5"
-            >
-              Voltar
-            </Button>
-          )}
+          {onBack && <StepBackButton isBusy={isBusy} onBack={onBack} />}
           <Button
             type="submit"
             size="lg"
-            disabled={problem !== null}
+            disabled={obstacle !== null}
             onClick={ignoreDoubleTap}
             className="flex-1"
           >
-            {problem ?? submitLabel}
+            {obstacle ?? submitLabel}
           </Button>
         </div>
       </form>
     </main>
   );
+}
+
+interface StepBackButtonProps {
+  readonly isBusy: boolean;
+  readonly onBack: () => void;
+}
+
+const StepBackButton = ({ isBusy, onBack }: StepBackButtonProps) => (
+  <Button variant="outline" size="lg" disabled={isBusy} onClick={onBack} className="px-6.5">
+    Voltar
+  </Button>
+);
+
+/** While a photo is prepared, saving would leave it out and an answer given now could be lost. */
+function useObstacle({ isBusy, problem }: Pick<FormScreenProps, 'isBusy' | 'problem'>) {
+  const [isPreparing, setIsPreparing] = useState(false);
+  return {
+    isBusy: isBusy || isPreparing,
+    obstacle: isPreparing ? 'Preparando a foto…' : problem,
+    setIsPreparing,
+  };
 }
 
 const DOUBLE_TAP_MS = 400;

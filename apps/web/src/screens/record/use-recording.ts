@@ -49,7 +49,7 @@ export function useSaving(saving: Saving) {
   ];
   const save = async () => {
     setIsBusy(true);
-    const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.file])));
+    const problem = await record(all, new Map(photos.map(({ photo }) => [photo.id, photo.files])));
     if (problem === null) {
       if (!nextScreenSaysIt || !isOnScreen.current) toast.success(message);
       if (isOnScreen.current) leave();

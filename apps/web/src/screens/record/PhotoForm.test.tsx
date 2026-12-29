@@ -25,13 +25,14 @@ describe('PhotoForm', () => {
     expect(screen.getByRole('button', { name: 'Escolha a foto' })).toBeDisabled();
   });
 
-  it('shows the photo before saving', () => {
+  it('shows the photo before saving', async () => {
     startAt(`/animals/${ANIMAL.morena}/record/photo`);
     render(<App />, { wrapper: SampleHerd });
 
     fireEvent.change(screen.getByLabelText('Da galeria'), { target: { files: [photo] } });
 
-    expect(screen.getByRole('img', { name: 'Foto escolhida' })).toHaveAttribute('src', 'blob:cow');
+    const preview = await screen.findByRole('img', { name: 'Foto escolhida' });
+    expect(preview).toHaveAttribute('src', 'blob:cow');
     expect(screen.getByLabelText('Tirar outra')).toBeInTheDocument();
   });
 
@@ -41,7 +42,7 @@ describe('PhotoForm', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Foto' }));
     fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
 
     const cover = await screen.findByRole('img', { name: 'Foto de Morena' });
     expect(cover).toHaveAttribute('src', 'blob:cow');
@@ -52,7 +53,7 @@ describe('PhotoForm', () => {
     render(<App />, { wrapper: SampleHerd });
     fireEvent.change(screen.getByLabelText('Tirar foto'), { target: { files: [photo] } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
 
     expect(await screen.findByText('Pegou')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Foto de Estrela' })).toHaveAttribute('src', 'blob:cow');
@@ -68,7 +69,7 @@ describe('PhotoForm', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Ontem' }));
     fireEvent.change(screen.getByLabelText(source), { target: { files: [photo] } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
 
     expect(
       await screen.findByRole('img', { name: `Foto de Estrela em ${date}` }),

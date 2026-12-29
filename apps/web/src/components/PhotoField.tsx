@@ -1,17 +1,19 @@
 import { cn } from 'cn';
 import { Camera, Images, type LucideIcon } from 'lucide-react';
-import { useCallback } from 'react';
+import { use, useCallback, useState } from 'react';
 
 import { useHerd } from '@/herd/herd-context';
 import { newId } from '@/lib/new-id';
+import { type PhotoFiles, preparePhoto } from '@/lib/reduce-image';
 
 import { CowDrawing } from './CowDrawing';
+import { PhotoPreparing } from './photo-preparing';
 import { Button } from './ui/button';
 
 /** A photo not saved yet. */
 export interface ChosenPhoto {
   readonly id: string;
-  readonly file: File;
+  readonly files: PhotoFiles;
   /** Taken now, so its day is known. One from the gallery can be of any day. */
   readonly isFromCamera: boolean;
 }
@@ -30,10 +32,8 @@ interface PhotoFieldProps {
  */
 export function PhotoField({ legend, large = false, value, onChange }: PhotoFieldProps) {
   const { takesPhotos } = useHerd();
+  const { hasFailed, choose } = useChoice(onChange);
   if (!takesPhotos) return null;
-  const choose = (file: File, isFromCamera: boolean) => {
-    onChange({ id: newId(), file, isFromCamera });
-  };
   return (
     <fieldset>
       <legend
@@ -45,15 +45,9 @@ export function PhotoField({ legend, large = false, value, onChange }: PhotoFiel
         {legend}
       </legend>
       <div className="flex flex-col gap-2.5">
-        {large && (
-          <p className="-mt-2 pb-1 text-lg text-muted-foreground">
-            Tire na hora ou escolha uma que já está no celular.
-          </p>
-        )}
-        {large && !value && (
-          <CowDrawing aria-hidden className="h-62.5 w-full rounded-xl object-cover" />
-        )}
-        {value && <Preview file={value.file} />}
+        {large && <LargeIntro hasPhoto={value !== null} />}
+        {value && <Preview file={value.files.full} />}
+        {hasFailed && <CannotOpen />}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2.5">
           <PhotoButton
             label={value ? 'Tirar outra' : 'Tirar foto'}
@@ -69,7 +63,37 @@ export function PhotoField({ legend, large = false, value, onChange }: PhotoFiel
   );
 }
 
-function Preview({ file }: { readonly file: File }) {
+const LargeIntro = ({ hasPhoto }: { readonly hasPhoto: boolean }) => (
+  <>
+    <p className="-mt-2 pb-1 text-lg text-muted-foreground">
+      Tire na hora ou escolha uma que já está no celular.
+    </p>
+    {!hasPhoto && <CowDrawing aria-hidden className="h-62.5 w-full rounded-xl object-cover" />}
+  </>
+);
+
+const CannotOpen = () => (
+  <p role="alert" className="text-lg font-semibold text-destructive-foreground">
+    Não deu para abrir essa foto. Escolha outra.
+  </p>
+);
+
+/** Prepares the photo at once: it is known now if it opens, and saving does not wait for it. */
+function useChoice(onChange: PhotoFieldProps['onChange']) {
+  const setIsPreparing = use(PhotoPreparing);
+  const [hasFailed, setHasFailed] = useState(false);
+  const choose = async (file: File, isFromCamera: boolean) => {
+    setHasFailed(false);
+    setIsPreparing(true);
+    const files = await preparePhoto(file);
+    setIsPreparing(false);
+    if (files) onChange({ id: newId(), files, isFromCamera });
+    else setHasFailed(true);
+  };
+  return { hasFailed, choose };
+}
+
+function Preview({ file }: { readonly file: Blob }) {
   // The browser keeps the file in memory until its address is released.
   const show = useCallback(
     (image: HTMLImageElement) => {
@@ -90,7 +114,7 @@ interface PhotoButtonProps {
   /** The main action of a step. */
   readonly filled?: boolean;
   readonly fromCamera: boolean;
-  readonly onChoose: (file: File, isFromCamera: boolean) => void;
+  readonly onChoose: (file: File, isFromCamera: boolean) => Promise<void>;
 }
 
 function PhotoButton(props: PhotoButtonProps) {
@@ -113,7 +137,7 @@ function PhotoButton(props: PhotoButtonProps) {
           {...(fromCamera && { capture: 'environment' })}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) onChoose(file, fromCamera);
+            if (file) void onChoose(file, fromCamera);
             // Choosing the same photo again must count as a new choice.
             event.target.value = '';
           }}
