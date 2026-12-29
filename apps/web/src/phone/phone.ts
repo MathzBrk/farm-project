@@ -16,7 +16,7 @@ import type { PhotoFiles } from '@/lib/reduce-image';
 import type { FailureReason } from './api-client';
 import { exchange, type ExchangeOutcome, type SyncApi } from './exchange';
 import { oneTabAtATime } from './one-tab';
-import type { PhoneData, PhoneSession, PhoneStore, StoredNotice } from './phone-store';
+import type { PhoneData, PhoneSession, PhoneStore, StoredNotice, StoredPhoto } from './phone-store';
 import type { PhotoApi } from './photo-exchange';
 import { PhotoSync } from './photo-sync';
 import { shownHerd } from './shown-herd';
@@ -79,7 +79,7 @@ export class Phone {
     this.now = now;
     this.smallPhotos = new SmallPhotos(store);
     const refresh = () => this.refresh();
-    const discard = (photoId: string) => this.discardPhoto(photoId);
+    const discard = (photo: StoredPhoto) => this.discardPhoto(photo);
     this.photoSync = new PhotoSync({ store, api, refresh, discard }, () => {
       this.showPhotoSync();
     });
@@ -242,9 +242,16 @@ export class Phone {
     }
   }
 
-  /** Nobody did anything wrong, so nobody is told: the photo leaves as if deleted. */
-  private async discardPhoto(photoId: string): Promise<void> {
-    logger.error('The server refused the file of a photo', { photoId });
+  /**
+   * Nobody did anything wrong, so nobody is told: the photo leaves as if deleted. The one of the
+   * farm has no record to undo, and the one before it shows again.
+   */
+  private async discardPhoto({ id: photoId, isFarmCover }: StoredPhoto): Promise<void> {
+    logger.error('The server refused the file of a photo', { photoId, isFarmCover });
+    if (isFarmCover) {
+      await withRoom(this.store, () => this.store.removeFarmCover(photoId));
+      return;
+    }
     await this.record([{ type: 'voidRecord', data: { recordType: 'photo', recordId: photoId } }]);
   }
 
