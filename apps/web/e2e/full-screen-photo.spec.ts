@@ -104,3 +104,43 @@ test('two more taps show the whole photo again', async ({ page }) => {
 
   await expect(photo).toBeInViewport({ ratio: 1 });
 });
+
+test('an older photo becomes the main one', async ({ page }) => {
+  await page.goto(`${ESTRELA}?tab=history`);
+  await page.getByRole('link', { name: 'Foto de Estrela em 08/09/2024' }).click();
+
+  await page.getByRole('button', { name: 'Usar como foto principal' }).click();
+
+  await expect(page.getByText('Foto principal trocada')).toBeVisible();
+  await page.getByRole('link', { name: 'Foto de Estrela', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '08/09/2024' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Voltar a usar a mais recente' })).toBeVisible();
+});
+
+test('a deleted photo gives its place to the next one', async ({ page }) => {
+  await page.goto(`${ESTRELA}?tab=history`);
+  await page.getByRole('link', { name: 'Foto de Estrela', exact: true }).click();
+  await page.getByRole('button', { name: 'Apagar foto' }).click();
+  await expect(page.getByText('Ela some para toda a família.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Apagar foto' }).click();
+
+  await expect(page.getByText('Foto apagada')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Foto de Estrela em 13/12/2026' })).toBeHidden();
+  await page.getByRole('link', { name: 'Foto de Estrela', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '08/09/2024' })).toBeVisible();
+});
+
+test('two quick taps on "Apagar foto" do not delete it', async ({ page }) => {
+  await page.goto(ESTRELA);
+  await page.getByRole('link', { name: 'Foto de Estrela' }).click();
+  const button = await page.getByRole('button', { name: 'Apagar foto' }).boundingBox();
+  const x = (button?.x ?? 0) + (button?.width ?? 0) / 2;
+  const y = (button?.y ?? 0) + (button?.height ?? 0) / 2;
+
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+
+  await expect(page.getByText('Ela some para toda a família.')).toBeHidden();
+  await expect(page.getByRole('heading', { name: '13/12/2026' })).toBeVisible();
+});
