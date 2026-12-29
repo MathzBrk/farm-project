@@ -33,11 +33,7 @@ export const UNKNOWN_MOTHER = 'unknown';
 
 export type NewAnimalStep = 'photo' | 'name' | 'sexAndBreed' | 'origin';
 
-const STEPS: readonly NewAnimalStep[] = ['photo', 'name', 'sexAndBreed', 'origin'];
-
-/** The photo is a step of its own: without photos there is nothing to ask in it. */
-export const stepsOf = (takesPhotos: boolean) =>
-  STEPS.filter((step) => takesPhotos || step !== 'photo');
+export const STEPS: readonly NewAnimalStep[] = ['photo', 'name', 'sexAndBreed', 'origin'];
 
 interface Facts {
   readonly step: NewAnimalStep;

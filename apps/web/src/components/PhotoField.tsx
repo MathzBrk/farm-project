@@ -2,7 +2,6 @@ import { cn } from 'cn';
 import { Camera, Images, type LucideIcon } from 'lucide-react';
 import { use, useCallback, useState } from 'react';
 
-import { useHerd } from '@/herd/herd-context';
 import { newId } from '@/lib/new-id';
 import { type PhotoFiles, preparePhoto } from '@/lib/reduce-image';
 
@@ -26,14 +25,9 @@ interface PhotoFieldProps {
   readonly onChange: (photo: ChosenPhoto) => void;
 }
 
-/**
- * Takes a photo now or picks one that is already on the phone, and shows it before saving. Not
- * there at all while the app goes without photos.
- */
+/** Takes a photo now or picks one that is already on the phone, and shows it before saving. */
 export function PhotoField({ legend, large = false, value, onChange }: PhotoFieldProps) {
-  const { takesPhotos } = useHerd();
   const { hasFailed, choose } = useChoice(onChange);
-  if (!takesPhotos) return null;
   return (
     <fieldset>
       <legend

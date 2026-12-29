@@ -16,16 +16,15 @@ import {
   newAnimalOperations,
   type NewAnimalStep,
   NO_ANSWERS,
-  stepsOf,
+  STEPS,
 } from './new-animal';
 import { OriginStep } from './OriginStep';
 import { SexAndBreedStep } from './SexAndBreedStep';
 
 /** "Novo animal", one question at a time. Only the sex and how it came to be here are required. */
 export function NewAnimalForm() {
-  const steps = stepsOf(useHerd().takesPhotos);
   const [index, setIndex] = useState(0);
-  const step = steps[index] ?? 'origin';
+  const step = STEPS[index] ?? 'origin';
   const { answers, change, tagOwner, saving } = useNewAnimal(step);
   const isLast = step === 'origin';
   const goOn = () => {
@@ -38,7 +37,7 @@ export function NewAnimalForm() {
   return (
     <FormScreen
       title="Animal novo"
-      step={{ current: index + 1, count: steps.length }}
+      step={{ current: index + 1, count: STEPS.length }}
       isBusy={saving.isBusy}
       problem={saving.problem}
       noSpace={isLast ? saving.noSpace : null}

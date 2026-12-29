@@ -81,7 +81,6 @@ function HerdOfPhone(props: PhoneHerdProps & { readonly state: FullState }) {
 }
 
 const actionsOf = (phone: Phone) => ({
-  takesPhotos: false,
   sendNow: () => void phone.sync({ isAsked: true }),
   dismissNotice: (noticeId: number) => void phone.dismiss(noticeId),
   markOpened: (animalId: string) => void phone.markOpened(animalId),

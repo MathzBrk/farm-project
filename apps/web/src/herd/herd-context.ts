@@ -53,9 +53,6 @@ export interface Herd {
   /** Who registered something, from the id in the record. */
   readonly memberName: (memberId: string) => string;
 
-  /** False hides the camera, the gallery and everything that leads to them. */
-  readonly takesPhotos: boolean;
-
   readonly sending: Sending;
   /** What was not accepted as it was recorded, until the person reads it. */
   readonly notices: readonly Notice[];
