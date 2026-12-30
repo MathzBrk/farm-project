@@ -96,6 +96,7 @@ describe('createHerdModule (integration)', () => {
         notedOn: '2025-10-21',
       }),
       anOperation('updateNote', { noteId, body: 'Pariu bem, sem ajuda', notedOn: '2025-10-21' }),
+      anOperation('renameFarm', { name: 'Sítio Novo' }),
     ];
   }
 

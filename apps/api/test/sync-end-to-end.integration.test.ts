@@ -130,6 +130,21 @@ describe('sync from sign-in to pull (integration)', () => {
     expect(response.text).not.toContain(`/farm/${cover}`);
   });
 
+  it('gives the new name of the farm to the whole family', async () => {
+    const maria = await insertMember(server.database);
+    const anaPhone = await signedIn(server, await insertRelative(maria));
+    const mariaPhone = await signedIn(server, maria);
+    const rename = anOperation('renameFarm', { name: ' Sítio Novo ' });
+
+    const response = await request(server.app)
+      .post(PUSH)
+      .set('Authorization', mariaPhone)
+      .send({ operations: [rename] });
+
+    expect(response.body).toEqual(appliedAll([rename]));
+    expect((await pulled(anaPhone)).farm).toEqual({ id: maria.farmId, name: 'Sítio Novo' });
+  });
+
   it('refuses a record about an animal of another farm', async () => {
     const neighbour = await signedIn(server, await insertMember(server.database));
     const animal = anOperation('registerAnimal', aNewAnimal());

@@ -39,6 +39,7 @@ export class FakeHerd {
       registerNote: this.handlerOf('registerNote'),
       updateNote: this.handlerOf('updateNote'),
       voidRecord: this.handlerOf('voidRecord'),
+      renameFarm: this.handlerOf('renameFarm'),
     };
   }
 

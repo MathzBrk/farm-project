@@ -62,6 +62,7 @@ const data: { [T in SyncOperation['type']]: Extract<SyncOperation, { type: T }>[
   registerNote: { noteId: randomUUID(), animalId: randomUUID(), body: 'Vacinada', notedOn: DAY },
   updateNote: { noteId: randomUUID(), body: 'Vacinada', notedOn: DAY },
   voidRecord: { recordType: 'note', recordId: randomUUID() },
+  renameFarm: { name: 'Sítio Novo' },
 };
 
 const oneOfEachType = Object.entries(data).map(([type, content]) => ({
