@@ -1,4 +1,4 @@
-import { Camera } from 'lucide-react';
+import { Camera, PencilLine } from 'lucide-react';
 import { useRef } from 'react';
 import { Link } from 'react-router';
 
@@ -26,7 +26,7 @@ export function SettingsScreen() {
       <SendingCard />
       <section className="flex flex-col gap-1.5 rounded-lg border p-4">
         <FarmPhoto alt="Foto da fazenda" className="mb-2 h-40 w-full rounded-lg object-cover" />
-        <h2 className="text-3xl font-semibold">{farm.name}</h2>
+        <h2 className="text-3xl font-semibold wrap-anywhere">{farm.name}</h2>
         <p className="text-lg text-muted-foreground">
           {animalCount(onFarm.length)} ·{' '}
           {members.length === 1 ? '1 pessoa usando' : `${String(members.length)} pessoas usando`}
@@ -35,6 +35,12 @@ export function SettingsScreen() {
           <Link to="/settings/farm-photo">
             <Camera aria-hidden />
             Trocar foto da fazenda
+          </Link>
+        </Button>
+        <Button asChild variant="outline" className="mt-1">
+          <Link to="/settings/farm-name">
+            <PencilLine aria-hidden />
+            Trocar nome da fazenda
           </Link>
         </Button>
       </section>

@@ -169,6 +169,7 @@ const RECORDERS: Recorders = {
         notes: [...herd.notes, note],
       })),
     ),
+  renameFarm: (herd, { name }) => done({ ...herd, farm: { ...herd.farm, name } }),
 };
 
 const done = (herd: PullResponse): Outcome => ({ ok: true, value: herd });

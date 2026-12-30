@@ -158,6 +158,14 @@ describe('replay', () => {
     expect(shown.photos).toEqual(others);
   });
 
+  it('keeps the name of the farm typed on this phone over the one received', () => {
+    const rename = recorded({ type: 'renameFarm', data: { name: 'Sítio Novo' } });
+
+    const shown = replay(herd, [rename], AUTHOR);
+
+    expect(shown).toEqual({ ...herd, farm: { ...herd.farm, name: 'Sítio Novo' } });
+  });
+
   it('leaves out what is no longer possible and goes on', () => {
     const received = died(ANIMAL.boneca);
 

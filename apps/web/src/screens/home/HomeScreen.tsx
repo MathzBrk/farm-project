@@ -84,7 +84,7 @@ function Greeting() {
       </Link>
       {/* The family may choose a very light photo: this shade grows with the text. */}
       <div className="relative bg-linear-to-t from-black/65 via-black/55 via-60% to-transparent px-5 pt-20 pb-11">
-        <p className="text-md">
+        <p className="text-md wrap-anywhere">
           {weekdayAndDay(today)} · {farm.name}
         </p>
         <h1 className="text-8xl font-bold tracking-tight">

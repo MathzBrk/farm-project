@@ -124,6 +124,21 @@ describe('noticeOf', () => {
     expect(notice.reason).toBe('Essa foto já tinha sido apagada.');
   });
 
+  it('says which name of the farm was not accepted', () => {
+    const rename = recorded({ type: 'renameFarm', data: { name: 'Sítio Novo' } });
+
+    const notice = noticeOf(
+      { id: 7, operation: rename, animal: 'Sítio Novo', code: 'INVALID_OPERATION' },
+      TODAY,
+    );
+
+    expect(notice).toEqual({
+      id: 7,
+      title: 'Nome da fazenda · Sítio Novo · 12/12',
+      reason: 'Não deu para guardar do jeito que foi anotado. Anote de novo.',
+    });
+  });
+
   it.each(WITH_A_DAY)('shows the day it happened: %s', (title, operation) => {
     const notice = noticeOf(
       { id: 7, operation: recorded(operation), animal: 'Boneca', code: 'RECORD_NOT_FOUND' },

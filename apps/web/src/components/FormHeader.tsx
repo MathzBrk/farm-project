@@ -21,7 +21,7 @@ export function FormHeader(props: FormHeaderProps) {
     <header className="flex items-center gap-3">
       {animal && <AnimalAvatar animal={animal} className="size-13" />}
       <div className="min-w-0 flex-1">
-        <p role="status" className="text-muted-foreground">
+        <p role="status" className="text-muted-foreground wrap-anywhere">
           {caption}
         </p>
         <h1 className="text-4xl font-semibold">{title}</h1>

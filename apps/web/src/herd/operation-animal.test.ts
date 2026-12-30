@@ -56,6 +56,7 @@ const CASES: [string, HerdOperation, string | null | undefined][] = [
     { type: 'voidRecord', data: { recordType: 'photo', recordId: herd.photos[0]?.id ?? '' } },
     'Estrela',
   ],
+  ['the new name of the farm', { type: 'renameFarm', data: { name: 'Sítio Novo' } }, 'Sítio Novo'],
 ];
 
 describe('operationAnimalLabel', () => {
