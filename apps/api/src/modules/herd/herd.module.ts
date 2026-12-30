@@ -25,6 +25,7 @@ import { RegisterPhoto } from './application/use-cases/register-photo';
 import { RegisterPregnancy } from './application/use-cases/register-pregnancy';
 import { RegisterPregnancyLoss } from './application/use-cases/register-pregnancy-loss';
 import { RegisterWeaning } from './application/use-cases/register-weaning';
+import { RenameFarm } from './application/use-cases/rename-farm';
 import { RequestFarmCoverUpload } from './application/use-cases/request-farm-cover-upload';
 import { RequestPhotoUpload } from './application/use-cases/request-photo-upload';
 import { SetCoverPhoto } from './application/use-cases/set-cover-photo';
@@ -117,6 +118,7 @@ export function createHerdModule({ database, r2 }: Deps): HerdModule {
       registerNote: handler(new RegisterNote(database)),
       updateNote: handler(new UpdateNote(database)),
       voidRecord: handler(new VoidRecord(database)),
+      renameFarm: handler(new RenameFarm(database)),
     },
     readHerd: (farmId) => readHerd.execute(farmId),
   };

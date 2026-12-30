@@ -20,6 +20,7 @@ const day = date.refine(notTooOld);
 const moment = instant.refine(notTooOld);
 /** Null means "not known". The domain trims it and reads a blank text as null. */
 const text = z.string().max(MAX_TEXT).refine(storable).nullable();
+const farmName = z.string().trim().min(1).max(MAX_TEXT).refine(storable);
 const noteBody = z.string().trim().min(1).max(MAX_NOTE).refine(storable);
 
 const eventType = z.enum(['insemination', 'pregnancy', 'pregnancyLoss', 'calving', 'weaning']);
@@ -112,6 +113,8 @@ export const operationSchema = z.discriminatedUnion('type', [
   operation('updateNote', z.object({ noteId: id, body: noteBody, notedOn: day })),
   /** Undoes a record, or deletes a note or a photo. */
   operation('voidRecord', z.object({ recordType, recordId: id })),
+  /** The last one to reach the server stays. */
+  operation('renameFarm', z.object({ name: farmName })),
 ]);
 
 export type SyncOperation = z.infer<typeof operationSchema>;

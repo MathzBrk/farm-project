@@ -48,6 +48,7 @@ const examples: DataByType = {
   registerNote: { noteId: OTHER, animalId: COW, body: 'Vacinada', notedOn: day },
   updateNote: { noteId: OTHER, body: 'Vacinada', notedOn: day },
   voidRecord: { recordType: 'note', recordId: OTHER },
+  renameFarm: { name: 'Sítio Novo' },
 };
 
 const envelope = { id: uuid(1), registeredAt: '2026-12-20T10:00:00.000Z' };
@@ -91,10 +92,19 @@ describe('operationSchema', () => {
     ['correctEventDate', { recordType: 'note' }, 'data.recordType'],
     ['registerNote', { body: '   ' }, 'data.body'],
     ['updateAnimal', { changes: { name: undefined } }, 'data.changes.name'],
+    ['renameFarm', { name: '   ' }, 'data.name'],
+    ['renameFarm', { name: 'a'.repeat(201) }, 'data.name'],
+    ['renameFarm', { name: 'Sítio\0' }, 'data.name'],
     ['registerCalving', { calves: [calf, calf] }, 'data.calves'],
     ['registerCalving', { calves: [{ ...calf, animalId: COW }] }, 'data.calves'],
   ])('refuses %s with %j', (type, wrong, path) => {
     expect(wrongPaths(parseWith(type, wrong))).toEqual([path]);
+  });
+
+  it('takes the spaces around the name of the farm away', () => {
+    expect(parseWith('renameFarm', { name: ' Sítio Novo ' }).data?.data).toEqual({
+      name: 'Sítio Novo',
+    });
   });
 
   it('reads ids in lower case, as the database returns them', () => {
