@@ -19,6 +19,47 @@ describe('commands of the access script (integration)', () => {
   beforeEach(() => truncateAll(database));
   afterAll(() => database.close());
 
+  it('sets up a farm, printing the id, the link and the code of each person', async () => {
+    const printed = await script([
+      'setup-farm',
+      ...['--name', 'Boa Vista'],
+      ...['--person', 'João'],
+      ...['--person', 'Ana'],
+    ]);
+
+    const { rows } = await database.query<{ farm_id: string; id: string; name: string }>(
+      'SELECT farm_id, users.id, name FROM memberships JOIN users ON users.id = user_id',
+    );
+    const idOf = (name: string) => String(rows.find((row) => row.name === name)?.id);
+    const [farm, joao, ana, terms] = printed.split('\n\n');
+    const secrets = String.raw`Link: https://app\.test/entrar#[\w-]{43}\nCode: \w{4}-\w{4}`;
+    expect(farm).toBe(`Farm: ${String(rows[0]?.farm_id)}`);
+    expect(joao).toMatch(new RegExp(`^João\nPerson: ${idOf('João')}\n${secrets}$`));
+    expect(ana).toMatch(new RegExp(`^Ana\nPerson: ${idOf('Ana')}\n${secrets}$`));
+    expect(terms).toBe('Each works once, for 7 days. They are not shown again.');
+  });
+
+  it('refuses to set up a farm in production with a link to localhost, saving nothing', async () => {
+    const misconfigured = createAccessScript({
+      database,
+      app: { url: 'http://localhost:5173', production: true },
+    });
+
+    const result = misconfigured(['setup-farm', '--name', 'Boa Vista', '--person', 'João']);
+
+    await expect(result).rejects.toThrow('Set APP_URL');
+    const { rowCount } = await database.query('SELECT id FROM farms');
+    expect(rowCount).toBe(0);
+  });
+
+  it('refuses to set up a farm that exists', async () => {
+    await script(['create-farm', '--name', 'Boa Vista']);
+
+    const result = script(['setup-farm', '--name', 'Boa Vista', '--person', 'João']);
+
+    await expect(result).rejects.toThrow('There is already a farm with this name');
+  });
+
   it('creates a farm and prints its id', async () => {
     const printed = await script(['create-farm', '--name', 'Boa Vista']);
 
@@ -100,6 +141,8 @@ describe('commands of the access script (integration)', () => {
     ['a missing option', ['create-farm'], 'is missing'],
     ['an unknown option', ['create-farm', '--name', 'A', '--color', 'red'], '--color'],
     ['an option of another command', ['create-farm', '--name', 'A', '--farm', 'B'], '"farm"'],
+    ['a farm set up without people', ['setup-farm', '--name', 'A'], 'is missing'],
+    ['a blank person', ['setup-farm', '--name', 'A', '--person', ' '], 'The name is blank'],
     ['a blank name', ['create-farm', '--name', ' '], 'The name is blank'],
     ['a malformed id', ['add-person', '--farm', '12', '--name', 'João'], 'must be the id printed'],
     [

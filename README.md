@@ -99,17 +99,21 @@ Tests never use the real storage: `pnpm e2e:phone` starts a small one of its own
 
 ## Setting up a phone
 
-Farms and people are created by a script, on the computer that has the database. Each command prints the id that the next one needs.
+Farms and people are created by a script, on the computer that has the database. One command creates the farm, its people, and a link and a code for each person:
 
 ```sh
 pnpm --filter @family-herd/api build
 cd apps/api
-pnpm run access create-farm --name "Fazenda Boa Vista"
-pnpm run access add-person --farm <farm id> --name "Rosana"
-pnpm run access invite --farm <farm id> --person <person id>
+pnpm run access setup-farm --name "Fazenda Boa Vista" --person "Maria" --person "João"
 ```
 
-`invite` prints a link and a code. Each works once, for 7 days, and a new invitation cancels the one before. `APP_URL` in `apps/api/.env` is the address that the links start with.
+It creates everything or nothing, and stops if there is already a farm with this name. Keep the ids it prints: the commands below need them.
+
+- **A new invitation:** `pnpm run access invite --farm <farm id> --person <person id>`.
+- **One more person:** `pnpm run access add-person --farm <farm id> --name "Ana"`, then `invite` with the id it prints.
+- **Only the farm, without people:** `pnpm run access create-farm --name "Fazenda Boa Vista"`.
+
+Each link and code works once, for 7 days, and a new invitation cancels the one before. `APP_URL` in `apps/api/.env` is the address that the links start with.
 
 - **Android:** open the link in Chrome, tap "Entrar", then install the app from the menu of the browser.
 - **iPhone:** open the address of the app in Safari **without entering**, add it to the home screen, open it from there and type the **code**. The installed app does not see what was done in Safari.

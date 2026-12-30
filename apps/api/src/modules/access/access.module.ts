@@ -8,6 +8,7 @@ import { CreateFarm } from './application/use-cases/create-farm';
 import { EndAccess } from './application/use-cases/end-access';
 import { Invite } from './application/use-cases/invite';
 import { ReadFarm } from './application/use-cases/read-farm';
+import { SetUpFarm } from './application/use-cases/set-up-farm';
 import { SignIn } from './application/use-cases/sign-in';
 import { type AppAddress, runCommand } from './cli/run-command';
 import { createAccessRouter } from './http/access-router';
@@ -46,6 +47,7 @@ export function createAccessScript({
   app: AppAddress;
 }) {
   const useCases = {
+    setUpFarm: new SetUpFarm(database, app.url),
     createFarm: new CreateFarm(database),
     addPerson: new AddPerson(database),
     invite: new Invite(database, app.url),

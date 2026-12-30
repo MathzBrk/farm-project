@@ -6,8 +6,10 @@ import type { AddPerson } from '../application/use-cases/add-person';
 import type { CreateFarm } from '../application/use-cases/create-farm';
 import type { EndAccess } from '../application/use-cases/end-access';
 import type { Invite } from '../application/use-cases/invite';
+import type { SetUpFarm } from '../application/use-cases/set-up-farm';
 
 type UseCases = {
+  setUpFarm: SetUpFarm;
   createFarm: CreateFarm;
   addPerson: AddPerson;
   invite: Invite;
@@ -15,6 +17,7 @@ type UseCases = {
 };
 
 const USAGE = `Usage:
+  setup-farm  --name <name> --person <name> [--person <name> ...]
   create-farm --name <name>
   add-person  --farm <id> --name <name>
   invite      --farm <id> --person <id>
@@ -22,6 +25,7 @@ const USAGE = `Usage:
 
 const FAILURES = {
   BLANK_NAME: 'The name is blank',
+  FARM_EXISTS: 'There is already a farm with this name, so nothing was created',
   FARM_NOT_FOUND: 'There is no farm with this id',
   NOT_A_MEMBER: 'This person is not a member of this farm',
 };
@@ -29,11 +33,21 @@ const FAILURES = {
 const name = z.string('is missing');
 const id = z.uuid('must be the id printed by this script');
 
+const INVITATION_TERMS = 'Each works once, for 7 days. They are not shown again.';
+
 /** Reads the options of one command, refusing the unknown, the missing and the malformed. */
-function readOptions<T extends z.ZodType>(args: string[], schema: T): z.output<T> {
+function readOptions<T extends z.ZodType>(
+  args: string[],
+  schema: T,
+  { manyPeople = false } = {},
+): z.output<T> {
   const { values } = parseArgs({
     args,
-    options: { name: { type: 'string' }, farm: { type: 'string' }, person: { type: 'string' } },
+    options: {
+      name: { type: 'string' },
+      farm: { type: 'string' },
+      person: { type: 'string', multiple: manyPeople },
+    },
   });
   const result = schema.safeParse(values);
   if (!result.success) throw new Error(`${z.prettifyError(result.error)}\n\n${USAGE}`);
@@ -53,13 +67,31 @@ function checkAddress({ url, production }: AppAddress): void {
   }
 }
 
+async function runSetUpFarm(
+  args: string[],
+  setUpFarm: SetUpFarm,
+  app: AppAddress,
+): Promise<string> {
+  const schema = z.strictObject({ name, person: z.array(z.string(), 'is missing') });
+  const options = readOptions(args, schema, { manyPeople: true });
+  checkAddress(app);
+  const result = await setUpFarm.execute({ name: options.name, people: options.person });
+  if (!result.ok) throw new Error(FAILURES[result.error]);
+  const people = result.people.map(
+    ({ name, userId, link, code }) => `${name}\nPerson: ${userId}\nLink: ${link}\nCode: ${code}`,
+  );
+  return [`Farm: ${result.farmId}`, ...people, INVITATION_TERMS].join('\n\n');
+}
+
 /** Returns what to print. Throws, having saved nothing, when the command cannot be done. */
 export async function runCommand(
   [command, ...args]: string[],
-  { createFarm, addPerson, invite, endAccess }: UseCases,
+  { setUpFarm, createFarm, addPerson, invite, endAccess }: UseCases,
   app: AppAddress,
 ): Promise<string> {
   switch (command) {
+    case 'setup-farm':
+      return runSetUpFarm(args, setUpFarm, app);
     case 'create-farm': {
       const options = readOptions(args, z.strictObject({ name }));
       const result = await createFarm.execute(options);
@@ -77,7 +109,7 @@ export async function runCommand(
       checkAddress(app);
       const result = await invite.execute({ farmId: farm, userId: person });
       if (!result.ok) throw new Error(FAILURES[result.error]);
-      return `Link: ${result.link}\nCode: ${result.code}\nEach works once, for 7 days. They are not shown again.`;
+      return `Link: ${result.link}\nCode: ${result.code}\n${INVITATION_TERMS}`;
     }
     case 'end-access': {
       const { farm, person } = readOptions(args, z.strictObject({ farm: id, person: id }));

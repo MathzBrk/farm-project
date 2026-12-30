@@ -1,4 +1,5 @@
 import type { DatabaseAccess } from '../../../../platform/database';
+import { insertPerson } from '../queries/insert-person';
 
 type AddPersonResult =
   { ok: true; userId: string } | { ok: false; error: 'BLANK_NAME' | 'FARM_NOT_FOUND' };
@@ -19,17 +20,7 @@ export class AddPerson {
       const farm = await tx.query('SELECT id FROM farms WHERE id = $1', [input.farmId]);
       if (farm.rowCount === 0) return { ok: false, error: 'FARM_NOT_FOUND' };
 
-      const { rows } = await tx.query<{ id: string }>(
-        'INSERT INTO users (id, name) VALUES (uuidv7(), $1) RETURNING id',
-        [name],
-      );
-      const [person] = rows;
-      if (!person) throw new Error('The person was not saved');
-      await tx.query('INSERT INTO memberships (farm_id, user_id) VALUES ($1, $2)', [
-        input.farmId,
-        person.id,
-      ]);
-      return { ok: true, userId: person.id };
+      return { ok: true, userId: await insertPerson(tx, { farmId: input.farmId, name }) };
     });
   }
 }
