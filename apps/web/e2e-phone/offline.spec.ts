@@ -165,11 +165,16 @@ test('the browser can install it, with its name and icons', async ({ page, reque
 
   const manifest = (await (await request.get(address ?? '')).json()) as {
     name: string;
+    short_name: string;
     display: string;
     icons: { src: string }[];
   };
 
-  expect(manifest).toMatchObject({ name: 'Roça', display: 'standalone' });
+  expect(manifest).toMatchObject({
+    name: 'Caderno do Curral',
+    short_name: 'Caderno',
+    display: 'standalone',
+  });
   for (const { src } of [...manifest.icons, { src: '/apple-touch-icon.png' }]) {
     expect((await request.get(src)).headers()['content-type']).toBe('image/png');
   }
