@@ -14,7 +14,8 @@ type OperationType =
   | 'registerPhoto'
   | 'setCoverPhoto'
   | 'voidRecord'
-  | 'registerNote';
+  | 'registerNote'
+  | 'renameFarm';
 
 type DataOf<T extends OperationType> = Extract<SyncOperation, { type: T }>['data'];
 

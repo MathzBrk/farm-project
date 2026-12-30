@@ -21,7 +21,7 @@ export function Notices({ screenTitle }: NoticesProps) {
       <ul className="flex flex-col gap-4">
         {notices.map(({ id, title, reason }) => (
           <li key={id} className="flex flex-col gap-2">
-            <p className="text-xl font-semibold">{title}</p>
+            <p className="text-xl font-semibold wrap-anywhere">{title}</p>
             <p className="text-lg">{reason}</p>
             <Button
               variant="outline"

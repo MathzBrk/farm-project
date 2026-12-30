@@ -51,6 +51,7 @@ const TITLES: Record<HerdOperation['type'], string> = {
   setCoverPhoto: 'Foto principal',
   voidRecord: 'Foto apagada',
   registerNote: 'Anotação',
+  renameFarm: 'Nome da fazenda',
 };
 
 const REASONS: Record<NoticeFacts['code'], string> = {

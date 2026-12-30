@@ -55,4 +55,5 @@ const ALREADY_IN: AlreadyIn = {
   correctInseminationFather: canRepeat,
   setCoverPhoto: canRepeat,
   voidRecord: canRepeat,
+  renameFarm: canRepeat,
 };

@@ -31,6 +31,7 @@ import { PhotoForm } from './screens/record/PhotoForm';
 import { PregnancyForm, PregnancyLossForm } from './screens/record/PregnancyForms';
 import { WeaningForm } from './screens/record/WeaningForm';
 import { SearchScreen } from './screens/search/SearchScreen';
+import { FarmNameForm } from './screens/settings/FarmNameForm';
 import { FarmPhotoForm } from './screens/settings/FarmPhotoForm';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
 
@@ -54,6 +55,7 @@ export function App() {
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="*" element={<NotFoundScreen>Não achamos esta página.</NotFoundScreen>} />
         </Route>
+        <Route path="settings/farm-name" element={<FarmNameForm />} />
         <Route path="settings/farm-photo" element={<FarmPhotoForm />} />
         <Route path="animals/new" element={<NewAnimalForm />} />
         <Route path="animals/:animalId" element={<AnimalForms />}>
