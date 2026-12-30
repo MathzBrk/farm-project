@@ -31,6 +31,12 @@ describe('useSimulatedSending', () => {
     expect(result.current.sending).toEqual({ status: 'failed', count: 3, photoCount: 0 });
   });
 
+  it('has everything sent when nothing waits at the start', () => {
+    const { result } = renderHook(() => useSimulatedSending(0));
+
+    expect(result.current.sending).toEqual({ status: 'sent', count: 0, photoCount: 0 });
+  });
+
   it('leaves for the next sending what was recorded during one', () => {
     const { result } = renderHook(() => useSimulatedSending(2));
     act(() => {

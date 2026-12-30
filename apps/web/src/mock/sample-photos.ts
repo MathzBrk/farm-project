@@ -23,7 +23,7 @@ interface PhotoUrls {
   readonly small: string;
 }
 
-interface SamplePhoto {
+export interface SamplePhoto {
   readonly id: string;
   readonly animalId: string;
   readonly takenOn: LocalDate;
