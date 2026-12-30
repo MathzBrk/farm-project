@@ -56,6 +56,7 @@ The goal is an app that:
 ### Shared family use
 
 - **Every record shows who registered it**, so the family always knows who did what.
+- **Anyone in the family can change the name and the photo of the farm**, in "Ajustes".
 - **Works offline.** Everything is saved on the phone first and sent to the server when a connection is available. The app stays quiet about it: it only shows a small warning when something could not be sent.
 - **No passwords.** Family members get a one-time access link, install the app on their phone, and stay signed in.
 - **Ready for more farms.** The data is organized per farm from day one, so other farms could use the app in the future.

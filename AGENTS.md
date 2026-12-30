@@ -86,7 +86,7 @@ These hold everywhere: API, domain package, web app and database.
 1. **State is derived from recorded events, never set by hand.** An animal's breeding state (open, inseminated, pregnant, nursing) and the actions offered on its profile are computed from its history. There is no "set status" operation.
 2. **Calving dates are always estimates.** Show them as "around Dec 15" ("por volta de 15 de dez.") and group them as "in the next few days", "in the next few weeks", "later on". Never present an exact day.
 3. **Every record is farm-scoped.** Every table has `farm_id` (except `farms` and `users`), every use case takes `farmId`, and every SQL statement filters or writes `farm_id`. See `docs/adr/0008-farm-isolation.md`.
-4. **Every record shows who registered it.** The photo of the farm is not a record and has no author (`docs/adr/0019-farm-cover.md`).
+4. **Every record shows who registered it.** The photo and the name of the farm are not records and have no author (`docs/adr/0019-farm-cover.md`, `docs/adr/0020-farm-name.md`).
 5. **Offline-first.** The phone saves first and syncs later; the domain logic must run in the browser without the server. Past events (the old notebook) can be recorded with their original dates.
 
 ## Architecture at a glance

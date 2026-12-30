@@ -103,6 +103,7 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 - The phone takes, keeps, sends and receives them, also those taken without internet: `docs/adr/0016-photos-on-the-phone.md`
 - A photo opens in full screen, where the family chooses the main one or deletes it
 - The family changes the photo of the farm in "Ajustes": `docs/adr/0019-farm-cover.md`
+- And its name: `docs/adr/0020-farm-name.md`
 - Still to check by hand on a real Android and a real iPhone, against the development bucket
 
 **Approved screens in pt-BR** — DONE

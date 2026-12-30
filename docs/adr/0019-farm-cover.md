@@ -1,6 +1,6 @@
 # ADR 0019: The photo of the farm is a file without a record
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 0020](0020-farm-name.md) does the same with the name of the farm, through the sync, so `herd` writes the name too.
 - **Date:** 2026-12-29
 
 ## Context
@@ -9,7 +9,7 @@ The family can put a photo of its farm on the home screen. `farms.cover_photo_ke
 
 ## Decision
 
-- **The existing column is enough.** No table and no migration. Who changed the photo is not recorded, by decision of the developer: it is a decoration, not a fact about the herd. It is the only exception to "every record shows who registered it".
+- **The existing column is enough.** No table and no migration. Who changed the photo is not recorded, by decision of the developer: it is a decoration, not a fact about the herd. It is an exception to "every record shows who registered it".
 - **It goes through routes of its own, not through a sync operation.** An operation would point the farm to a file that may arrive days later, and the column cannot say so. The API writes it only after it has looked at the file, so the family never waits for a photo that is not there.
 - **The `herd` module owns the column**, because it has the photo storage. `access` keeps the rest of `farms`. The pull has `farmCoverId`, next to the records of the herd.
 - **Its key is `<farmId>/farm/<photoId>`**, and the one of an animal's photo is `<farmId>/<photoId>`. With the same format, the id of an animal's photo sent to these routes would replace or delete its file, which was already checked.
