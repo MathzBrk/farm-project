@@ -18,7 +18,7 @@ The app has to open, show and record without internet, and send later (ADR 0011)
 - **The queue belongs to one person.** Someone else cannot enter while something waits. Once nothing waits, entering clears the data of the person before.
 - **The queue is never deleted because the app changed.** A stored farm that a new version cannot read is received again.
 - **The service worker keeps only the files of the app.** It never answers for `/api`. The app looks for a new version each time it returns to the screen. The new version waits until the app is closed, because a reload would lose a form being filled in.
-- **Two builds.** The one of the family (`src/main.tsx`) uses the phone and the API. `--mode sample` (`src/mock/main.tsx`) has the herd of the design in memory, for the tests of the screens.
+- **Two builds** ([ADR 0021](0021-demo-in-the-browser.md) adds a third)**.** The one of the family (`src/main.tsx`) uses the phone and the API. `--mode sample` (`src/mock/main.tsx`) has the herd of the design in memory, for the tests of the screens.
 
 ## Consequences
 

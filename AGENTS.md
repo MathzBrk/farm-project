@@ -105,7 +105,7 @@ Where things live:
   - `<m>.module.ts` — manual composition; the module's only public entry, mounted in `apps/api/src/routes.ts`.
 - **API entry files** — `apps/api/src/main.ts` (a server, `pnpm dev`) and `worker.ts` (Cloudflare Workers). Only they know where the app runs: `docs/adr/0018-api-on-workers.md`.
 - **API shared infrastructure** — `apps/api/src/platform/` (database, logger, errors, env). There is no `utils` folder.
-- **Web** — `apps/web/src`; env only through `src/lib/env.ts`. The screens know only `src/herd/herd-context.ts`. `src/phone/` keeps the records and syncs them; `src/mock/` is the sample herd of `--mode sample`.
+- **Web** — `apps/web/src`; env only through `src/lib/env.ts`. The screens know only `src/herd/herd-context.ts`. `src/phone/` keeps the records and syncs them; `src/mock/` is the sample herd of `--mode sample`, and `src/demo/` the site for visitors (`--mode demo`).
 
 Style: object-oriented use cases and adapters, functional domain. Abstraction rules:
 

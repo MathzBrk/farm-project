@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
+    "deploy:demo": "vite build --mode demo --outDir demo/dist && wrangler deploy --config wrangler.demo.jsonc",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run",

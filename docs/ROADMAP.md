@@ -136,6 +136,13 @@ Each milestone ends with `pnpm check` green on `main` and CI passing. Product mi
 
 **Goal:** visitors can try the app with sample data, isolated from real farms.
 
+### Features
+
+**Site for visitors, only in the browser** — IN PROGRESS
+
+- Decisions in `docs/adr/0021-demo-in-the-browser.md`
+- Missing: the first publication, and the button that leads to it in the entry screen of the app
+
 ---
 
 ## M6 — Sign-up for other farms

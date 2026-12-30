@@ -1,0 +1,15 @@
+// The site for visitors, static files only, apart from the app of the family (`wrangler.jsonc`).
+// See "Demo" in README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-herd-demo",
+  "compatibility_date": "2026-12-01",
+  // An address of its own: the browser keeps the records of the family by address.
+  "routes": [{ "pattern": "demo.cadernodocurral.com.br", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./demo/dist",
+    "not_found_handling": "single-page-application",
+  },
+}

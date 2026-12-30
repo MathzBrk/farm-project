@@ -121,7 +121,7 @@ Each link and code works once, for 7 days, and a new invitation cancels the one 
 
 Installing and opening without internet need HTTPS. The only exception is `localhost`, on the computer itself.
 
-To see the app with the herd of the design and no server: `pnpm --filter @family-herd/web dev --mode sample`.
+To see the app with the herd of the design and no server: `pnpm --filter @family-herd/web dev --mode sample`. For the site of the visitors: `--mode demo`.
 
 ## Hosting
 
@@ -144,7 +144,7 @@ git tag v1.0.0 origin/main
 git push origin v1.0.0
 ```
 
-The workflow `deploy.yml` runs all the checks of `ci.yml` on that commit, applies the new migrations, publishes the API and then the web app, in this order. A step that fails stops the ones after it. A tag on a commit that is not on `main` is refused. Until the variable `VITE_API_URL` exists, the workflow does nothing, so create it last (step 5 of the web app).
+The workflow `deploy.yml` runs all the checks of `ci.yml` on that commit, applies the new migrations, publishes the API and then the web app, in this order. A step that fails stops the ones after it. The demo is published on its own, after the checks. A tag on a commit that is not on `main` is refused. Until the variable `VITE_API_URL` exists, the workflow does nothing, so create it last (step 5 of the web app).
 
 Use a new number each time (`v1.0.1`, `v1.1.0`); other formats publish nothing. The first version needs the steps below.
 
@@ -185,6 +185,10 @@ From then on, the job `api` does it for each version: it applies the new migrati
 For some moments the old version of the API runs on the new tables, so a migration must work with both. To remove or rename a column, first publish a version whose API does not use it, and remove it in a later version.
 
 The access script also runs on your computer, with the `DATABASE_URL` of production and `APP_URL=https://app.cadernodocurral.com.br`.
+
+### Demo
+
+`https://demo.cadernodocurral.com.br` is for visitors: the same screens with an invented herd, in the memory of the browser, without the API, the database or the photo bucket. Why: [ADR 0021](docs/adr/0021-demo-in-the-browser.md). The job `demo` publishes it for each version, with the same Cloudflare secrets, and the first deploy creates its address (`apps/web/wrangler.demo.jsonc`). The authors and licenses of its photos are in `apps/web/src/demo/photo-sources.ts`, and on its first screen.
 
 ## Roadmap
 
