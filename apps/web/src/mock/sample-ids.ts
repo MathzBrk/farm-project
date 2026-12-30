@@ -1,5 +1,5 @@
 /** Fixed ids, so the address of a sample animal is always the same. */
-const sampleId = (group: number, index: number) =>
+export const sampleId = (group: number, index: number) =>
   `${String(group).padStart(8, '0')}-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
 export const MEMBER = {

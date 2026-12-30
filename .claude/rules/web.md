@@ -31,7 +31,7 @@ Why: `docs/adr/0013-phone-store-and-replay.md`.
 - What the screens show is worked out from the last farm received and the queue. Never store it, and never change it by hand.
 - Only `phone-store.ts` touches IndexedDB, with one method for each transaction, and only `api-client.ts` calls `fetch`.
 - The queue is never deleted to solve a problem. Another tab may have changed the store, so each transaction checks what it depends on.
-- `src/main.tsx` is the app of the family, and nothing of `src/mock/` enters it.
+- `src/main.tsx` is the app of the family, and nothing of `src/mock/` or `src/demo/` enters it.
 - Never load scripts from other places: the session is in the storage of the browser.
 
 ## Photos on the phone

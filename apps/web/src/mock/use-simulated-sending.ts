@@ -13,7 +13,7 @@ const sum = (a: Waiting, b: Waiting): Waiting => ({
 /** Pretends to send the records to the family. It fails when the phone has no internet. */
 export function useSimulatedSending(initialCount: number) {
   const [sending, setSending] = useState<Sending>({
-    status: 'waiting',
+    status: initialCount === 0 ? 'sent' : 'waiting',
     count: initialCount,
     photoCount: 0,
   });

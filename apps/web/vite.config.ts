@@ -34,7 +34,16 @@ const INSTALLABLE: Partial<VitePWAOptions> = {
   },
 };
 
+/** The builds with an invented herd start from another file, so it never enters the app of the family. */
+const INVENTED: Partial<Record<string, { readonly entry: string; readonly title: string }>> = {
+  // The app of the screen tests, with the herd of the design.
+  sample: { entry: '/src/mock/main.tsx', title: APP_NAME },
+  // The site for visitors.
+  demo: { entry: '/src/demo/main.tsx', title: 'Caderno do Curral: demonstração' },
+};
+
 export default defineConfig(({ mode }) => {
+  const invented = INVENTED[mode];
   const env = loadEnv(mode, import.meta.dirname, '');
   // Fails here, and not on the phone of the family, where the app would open blank.
   parseWebEnv({ ...env, MODE: mode });
@@ -47,14 +56,14 @@ export default defineConfig(({ mode }) => {
         name: 'app-name',
         transformIndexHtml: (html) => html.replace('%APP_NAME%', APP_NAME),
       },
-      // `--mode sample` is the app of the screen tests, with the herd of the design and no server.
-      // It starts from another file, so the sample never enters the app of the family.
-      mode !== 'sample' && VitePWA(INSTALLABLE),
-      mode === 'sample' && {
-        name: 'sample-entry',
+      // Only the app of the family is installed. The others have no server and no service worker.
+      !invented && VitePWA(INSTALLABLE),
+      invented && {
+        name: 'invented-herd',
         transformIndexHtml: {
           order: 'pre',
-          handler: (html) => html.replace('/src/main.tsx', '/src/mock/main.tsx'),
+          handler: (html) =>
+            html.replace('/src/main.tsx', invented.entry).replace('%APP_NAME%', invented.title),
         },
       },
     ],

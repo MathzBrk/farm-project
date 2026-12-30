@@ -8,9 +8,7 @@ import { useToday } from '@/herd/use-today';
 import type { PhotoFiles } from '@/lib/reduce-image';
 import { ApiClient } from '@/phone/api-client';
 
-import { sampleHerd } from './sample-herd';
-import { ANIMAL, MEMBER } from './sample-ids';
-import { SAMPLE_PHOTOS } from './sample-photos';
+import { DESIGN_SAMPLE, type Sample } from './sample';
 import { useSimulatedSending } from './use-simulated-sending';
 
 /** The small image of each photo, by its address, and how to read its file. */
@@ -19,30 +17,27 @@ interface SamplePhotos {
   readonly files: ReadonlyMap<string, Blob>;
 }
 
-const FIRST_PHOTOS: SamplePhotos = {
-  small: new Map(SAMPLE_PHOTOS.map(({ id, urls }) => [id, urls.small])),
-  files: new Map(),
-};
+interface SampleHerdProps {
+  readonly sample?: Sample;
+  readonly children: ReactNode;
+}
 
-/** Keeps the sample herd in memory: a reload starts it over. */
-export function SampleHerd({ children }: { readonly children: ReactNode }) {
+/** Keeps a sample herd in memory: a reload starts it over. */
+export function SampleHerd({ sample = DESIGN_SAMPLE, children }: SampleHerdProps) {
+  const { memberId } = sample;
   const today = useToday();
-  const [data, setData] = useState(() => sampleHerd(today));
-  const { small, readPhoto, keepPhotos } = useSamplePhotos();
+  const [data, setData] = useState(() => sample.herdOn(today));
+  const { small, readPhoto, keepPhotos } = useSamplePhotos(sample.photos);
   const [farmCoverId, setFarmCoverId] = useState<string | null>(null);
-  const [recentIds, setRecentIds] = useState<readonly string[]>([
-    ANIMAL.estrela,
-    ANIMAL.mimosa,
-    ANIMAL.pintada,
-  ]);
-  const { sending, addWaiting, sendNow } = useSimulatedSending(2);
+  const [recentIds, setRecentIds] = useState(sample.openedIds);
+  const { sending, addWaiting, sendNow } = useSimulatedSending(sample.waitingCount);
 
   const markOpened = useCallback((animalId: string) => {
     setRecentIds((ids) => withRecent(ids, animalId));
   }, []);
 
   const herd = useMemo<Herd>(() => {
-    const member = data.members.find(({ id }) => id === MEMBER.rosana);
+    const member = data.members.find(({ id }) => id === memberId);
     if (!member) throw new Error('The person on this phone is not in the farm');
     const attempt = (operations: readonly HerdOperation[]) =>
       recordAll(data, operations, {
@@ -86,6 +81,7 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
     };
   }, [
     data,
+    memberId,
     small,
     farmCoverId,
     today,
@@ -102,14 +98,17 @@ export function SampleHerd({ children }: { readonly children: ReactNode }) {
 }
 
 /** The photos of the sample, and those chosen since the app was opened. */
-function useSamplePhotos() {
-  const [{ small, files }, setPhotos] = useState(FIRST_PHOTOS);
+function useSamplePhotos(photos: Sample['photos']) {
+  const [{ small, files }, setPhotos] = useState<SamplePhotos>(() => ({
+    small: new Map(photos.map(({ id, urls }) => [id, urls.small])),
+    files: new Map(),
+  }));
   const readPhoto = useCallback(
     (photoId: string) => {
       const file = files.get(photoId);
-      return file ? Promise.resolve(file) : readSamplePhoto(photoId);
+      return file ? Promise.resolve(file) : readSamplePhoto(photos, photoId);
     },
-    [files],
+    [files, photos],
   );
   const keepPhotos = useCallback((chosen: ReadonlyMap<string, PhotoFiles>) => {
     // Here and not in the updater, which must be pure: React may run it twice.
@@ -129,8 +128,8 @@ const addressOf = ([id, files]: [string, PhotoFiles]): [string, string] => [
 const fileOf = ([id, files]: [string, PhotoFiles]): [string, Blob] => [id, files.full];
 
 /** The photos of the sample are files of the app. */
-async function readSamplePhoto(photoId: string): Promise<Blob | null> {
-  const photo = SAMPLE_PHOTOS.find(({ id }) => id === photoId);
+async function readSamplePhoto(photos: Sample['photos'], photoId: string): Promise<Blob | null> {
+  const photo = photos.find(({ id }) => id === photoId);
   if (!photo) return null;
   const answer = await new ApiClient('').receivePhotoFile(photo.urls.full);
   return answer.ok ? answer.value : null;

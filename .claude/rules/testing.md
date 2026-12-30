@@ -86,6 +86,8 @@ jsdom, Testing Library and the Vite config (`mergeConfig`). Query by role and la
 - **Start from the right animal.** The sample herd has an animal in every state, so a test does not repeat the whole cycle to get there.
 - **Open an address only in Arrange**, then move by tapping: opening an address again starts the sample over.
 
+`apps/web/e2e-demo/*.spec.ts` run the site for visitors (`--mode demo`), also with `pnpm e2e` and the same rules.
+
 `apps/web/e2e-phone/*.spec.ts` run the app of the family with the real API and `app_test`: `pnpm e2e:phone` (needs `pnpm db:up`), and in the same job in CI. The rules above hold, except the last two.
 
 - Each test starts with its own farm: `invitedFamily()` creates it with the access script.
