@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 
-import { APP_NAME } from './src/app-name.ts';
+import { APP_NAME, APP_SHORT_NAME } from './src/app-name.ts';
 import { parseWebEnv } from './src/lib/env.schema.ts';
 
 /** What makes the app installable, and opens it without internet. */
@@ -13,7 +13,7 @@ const INSTALLABLE: Partial<VitePWAOptions> = {
   injectRegister: 'script-defer',
   manifest: {
     name: APP_NAME,
-    short_name: APP_NAME,
+    short_name: APP_SHORT_NAME,
     description: 'O caderno do rebanho da família',
     lang: 'pt-BR',
     display: 'standalone',

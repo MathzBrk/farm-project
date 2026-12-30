@@ -4,7 +4,7 @@ test('the app opens with its name', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: /Rosana/ })).toBeVisible();
-  await expect(page).toHaveTitle('Roça');
+  await expect(page).toHaveTitle('Caderno do Curral');
 });
 
 test('the app lives on the fixed day of the tests', async ({ page }) => {
