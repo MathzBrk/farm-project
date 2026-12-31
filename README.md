@@ -71,6 +71,12 @@ The goal is an app that:
 | Migrations | Plain SQL, forward-only, with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/)               |
 | Tests      | [Vitest](https://vitest.dev/)                                                                             |
 
+## Data model
+
+![How the 11 tables behind the records of the farm connect, one relationship at a time](docs/images/data-model.gif)
+
+The image leaves out the tables for access and sync (`invitations`, `sessions` and `processed_operations`). The full definition is in [apps/api/migrations](apps/api/migrations).
+
 ## Local database
 
 Postgres 18 runs in Docker Compose on host port **5442**, chosen so it does not clash with other local Postgres instances.
